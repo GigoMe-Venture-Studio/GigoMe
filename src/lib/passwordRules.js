@@ -28,3 +28,18 @@ export function passwordProblem(password, confirm, email = '') {
   if (p !== String(confirm || '')) return 'mismatch';
   return null;
 }
+
+// Whether the account has a password GigoMe set: the `has_password: true`
+// flag that setPassword() (src/lib/password.js) saves in the user's metadata
+// in the same updateUser call as the password itself.
+//
+// Never read auth.users.encrypted_password for this: Supabase Auth gives
+// every account created by an email code a random password nobody knows,
+// so it is never empty. The flag only decides whether the site asks for a
+// password; users can edit their own metadata, so nothing security-related
+// may ever depend on it.
+export const HAS_PASSWORD_KEY = 'has_password';
+
+export function userHasPassword(user) {
+  return Boolean(user && user.user_metadata && user.user_metadata[HAS_PASSWORD_KEY] === true);
+}

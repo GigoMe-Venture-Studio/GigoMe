@@ -1,0 +1,21 @@
+-- Hotfix: password logins never worked, because the site was told every
+-- account already had a password.
+--
+-- my_has_password() (20261125120000_password_login.sql) answered whether
+-- auth.users.encrypted_password was empty. On the hosted project Supabase
+-- Auth gives every account created by an email code a random password
+-- nobody knows, so it was never empty: the site never asked anyone for a
+-- password and never sent one to Supabase.
+--
+-- The site now keeps its own flag instead: setPassword() saves
+-- { has_password: true } in the user's metadata in the same
+-- supabase.auth.updateUser call that sets the password (src/lib/password.js,
+-- userHasPassword() in src/lib/passwordRules.js). It only decides whether
+-- the site asks for a password; nothing security-related depends on it.
+-- Accounts without the flag, everyone at the time of this migration, are
+-- asked after their next code login.
+--
+-- Nothing calls my_has_password() any more. It only read, so dropping it
+-- changes no data.
+
+drop function if exists public.my_has_password();

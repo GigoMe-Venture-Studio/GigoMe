@@ -15,7 +15,7 @@
 //     dashboard (HANDOVER.md): it would send an email every time.
 import { supabase } from './supabase.js';
 import { t } from './i18n.js';
-import { PASSWORD_MAX_BYTES, PASSWORD_MIN, passwordProblem } from './passwordRules.js';
+import { HAS_PASSWORD_KEY, PASSWORD_MAX_BYTES, PASSWORD_MIN, passwordProblem, userHasPassword } from './passwordRules.js';
 
 export { PASSWORD_MIN, PASSWORD_MAX_BYTES, passwordProblem };
 
@@ -24,17 +24,27 @@ export function passwordProblemMessage(problem) {
   return problem ? t('password.err.' + problem, { n: PASSWORD_MIN }) : '';
 }
 
-// Whether the logged-in account has a password yet (my_has_password(): the
-// database looks at its own row only). Accounts from before passwords have
-// none. If it can't be asked, the answer is true: nobody is stopped or asked
-// to set a password because of a network error.
+// Whether the logged-in account has a password yet: the `has_password` flag
+// setPassword() saves with it (userHasPassword(), src/lib/passwordRules.js).
+// Never Supabase's encrypted_password: every account made by an email code
+// has a random one there. Accounts without the flag (all accounts from
+// before this fix included) are asked for a password. The user comes from
+// Supabase Auth (another device may have set it); if that can't be asked,
+// from this device's session; if neither, the answer is false: being asked
+// once too often is harmless, never asking is what broke password logins.
+// Only decides whether to ask: nothing security-related depends on it.
 export async function hasPassword() {
   try {
-    const { data, error } = await supabase.rpc('my_has_password');
-    if (error) return true;
-    return data !== false;
+    const { data, error } = await supabase.auth.getUser();
+    if (!error && data && data.user) return userHasPassword(data.user);
   } catch {
-    return true;
+    /* this device's session, below */
+  }
+  try {
+    const { data } = await supabase.auth.getSession();
+    return userHasPassword(data && data.session && data.session.user);
+  } catch {
+    return false;
   }
 }
 
@@ -60,16 +70,27 @@ export async function logInWithPassword(email, password, captchaToken) {
   return { error: t('password.loginFailed') };
 }
 
-// Sets the logged-in account's password. Returns null when it's set, or
+// Sets the logged-in account's password, always with a request to Supabase
+// (PUT /auth/v1/user): callers never skip it because of hasPassword(). The
+// `has_password` flag goes in the same updateUser call, so Supabase saves
+// both together or neither. Returns null when it's set, or
 // { error: message, reauth } (reauth: Supabase wants a recent login first;
 // the person logs in with a code and sets it then). Asking for a password
-// the account already has counts as done.
+// the account already has (same_password) counts as done: the flag is then
+// saved on its own, best effort.
 export async function setPassword(password) {
-  const { error } = await supabase.auth.updateUser({ password });
+  const { error } = await supabase.auth.updateUser({ password, data: { [HAS_PASSWORD_KEY]: true } });
   if (!error) return null;
   const code = codeOf(error);
   const message = (error && error.message) || '';
-  if (code === 'same_password') return null;
+  if (code === 'same_password') {
+    try {
+      await supabase.auth.updateUser({ data: { [HAS_PASSWORD_KEY]: true } });
+    } catch {
+      /* the password works; the flag only decides whether to ask again */
+    }
+    return null;
+  }
   if (code === 'weak_password') {
     const reasons = (error.reasons || []).map(String);
     return { error: reasons.includes('pwned') ? t('password.err.pwned') : t('password.err.weak', { n: PASSWORD_MIN }) };

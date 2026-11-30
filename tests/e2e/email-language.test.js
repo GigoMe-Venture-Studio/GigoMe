@@ -41,7 +41,7 @@ async function loginIt(p, email = 'ana@studbocconi.it') {
     // Switching while logged in saves the new language, and back again.
     await p.locator('.site-header .lang-switch button', { hasText: 'IT' }).click(); await p.waitForTimeout(500);
     ok(updates(log).length === 2 && updates(log)[1] === '{"language":"it"}', 'logged in, switch to IT: { language: "it" } saved: ' + updates(log));
-    ok(log.userMeta.language === 'it' && Object.keys(log.userMeta).length === 1, 'only the language key is sent (updateUser merges it in)');
+    ok(log.userMeta.language === 'it' && JSON.stringify(Object.keys(log.userUpdates[1].data)) === '["language"]' && log.userMeta.has_password === true, 'only the language key is sent; updateUser merges it in and the password flag stays');
     await p.goto(E + '/saved'); await p.waitForTimeout(500);
     ok(updates(log).length === 2, 'saved once: not again on the next page');
     await p.locator('.site-header .lang-switch button', { hasText: 'EN' }).click(); await p.waitForTimeout(500);

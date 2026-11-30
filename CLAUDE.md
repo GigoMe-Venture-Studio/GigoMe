@@ -274,12 +274,24 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   way; the message points to the code. "Forgot your password?" is the same
   code login (intent `reset`, kept in the pending sessionStorage entry)
   followed by "Choose a new password". After any other code login, an
-  account without a password (`hasPassword()` = `my_has_password()`) gets
-  "Set a password" with "Not now" (asked again at every code login), except
+  account without a password gets "Set a password" with "Not now" (asked
+  again at every code login), except
   a brand-new account: /welcome (students without a name) and
   /employers/setup ask for it there, required, set before anything else is
   saved. /account has a "Password" section (set or change it, folded
-  behind a button). The fields are `src/components/PasswordFields.jsx`
+  behind a button). Whether an account has a password is only the site's
+  own flag: `setPassword()` sends `updateUser({ password, data: {
+  has_password: true } })`, one request, so Supabase saves both or
+  neither, and `hasPassword()` reads `userHasPassword()`
+  (`src/lib/passwordRules.js`) on the user from `getUser()` (else this
+  device's session; else false, so the site asks). Never decide it from
+  `auth.users.encrypted_password`: hosted Supabase gives every account made
+  by an email code a random password, so it is never empty (the bug fixed
+  in `20261130120000_drop_my_has_password.sql`; the local test database
+  leaves it empty, so only the browser tests' mocks show it). Every place
+  that sets a password always sends that request; nothing skips it because
+  of the flag. The flag decides only whether to ask, never anything
+  security-related. The fields are `src/components/PasswordFields.jsx`
   (password, "Type it again", the rules as visible text, "Show password",
   `autocomplete` new-password/current-password/username); the rules are
   `src/lib/passwordRules.js` (no imports, unit-tested): at least
@@ -588,9 +600,10 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   Italian, English, or both for any other value
   (`tests/unit/login-email.test.mjs`, `tests/e2e/email-language.test.js`).
   User metadata is editable by its user: never read it for anything but the
-  email's language, never for anything security-related (the database reads
-  only `signup_as`, once, when it creates the profile). "Download my data"
-  includes it (`account.email_language`).
+  email's language and `has_password` (only whether to ask for a password,
+  "Passwords" above), never for anything security-related (the database
+  reads only `signup_as`, once, when it creates the profile). "Download my
+  data" includes the language (`account.email_language`).
 - English is the default and the source; Italian is downloaded only when
   chosen. The "EN | IT" switch (`LangSwitch.jsx`) is in the header from
   440px and in the phone menu (the only place under 440px, where the

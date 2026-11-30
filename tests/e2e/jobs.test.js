@@ -51,7 +51,8 @@ async function mock(ctx, opts = {}) {
     }
     if (path === '/rest/v1/universities') return j(200, [{ id: 'u', name: 'B', email_domains: ['studbocconi.it'] }]);
     if (path === '/auth/v1/otp') return j(200, {});
-    if (path === '/auth/v1/verify') { const exp = Math.floor(Date.now() / 1000) + 3600; return j(200, { access_token: b64({ alg: 'HS256' }) + '.' + b64({ sub: 'u1', exp }) + '.s', token_type: 'bearer', expires_in: 3600, expires_at: exp, refresh_token: 'r', user: { id: 'u1', aud: 'authenticated', email: 'ana@studbocconi.it', app_metadata: {}, user_metadata: {} } }); }
+    if (path === '/auth/v1/verify') { const exp = Math.floor(Date.now() / 1000) + 3600; return j(200, { access_token: b64({ alg: 'HS256' }) + '.' + b64({ sub: 'u1', exp }) + '.s', token_type: 'bearer', expires_in: 3600, expires_at: exp, refresh_token: 'r', user: { id: 'u1', aud: 'authenticated', email: 'ana@studbocconi.it', app_metadata: {}, user_metadata: { has_password: true } } }); }
+    if (path === '/auth/v1/user' && method === 'GET') return j(200, { id: 'u1', aud: 'authenticated', email: 'ana@studbocconi.it', app_metadata: {}, user_metadata: { has_password: true } });
     if (path === '/rest/v1/profiles' && method === 'GET') { const single = /vnd\.pgrst\.object/.test(req.headers()['accept'] || ''); return j(200, single ? profile : [profile]); }
     if (path === '/rest/v1/profiles' && method === 'PATCH') { Object.assign(profile, req.postDataJSON()); return r.fulfill({ status: 204, body: '' }); }
     if (path === '/rest/v1/rpc/accept_terms') { log.accept = (log.accept || []).concat([req.postDataJSON()]); profile.terms_version = req.postDataJSON().p_version; profile.terms_accepted_at = new Date().toISOString(); return j(200, profile.terms_accepted_at); }

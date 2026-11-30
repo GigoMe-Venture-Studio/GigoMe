@@ -24,7 +24,10 @@ create table if not exists auth.users (
   raw_user_meta_data jsonb
 );
 alter table auth.users add column if not exists raw_user_meta_data jsonb;
--- Where Supabase keeps the bcrypt hash of a password (my_has_password()).
+-- Where Supabase keeps the bcrypt hash of a password. Only for the old
+-- my_has_password() migration to apply (dropped later): unlike this stand-in,
+-- hosted Supabase fills it with a random password for every account made by
+-- an email code, so nothing may read it to decide who has a password.
 alter table auth.users add column if not exists encrypted_password varchar(255);
 -- Same definitions Supabase uses
 create or replace function auth.uid() returns uuid language sql stable as $$
