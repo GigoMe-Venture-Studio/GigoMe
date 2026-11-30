@@ -37,7 +37,8 @@ async function mockSupabase(ctx, opts = {}) {
       if (body.token === '999999') return json(429, { code: 429, error_code: 'over_request_rate_limit', msg: 'Request rate limit reached' });
       if (body.token !== '123456') return json(403, { code: 403, error_code: 'otp_expired', msg: 'Token has expired or is invalid' });
       const exp = Math.floor(Date.now() / 1000) + 3600;
-      const user = { id: 'uid-1', aud: 'authenticated', role: 'authenticated', email: body.email, app_metadata: { provider: 'email' }, user_metadata: {}, created_at: new Date().toISOString() };
+      // has_password: the flag the site saves with a password (src/lib/passwordRules.js).
+      const user = { id: 'uid-1', aud: 'authenticated', role: 'authenticated', email: body.email, app_metadata: { provider: 'email' }, user_metadata: opts.hasPassword === false ? {} : { has_password: true }, created_at: new Date().toISOString() };
       log.user = user;
       return json(200, { access_token: b64({ alg: 'HS256', typ: 'JWT' }) + '.' + b64({ sub: 'uid-1', role: 'authenticated', exp, email: body.email }) + '.sig', token_type: 'bearer', expires_in: 3600, expires_at: exp, refresh_token: 'refresh-1', user });
     }
@@ -53,6 +54,7 @@ async function mockSupabase(ctx, opts = {}) {
     // updateUser({ data }) (the login email's language): the logged-in user
     // with the keys merged into its metadata, as Supabase answers.
     if (path === '/auth/v1/user' && method === 'PUT' && log.user) { const body = req.postDataJSON(); log.userUpdates = (log.userUpdates || []).concat([body]); log.user = { ...log.user, user_metadata: { ...log.user.user_metadata, ...(body.data || {}) } }; return json(200, log.user); }
+    if (path === '/auth/v1/user' && log.user) return json(200, log.user);
     if (path === '/auth/v1/user') return json(200, { id: 'uid-1', email: 'x' });
     return json(404, { msg: 'unmocked ' + method + ' ' + path });
   });

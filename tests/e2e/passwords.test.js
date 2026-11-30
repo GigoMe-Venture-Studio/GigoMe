@@ -20,6 +20,11 @@ const cutOff = (p, sel) => p.$$eval(sel, (els) => els.filter((e) => e.offsetPare
   const r = e.getBoundingClientRect(); return e.scrollWidth > e.clientWidth + 1 || r.left < -0.5 || r.right > innerWidth + 0.5;
 }).map((e) => e.tagName + ' ' + e.textContent.trim().slice(0, 30)));
 async function fillNew(p, a, b = a) { await p.fill('input[name=new-password]', a); await p.fill('input[name=confirm-password]', b); }
+// What the site sent to set a password: the password and the metadata, per request.
+const bodies = (log) => JSON.stringify((log.passwordBodies || []).map((x) => ({ password: x.password, data: x.data })));
+const sent = (...pws) => JSON.stringify(pws.map((pw) => ({ password: pw, data: { has_password: true } })));
+// Logs this browser out without a request (the session is only in localStorage).
+const forget = (p) => p.evaluate(() => localStorage.removeItem('sb-testproj-auth-token'));
 
 (async () => {
   const b = await chromium.launch();
@@ -39,6 +44,51 @@ async function fillNew(p, a, b = a) { await p.fill('input[name=new-password]', a
     await p.fill('input[name=password]', PW); await p.click('form button[type=submit]'); await p.waitForTimeout(900);
     ok(path(p) === '/saved' && log.passwordLogins[1].email === 'ana@studbocconi.it' && log.otp.length === 0, 'right password: logged in, on to ?next=, no email sent: ' + p.url());
     ok(!log.hasPasswordCalls, 'a password login never asks to set a password');
+    await ctx.close(); }
+
+  // ---- The bug of 30 November 2026, as hosted Supabase behaves. There, every
+  // account made by an email code has a random password (encrypted_password
+  // isn't empty), so my_has_password() said "has a password" for everyone
+  // (the mock still answers true): the site never asked for a password, never
+  // sent one, and every password login failed. Now only the has_password flag
+  // counts, and setting a password always sends it with the flag.
+  // An existing student without a password:
+  { const ctx = await b.newContext(desk); const log = await mock(ctx, { hasPassword: false }); const p = await ctx.newPage();
+    await p.goto(E + '/login?next=/saved'); await passwordLogin(p, 'ana@studbocconi.it', PW);
+    ok((await txt(p, '.err')).startsWith("That email and password don't match.") && path(p) === '/login', 'bug: no password yet, so a password login fails');
+    await login(p);
+    ok((await txt(p, 'h1')) === 'Set a password', 'bug: after a code login, asked to set a password (Supabase\'s random password doesn\'t count)');
+    await fillNew(p, PW); await p.click('button:has-text("Save password")'); await p.waitForTimeout(600);
+    ok(bodies(log) === sent(PW) && log.userMeta.has_password === true, 'bug: one request sets the password and the flag together: ' + bodies(log));
+    ok(!log.hasPasswordCalls, 'bug: my_has_password is never asked');
+    await forget(p); await p.goto(E + '/login?next=/saved'); await p.waitForTimeout(300); await passwordLogin(p, 'ana@studbocconi.it', PW);
+    ok(path(p) === '/saved' && (await txt(p, 'h1')) !== 'Set a password', 'bug: the new password logs in, and nothing asks again: ' + p.url());
+    await p.goto(E + '/account'); await p.waitForSelector('.account-password');
+    ok((await txt(p, '.account-password')).includes('You log in with your email and password.') && log.userGets > 0, 'bug: /account reads the flag from Supabase: has a password');
+    await ctx.close(); }
+  // A new company account (the employer setup):
+  { const ctx = await b.newContext(desk); const { log, db } = await emock(ctx, { hasPassword: false, termsVersion: null }); const p = await ctx.newPage();
+    await employerLogin(p, E);
+    ok(path(p) === '/employers/setup' && await p.locator('input[name=new-password]').count() === 1, 'bug: the employer setup asks for a password');
+    await p.fill('input[name=company_name]', 'Cafe Navigli'); await fillNew(p, PW); await p.check('input[name=accept_terms]'); await p.click('button:has-text("Save company")'); await p.waitForTimeout(900);
+    ok(bodies(log) === sent(PW) && db.company, 'bug: the setup sends the password and the flag, then creates the company: ' + bodies(log));
+    await forget(p); await p.goto(E + '/employers'); await p.waitForTimeout(300); await passwordLogin(p, 'owner@cafe.it', PW);
+    ok(path(p) === '/dashboard' && log.passwordLogins.length === 1 && !log.hasPasswordCalls, 'bug: the company owner logs in with that password: ' + p.url());
+    await ctx.close(); }
+  // Getting the user from Supabase fails: this device's session decides, and
+  // without the flag the site asks (never skips).
+  { const ctx = await b.newContext(desk); const log = await mock(ctx, { hasPassword: false, userFetchFail: true }); const p = await ctx.newPage();
+    await p.goto(E + '/login'); await login(p);
+    ok((await txt(p, 'h1')) === 'Set a password' && log.userGets > 0, 'Supabase can\'t be asked: still asked to set a password');
+    await ctx.close(); }
+  { const ctx = await b.newContext(desk); const log = await mock(ctx, { userFetchFail: true }); const p = await ctx.newPage();
+    await p.goto(E + '/login?next=/saved'); await login(p);
+    ok(path(p) === '/saved' && log.userGets > 0, 'Supabase can\'t be asked, the session has the flag: not asked');
+    await ctx.close(); }
+  // Typing the password the account already has: done, and the flag is saved.
+  { const ctx = await b.newContext(desk); const log = await mock(ctx, { hasPassword: false, passwordError: 'same' }); const p = await ctx.newPage();
+    await p.goto(E + '/login?next=/saved'); await login(p); await fillNew(p, PW); await p.click('button:has-text("Save password")'); await p.waitForTimeout(600);
+    ok(path(p) === '/saved' && bodies(log) === sent(PW) && log.userMeta.has_password === true, 'same password as before: counts as set, the flag is saved on its own');
     await ctx.close(); }
 
   // ---- A company account on the student login: one email, one role, as with the code
@@ -70,7 +120,7 @@ async function fillNew(p, a, b = a) { await p.fill('input[name=new-password]', a
     await fillNew(p, PW, PW + '!'); await p.click('button:has-text("Save password")'); await p.waitForTimeout(200);
     ok((await txt(p, '.password-fields .err')) === "The two passwords don't match." && !log.passwordUpdates, 'typed twice differently; nothing sent so far');
     await fillNew(p, PW); await p.click('button:has-text("Save password")'); await p.waitForTimeout(600);
-    ok(path(p) === '/saved' && JSON.stringify(log.passwordUpdates) === JSON.stringify([PW]), 'saved, then on to ?next=');
+    ok(path(p) === '/saved' && bodies(log) === sent(PW), 'saved with the flag, then on to ?next=: ' + bodies(log));
     ok(log.otp.length === 1 && !log.otherEmails, 'one email in all: the login code (no reauthentication or reset email)');
     await ctx.close(); }
 
@@ -94,7 +144,11 @@ async function fillNew(p, a, b = a) { await p.fill('input[name=new-password]', a
     await p.fill('input[name=code]', '123456'); await p.waitForTimeout(900);
     ok((await txt(p, 'h1')) === 'Choose a new password' && !(await txt(p, 'main')).includes('Not now?'), 'after the code (even after a reload): Choose a new password');
     await fillNew(p, 'a new long passphrase'); await p.click('button:has-text("Save password")'); await p.waitForTimeout(600);
-    ok(path(p) === '/saved' && JSON.stringify(log.passwordUpdates) === '["a new long passphrase"]' && !log.otherEmails, 'set, then on to ?next=; no reset link');
+    ok(path(p) === '/saved' && bodies(log) === sent('a new long passphrase') && !log.otherEmails, 'set (even though the account has a password), then on to ?next=; no reset link');
+    await forget(p); await p.goto(E + '/login'); await p.waitForTimeout(300); await passwordLogin(p, 'ana@studbocconi.it', PW);
+    ok(path(p) === '/login', 'the old password no longer works');
+    await passwordLogin(p, 'ana@studbocconi.it', 'a new long passphrase');
+    ok(path(p) !== '/login', 'the new one does: ' + p.url());
     await ctx.close(); }
 
   // ---- A new student: no prompt after the code; /welcome asks for the password
@@ -106,7 +160,7 @@ async function fillNew(p, a, b = a) { await p.fill('input[name=new-password]', a
     await p.check('input[name=accept_terms]'); await p.click('button:has-text("Save and continue")'); await p.waitForTimeout(300);
     ok((await txt(p, '.password-fields .err')) === 'Choose a password.' && !log.patches, 'required: nothing saved without it');
     await fillNew(p, PW); await p.click('button:has-text("Save and continue")'); await p.waitForTimeout(800);
-    ok(JSON.stringify(log.passwordUpdates) === JSON.stringify([PW]) && log.patches && log.patches.length === 1 && log.acceptTerms, 'password, then details and Terms');
+    ok(bodies(log) === sent(PW) && log.patches && log.patches.length === 1 && log.acceptTerms, 'password (with the flag), then details and Terms: ' + bodies(log));
     ok((await txt(p, 'main')).includes('Next time, log in on the login page with this email and your password.'), 'the confirmation says how to log in next time');
     ok(log.otp.length === 1 && !log.otherEmails, 'one email in all');
     await ctx.close(); }
@@ -130,7 +184,7 @@ async function fillNew(p, a, b = a) { await p.fill('input[name=new-password]', a
     await p.fill('input[name=company_name]', 'Cafe Navigli'); await p.check('input[name=accept_terms]'); await p.click('button:has-text("Save company")'); await p.waitForTimeout(400);
     ok((await txt(p, '.password-fields .err')) === 'Choose a password.' && !db.company, 'required: no company created without it');
     await fillNew(p, PW); await p.click('button:has-text("Save company")'); await p.waitForTimeout(900);
-    ok(JSON.stringify(log.passwordUpdates) === JSON.stringify([PW]) && db.company && (await txt(p, 'main')).includes('Next time, log in on the For employers page with this email and your password.'), 'password set, company created, how to log in next time');
+    ok(bodies(log) === sent(PW) && db.company && (await txt(p, 'main')).includes('Next time, log in on the For employers page with this email and your password.'), 'password set (with the flag), company created, how to log in next time');
     ok(log.otp.length === 1 && !log.otherEmails, 'one email in all');
     await ctx.close(); }
   { const ctx = await b.newContext(desk); const { log } = await emock(ctx, { hasPassword: false, company: { name: 'Cafe', status: 'approved' } }); const p = await ctx.newPage();
@@ -147,6 +201,11 @@ async function fillNew(p, a, b = a) { await p.fill('input[name=new-password]', a
     ok((await txt(p, '.account-password')).includes("You don't have a password yet") && await p.locator('.account-password input').count() === 0, '/account: no password yet, the form is folded');
     await p.click('.account-password button:has-text("Set a password")'); await fillNew(p, PW); await p.click('.account-password button:has-text("Save password")'); await p.waitForTimeout(500);
     ok((await txt(p, '.account-password')).includes('Your password is saved.') && (await txt(p, '.account-password')).includes('You log in with your email and password.') && (await txt(p, '.account-password button')) === 'Change password', 'saved: status and Change password');
+    ok(bodies(log) === sent(PW), '/account sends the password with the flag');
+    await p.reload(); await p.waitForSelector('.account-password');
+    ok((await txt(p, '.account-password')).includes('You log in with your email and password.'), 'after a reload, /account still knows');
+    await p.click('.account-password button:has-text("Change password")'); await fillNew(p, 'another long passphrase'); await p.click('.account-password button:has-text("Save password")'); await p.waitForTimeout(500);
+    ok(bodies(log) === sent(PW, 'another long passphrase'), 'Change password sends it too: ' + bodies(log));
     await ctx.close(); }
 
   // ---- Phones at 320px: nothing cut off or sideways, English and Italian

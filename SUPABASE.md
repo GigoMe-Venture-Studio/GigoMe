@@ -28,9 +28,13 @@ Everyone signs up with a 6-digit code sent to their email, and then chooses
 a password; afterwards they log in with their email and password, or with a
 new code ("Email me a code instead", "Forgot your password?"). Supabase Auth
 keeps the password as a bcrypt hash in `auth.users.encrypted_password`;
-nothing in `public` stores, reads or returns it, and `my_has_password()`
-tells the site only whether the caller has one (accounts from before
-passwords have none and are asked after their next code login). The first
+nothing in `public` stores, reads or returns it. That column can't tell
+whether someone chose a password: Supabase fills it with a random password
+for every account made by a code. So the site saves its own flag,
+`has_password: true` in the user's metadata, in the same request that sets
+the password, and asks for a password whenever the flag is missing
+(accounts from before 30 November 2026 included, after their next code
+login). The flag only decides whether to ask. The first
 time someone gets a code, the database creates a **profile** for them
 automatically, and records how a student account came about
 (`student_verification`):
@@ -410,7 +414,6 @@ title and company name, until 730 days after they are resolved.
 | `admin_list_students(search, offset, limit)`, `admin_list_employers(search, offset, limit)` | Admins | The "Accounts" section of /admin, read only: student accounts (email, name, university, how they signed up, sign-up and last login) and company accounts (login email, company name and status, number of jobs and live jobs, sign-up and last login), newest first. The search matches email, name, university or company name (plain text, capitals ignored); at most 100 rows a call, each with the total number of matches. |
 | `accept_terms(version)` | Logged-in users | Records that the caller accepted that version of the Terms, with the database's time. `/welcome` and the employer setup call it when "I'm 18 or older and I accept the Terms" is ticked. |
 | `my_opened_jobs()` | Logged-in users | The jobs the caller pressed "Apply" on, with title, company and whether each is still live ("Jobs you opened" on /saved). |
-| `my_has_password()` | Logged-in users | Whether the caller's own account has a password yet (true or false, never the password or its hash). The site asks after a code login, on /welcome, on the employer setup and on /account. |
 | `my_company_follower_count()` | Company owners | How many students follow the caller's company: a number, never who. |
 | `my_feedback()`, `my_reports()` | Logged-in users | The caller's own feedback and the reports they filed (without the admin's note or who resolved them), for "Download my data". |
 | `extend_my_job(job_id)` | Company owners | "Extend by 60 days": a published job of the caller's own approved company, live or expired at most 14 days ago, is shown until 60 days from now, without a new review. Older expired jobs are refused ("Edit it and submit it again for review"). |
