@@ -5,7 +5,8 @@ import PageShell from '../components/PageShell.jsx';
 import ConfigError from '../components/ConfigError.jsx';
 import JobCard from '../components/JobCard.jsx';
 import ExampleTag from '../components/ExampleTag.jsx';
-import Monogram from '../components/Monogram.jsx';
+import CompanyLogo from '../components/CompanyLogo.jsx';
+import { useCompanyLogo } from '../lib/companyLogos.js';
 import { supabase } from '../lib/supabase.js';
 import { fetchCompany, fetchJobs, websiteHref, websiteText } from '../lib/jobs.js';
 import { shortText, usePageMeta } from '../lib/seo.js';
@@ -34,6 +35,8 @@ function CompanyPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const [state, setState] = useState({ status: 'loading', company: null, jobs: [] });
+  // One small query for the logo, shared with this company's job cards.
+  const logo = useCompanyLogo(state.company && state.company.id);
 
   useEffect(() => {
     let active = true;
@@ -80,7 +83,7 @@ function CompanyPage() {
     <article className="company-page">
       <div className="company-title-row">
         <div className="company-ident">
-          <Monogram name={company.name} large />
+          <CompanyLogo name={company.name} logo={logo} large />
           <h1 className="page-title">{company.name}</h1>
         </div>
         <FollowButton company={company} />

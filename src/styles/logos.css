@@ -1,0 +1,43 @@
+/* Company logos: the picker (LogoPicker.jsx) on the company setup, the
+   dashboard and /admin; the dashboard's "Logo" card (LogoSection.jsx); the
+   review on /admin. The logo itself (.company-logo) is in monogram.css. */
+
+.logo-picker { display: grid; gap: var(--s2); }
+.logo-picker-row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--s4); }
+.logo-picker-preview { display: grid; justify-items: center; gap: var(--s1); min-width: 56px; }
+.logo-picker-empty {
+  display: block; width: 56px; height: 56px; border: 1px dashed var(--control); border-radius: 10px; background: var(--paper);
+}
+.logo-picker-busy { font-size: 13px; }
+.logo-picker-controls { display: grid; gap: var(--s2); flex: 1 1 220px; min-width: 0; justify-items: start; }
+/* The file field is hidden; its label is the button, and shows the focus. */
+.logo-picker-input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; clip: rect(0 0 0 0); }
+.logo-picker-input:focus-visible + .logo-picker-choose { outline: 2px solid var(--accent); outline-offset: 2px; }
+.logo-picker-input:disabled + .logo-picker-choose { opacity: 0.6; cursor: default; }
+.logo-picker-choose { cursor: pointer; }
+.logo-picker-modes { margin: 0; padding: 0; border: 0; min-width: 0; display: grid; gap: 0; }
+.logo-picker-modes .check { font-size: 15px; }
+.logo-picker-rule { font-size: 14px; font-weight: 600; }
+.logo-field { gap: var(--s2); }
+
+/* Dashboard */
+.logo-tags { display: inline-flex; flex-wrap: wrap; gap: var(--s1); }
+.logo-now { display: flex; flex-wrap: wrap; gap: var(--s4) var(--s6); margin: var(--s3) 0 var(--s4); }
+.logo-shown { display: flex; align-items: center; gap: var(--s3); margin: 0; max-width: 420px; }
+.logo-shown figcaption { font-size: 14px; }
+.logo-rejected { margin-bottom: var(--s4); padding: var(--s3) var(--s4); border-radius: var(--r-md); background: var(--paper); font-size: 14px; }
+.logo-note { font-weight: 600; overflow-wrap: anywhere; }
+.logo-buttons { margin-top: var(--s4); }
+.logo-confirm { margin-top: var(--s3); padding: var(--s3) var(--s4); border: 1px solid var(--line); border-radius: var(--r-md); font-size: 14px; }
+.logo-confirm .form-buttons { margin-top: var(--s2); }
+
+/* /admin */
+.admin-logo-review { margin: var(--s3) 0; padding: var(--s3) var(--s4); border: 1px solid var(--line); border-radius: var(--r-md); min-width: 0; }
+.admin-logo-review legend { padding: 0 var(--s1); font-weight: 600; font-size: 14px; }
+.admin-logo-pair { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s5); margin: var(--s2) 0; }
+.admin-logo-pair figure { display: grid; justify-items: center; gap: var(--s1); margin: 0; font-size: 13px; }
+.admin-logo-pair p { flex: 1 1 220px; font-size: 14px; }
+.admin-set-logo { display: grid; gap: var(--s3); margin-top: var(--s6); padding-top: var(--s5); border-top: 1px solid var(--line); max-width: 560px; }
+.admin-set-logo h3 { font-size: 16px; font-weight: 600; }
+/* In the setup form, whose buttons are full width: the picker's stays small. */
+.auth-form .logo-picker .btn { width: auto; height: 32px; }

@@ -21,6 +21,7 @@ async function amock(ctx, opts = {}) {
     profiles: { u1: { id: 'u1', full_name: 'Ana Rossi', account_type: 'student' }, u9: { id: 'u9', full_name: 'Marco Bianchi', account_type: 'student' } },
     log: [{ id: 1, created_at: ago(20), admin_id: 'u1', action: 'company_approved', note: null, company_id: 'c3', job_id: null }],
     myReports: [],
+    pendingLogos: (opts.pendingLogos || []).map((l) => ({ ...l })),
     // 30 students (one page of 25 and one of 5), newest first; 2 employers.
     studentAccounts: Array.from({ length: 30 }, (_, i) => ({
       id: 's' + i, email: `student${i}@studbocconi.it`, full_name: i === 1 ? null : `Student ${i}`,
@@ -67,6 +68,23 @@ async function amock(ctx, opts = {}) {
       if (name === 'admin_stats') return j(200, [opts.stats || { students: 41, companies_approved: 7, companies_with_live_job: 5, live_jobs: 12, apply_clicks_this_week: 33, students_clicked_this_week: 19 }]);
       if (name === 'admin_company_contact') { const c = db.companyContact[b.p_company_id] || []; return j(200, [{ contact_email: c[0], login_email: c[1] }]); }
       if (name === 'admin_job_contact') { const c = db.jobContact[b.p_job_id]; return j(200, c ? [{ apply_url: c[0], apply_email: c[1] }] : []); }
+      // Logos: opts.pendingLogos [{ company_id, logo_pending, logo }] (base64).
+      if (name === 'admin_pending_logos') {
+        if (opts.logosFail) return j(500, { message: 'boom' });
+        return j(200, db.pendingLogos.map((l) => { const c = db.companies.find((x) => x.id === l.company_id); return { company_id: c.id, name: c.name, status: c.status, logo: l.logo || null, logo_pending: l.logo_pending, pending_since: ago(3) }; }));
+      }
+      if (name === 'admin_review_logo') {
+        if (b.p_approve === false && !(b.p_note || '').trim()) return j(400, { code: '22023', message: 'Add a note for the company when rejecting a logo.' });
+        const i = db.pendingLogos.findIndex((l) => l.company_id === b.p_company_id);
+        if (i < 0) return j(404, { code: 'P0002', message: 'No logo waiting for review for this company.' });
+        db.pendingLogos.splice(i, 1);
+        db.log.unshift({ id: db.log.length + 1, created_at: new Date().toISOString(), admin_id: 'u1', action: b.p_approve ? 'logo_approved' : 'logo_rejected', note: b.p_approve ? null : b.p_note, company_id: b.p_company_id });
+        return r.fulfill({ status: 204, body: '' });
+      }
+      if (name === 'admin_set_company_logo') {
+        db.log.unshift({ id: db.log.length + 1, created_at: new Date().toISOString(), admin_id: 'u1', action: b.p_logo === null ? 'logo_removed' : 'logo_set', note: null, company_id: b.p_company_id });
+        return r.fulfill({ status: 204, body: '' });
+      }
       if (name === 'admin_set_company_status') { db.companies.find((c) => c.id === b.p_company_id).status = b.p_status; db.log.unshift({ id: db.log.length + 1, created_at: new Date().toISOString(), admin_id: 'u1', action: 'company_' + b.p_status, note: null, company_id: b.p_company_id }); return r.fulfill({ status: 204, body: '' }); }
       if (name === 'admin_review_job') {
         if (['changes_requested', 'rejected'].includes(b.p_status) && !(b.p_note || '').trim()) return j(400, { code: '22023', message: 'Add a note for the employer when requesting changes or rejecting.' });
@@ -78,6 +96,12 @@ async function amock(ctx, opts = {}) {
         const x = db.reports.find((y) => y.id === b.p_report_id); x.status = 'resolved';
         db.log.unshift({ id: db.log.length + 1, created_at: new Date().toISOString(), admin_id: 'u1', action: 'report_resolved', note: b.p_note, job_id: x.job_id }); return r.fulfill({ status: 204, body: '' });
       }
+    }
+    // "Set a company's logo": every company, by name.
+    if (path === '/rest/v1/companies' && method === 'GET' && /^id,\s*name,\s*status,\s*is_example$/.test(p.get('select') || '')) {
+      if (!opts.admin) return j(200, []);
+      log.allCompanies = url.search;
+      return j(200, db.companies.map((c) => ({ id: c.id, name: c.name, status: c.status, is_example: Boolean(c.is_example) })).sort((a, b) => a.name.localeCompare(b.name)));
     }
     if (path === '/rest/v1/companies' && method === 'GET' && p.get('status') === 'eq.pending') {
       if (!opts.admin) return j(200, []);

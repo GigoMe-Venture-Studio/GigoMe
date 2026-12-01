@@ -19,13 +19,16 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 DB="${1:-gigome_check}"
 P=(psql -v ON_ERROR_STOP=1 -q -X)
-"${P[@]}" -d postgres -c "drop database if exists $DB" -c "create database $DB" >/dev/null
-"${P[@]}" -d "$DB" -f tests/db/supabase-stand-in.sql >/dev/null 2>&1
-for m in supabase/migrations/*.sql; do
-  if ! out=$("${P[@]}" -U supa -d "$DB" -f "$m" 2>&1); then
-    echo "Migration failed: $m"; echo "$out"; exit 1
-  fi
-done
+fresh_db() { # a new database: the Supabase stand-in, then every migration
+  "${P[@]}" -d postgres -c "drop database if exists $DB" -c "create database $DB" >/dev/null 2>&1
+  "${P[@]}" -d "$DB" -f tests/db/supabase-stand-in.sql >/dev/null 2>&1
+  for m in supabase/migrations/*.sql; do
+    if ! out=$("${P[@]}" -U supa -d "$DB" -f "$m" 2>&1); then
+      echo "Migration failed: $m"; echo "$out"; exit 1
+    fi
+  done
+}
+fresh_db
 echo "Migrations applied: $(ls supabase/migrations/*.sql | wc -l)"
 
 # Runs a file as "supa" (Supabase's postgres) and fails on any false row
@@ -90,4 +93,39 @@ done
 echo "remove_examples.sql: everything removed, and running it again does nothing"
 checks "After removing the examples" tests/db/examples-removed.sql
 left_behind "The example listings test"
+
+# Deliberate mistakes -----------------------------------------------------------
+# Each one breaks a rule on purpose, on a fresh database, and the security
+# check must catch it: the named row must say false. This proves the checks
+# would notice the mistake in a real migration. (Company logos.)
+#
+# break_function <function> <text in its definition> <replacement>: SQL that
+# rewrites a function with one change, and fails if the text isn't there.
+break_function() {
+  printf '%s' "do \$m\$ declare d text; b text; begin
+    d := pg_get_functiondef('$1'::regprocedure); b := replace(d, \$t\$$2\$t\$, \$t\$$3\$t\$);
+    if b = d then raise exception 'mistake not applied: text not found in $1'; end if; execute b; end \$m\$;"
+}
+mistake() { # <name of the check that must fail> <SQL that breaks the rule>
+  fresh_db
+  if ! out=$("${P[@]}" -U supa -d "$DB" -c "$2" 2>&1); then echo "Deliberate mistake didn't apply: $2"; echo "$out"; exit 1; fi
+  local result
+  result=$("${P[@]}" -U supa -d "$DB" -At -F '|' -f supabase/checks/security_check.sql 2>&1) || { echo "$result"; exit 1; }
+  if ! grep -qF -- "$1|" <<<"$(grep '|f$' <<<"$result")"; then
+    echo "Deliberate mistake NOT caught: $2"; echo "expected \"$1\" to fail"; exit 1
+  fi
+  echo "Caught: $1"
+}
+mistake 'Company logos: nobody reads a logo waiting for review, its date, note or change times through the API' \
+  'grant select (logo_pending) on table public.companies to authenticated'
+mistake "Company logos: an owner can't make a logo live without review by updating the company" \
+  'grant update (logo) on table public.companies to authenticated'
+mistake 'Company logos: logo takes only WebP files of at most 12 KB' \
+  'alter table public.companies drop constraint companies_logo_is_webp'
+mistake "Company logos: the owner sends a logo for review; the live one stays public until it's approved" \
+  "$(break_function 'public.set_my_company_logo(text)' 'set logo_pending = v_logo,' 'set logo = v_logo, logo_pending = v_logo,')"
+mistake 'Company logos: only admins list, approve, reject or set logos' \
+  "$(break_function 'public.admin_review_logo(uuid,boolean,text)' 'if not public.is_admin() then' 'if false then')"
+mistake 'Company logos: at most 10 logo changes a day per company' \
+  "$(break_function 'public.my_logo_company_for_change()' 'perform public.limit_per_day(' 'perform pg_catalog.num_nulls(')"
 echo "All checks passed (except Automatic RLS, which only exists on Supabase); nothing left behind."

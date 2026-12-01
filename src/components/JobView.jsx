@@ -2,7 +2,8 @@ import JobText from './JobText.jsx';
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import ExampleTag from './ExampleTag.jsx';
-import Monogram from './Monogram.jsx';
+import CompanyLogo from './CompanyLogo.jsx';
+import { useCompanyLogo } from '../lib/companyLogos.js';
 import ReportJob from './ReportJob.jsx';
 import SaveButton from './SaveButton.jsx';
 import ShareButton from './ShareButton.jsx';
@@ -38,6 +39,9 @@ const JobPlaceMap = lazy(() => import('./JobPlaceMap.jsx'));
 export default function JobView({ job, apply, preview = false }) {
   const t = useT();
   const company = job.companies;
+  // Asked for on its own, like the cards' (also in the employer's preview:
+  // owners read their own company's logo).
+  const logo = useCompanyLogo(company.id);
   const site = websiteHref(company.website);
   const companyName = preview ? <span>{company.name}</span> : <Link to={`/companies/${company.id}`}>{company.name}</Link>;
   // Three parts, in this order: the head (title to facts), "How to apply",
@@ -46,10 +50,10 @@ export default function JobView({ job, apply, preview = false }) {
   return (
     <article className="detail">
       <div className="detail-head">
-        {/* The company's monogram, as on the job cards: beside the title and
+        {/* The company's logo or monogram, as on the job cards: beside the title and
             company (phones: beside the company, under the title). */}
         <div className="detail-ident">
-          <Monogram name={company.name} large className="detail-mono" />
+          <CompanyLogo name={company.name} logo={logo} large className="detail-mono" />
           <div className="detail-title-row">
             <h1 className="page-title">{job.title || <span className="muted">{t('jobPage.noTitle')}</span>}</h1>
             <div className="detail-actions">

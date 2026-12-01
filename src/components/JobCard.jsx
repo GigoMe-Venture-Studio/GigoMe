@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
 import ExampleTag from './ExampleTag.jsx';
-import Monogram from './Monogram.jsx';
+import CompanyLogo from './CompanyLogo.jsx';
 import SaveButton from './SaveButton.jsx';
 import {
   CATEGORY_LABEL,
@@ -16,6 +16,7 @@ import {
   postedLabel,
   scheduleItems
 } from '../lib/jobs.js';
+import { useCompanyLogo } from '../lib/companyLogos.js';
 import { useT } from '../lib/useLang.js';
 
 // One job in a list (/jobs, "Newest jobs" on the home page, company pages,
@@ -23,7 +24,7 @@ import { useT } from '../lib/useLang.js';
 // distance: "1.2 km away" when the person chose "Use my location" (worked
 // out on their device), else null.
 // save false: no Save button on the card (the home page).
-// Layout (site.css, .role-row): the company's monogram, the title, the
+// Layout (site.css, .role-row): the company's logo (or its monogram), the title, the
 // company on its own line under it, the pay (the most prominent text, unless
 // there is none) with when it was posted, the tags, then type, category,
 // place and hours. On phones the pay comes right under the company.
@@ -36,10 +37,11 @@ export default function JobCard({ job, distance = null, save = true }) {
   const example = isExample(job);
   const company = job.companies ? job.companies.name : '';
   const pay = payLabel(job);
+  const logo = useCompanyLogo(job.companies && job.companies.id);
   return (
     <li className={'job-card' + (save ? ' has-save' : '')}>
       <Link className="role-row" to={`/jobs/${job.id}`}>
-        <Monogram name={company} className="role-mono" />
+        <CompanyLogo name={company} logo={logo} className="role-mono" />
         <div className="role-head">
           <span className="role-title">{job.title}</span>
           {(company || example) && (

@@ -137,7 +137,9 @@ function timeoutSignal(ms) {
 }
 
 export async function fetchJobs(filters, { limit = 200, timeoutMs = JOBS_TIMEOUT_MS } = {}) {
-  let query = filtered(liveJobs(LIST_COLUMNS + ', companies!inner(name, status, is_example)'), filters).abortSignal(timeoutSignal(timeoutMs));
+  // The company's id lets each card ask for its logo (companyLogos.js): the
+  // list itself carries no logos.
+  let query = filtered(liveJobs(LIST_COLUMNS + ', companies!inner(id, name, status, is_example)'), filters).abortSignal(timeoutSignal(timeoutMs));
   // Real listings always before example ones (false sorts first), whatever
   // the order below; asked of the database so a limit (the home page's 5)
   // takes real listings first. Pages that re-sort use realFirst().

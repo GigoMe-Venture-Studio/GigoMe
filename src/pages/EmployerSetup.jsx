@@ -6,7 +6,7 @@ import CompanyForm from '../components/CompanyForm.jsx';
 import EmployerGate from '../components/EmployerGate.jsx';
 import { CompanySubmitted } from '../components/SignupDone.jsx';
 import { supabase } from '../lib/supabase.js';
-import { createCompany } from '../lib/employer.js';
+import { createCompany, sendMyLogo } from '../lib/employer.js';
 import { announceProfileChange } from '../lib/profile.js';
 import { acceptTerms } from '../lib/terms.js';
 import { hasPassword, setPassword } from '../lib/password.js';
@@ -40,14 +40,14 @@ function Setup() {
   }, [userId]);
   const [passwordDone, setPasswordDone] = useState(null); // null | 'set' | 'later'
 
-  if (created) return <CompanySubmitted companyName={created.name} email={created.email} withPassword={created.withPassword} />;
+  if (created) return <CompanySubmitted companyName={created.name} email={created.email} withPassword={created.withPassword} logoFailed={created.logoFailed} />;
 
   const gate = <EmployerGate account={account} here="/employers/setup" allowNoCompany />;
   if (account.status !== 'noCompany' && account.status !== 'ready') return gate;
   if (account.status === 'ready') return <Navigate to="/dashboard" replace />;
   if (needsPassword === null) return <p className="auth-card muted">{t('common.loading')}</p>;
 
-  async function onSave(fields, password) {
+  async function onSave(fields, password, logo) {
     let state = passwordDone;
     if (password && !passwordDone) {
       const failed = await setPassword(password);
@@ -58,8 +58,18 @@ function Setup() {
     // The Terms box was ticked: record the version on the account first.
     await acceptTerms(account.session.user.id);
     const company = await createCompany(fields);
+    // The logo is reviewed with the company. If it can't be saved, the
+    // company still is: the confirmation says to add it from the dashboard.
+    let logoFailed = false;
+    if (logo) {
+      try {
+        await sendMyLogo(logo);
+      } catch {
+        logoFailed = true;
+      }
+    }
     announceProfileChange();
-    setCreated({ name: company.name || fields.name, email: account.session.user.email, withPassword: !needsPassword || state === 'set' });
+    setCreated({ name: company.name || fields.name, email: account.session.user.email, withPassword: !needsPassword || state === 'set', logoFailed });
   }
 
   return (
@@ -71,6 +81,7 @@ function Setup() {
         submitLabel={t('setup.save')}
         onSave={onSave}
         requireTerms
+        withLogo
         passwordFor={needsPassword && !passwordDone ? account.session.user.email : ''}
       />
     </div>

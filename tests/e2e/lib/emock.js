@@ -2,6 +2,14 @@
 // applies the same rules as the database (owner policies, review fields).
 const { mock, login } = require('./mock.js');
 const SB = 'https://testproj.supabase.co';
+// What the database's logo check accepts: a WebP header with the file's
+// size, at most 12 KB. Takes base64, returns the bytes or null.
+function webpLogo(base64) {
+  if (typeof base64 !== 'string' || !/^[A-Za-z0-9+/]+={0,2}$/.test(base64)) return null;
+  const b = Buffer.from(base64, 'base64');
+  const ok = b.length >= 16 && b.length <= 12288 && b.toString('latin1', 0, 4) === 'RIFF' && b.toString('latin1', 8, 15).startsWith('WEBPVP8') && b.readUInt32LE(4) === b.length - 8;
+  return ok ? b : null;
+}
 
 async function emock(ctx, opts = {}) {
   const log = await mock(ctx, { accountType: 'company', fullName: opts.fullName === undefined ? null : opts.fullName, ...opts });
@@ -11,6 +19,9 @@ async function emock(ctx, opts = {}) {
       italian_level: 'none', start_date: null, expires_at: new Date(Date.now() + 30 * 864e5).toISOString(), created_at: new Date(Date.now() - i * 864e5).toISOString(),
       review_note: null, reviewed_at: null, ...j })),
     contacts: opts.contacts || {},
+    // The company's logos, base64: { logo, logo_pending, pending_since, review_note }.
+    logo: { logo: null, logo_pending: null, pending_since: null, review_note: null, ...(opts.logo || {}) },
+    logoCalls: [],
     clicks: opts.clicks || {},
     seq: 100
   };
@@ -46,6 +57,20 @@ async function emock(ctx, opts = {}) {
         Object.assign(db.company, b);
         return single ? j(200, pick(db.company)) : j(200, [pick(db.company)]);
       }
+    }
+    // ---- the logo (migration 20261201120000)
+    if (path === '/rest/v1/rpc/my_company_logo') { log.req.push({ method, path }); if (opts.logoReadFail) return j(500, { message: 'boom' }); return j(200, db.company ? [db.logo] : []); }
+    if (path === '/rest/v1/rpc/set_my_company_logo' || path === '/rest/v1/rpc/remove_my_company_logo') {
+      const b = body() || {}; const name = path.split('/').pop(); db.logoCalls.push([name, b]); log.req.push({ method, path, body: b });
+      if (!db.company) return j(403, { code: '42501', message: "Only a company's owner can change its logo." });
+      if (opts.logoLimit) return j(400, { code: '54000', message: 'Daily limit reached: you can change your company logo up to 10 times a day. Try again tomorrow.' });
+      if (name === 'remove_my_company_logo') { db.logo = { logo: null, logo_pending: null, pending_since: null, review_note: null }; db.company.logo = null; }
+      else if (b.p_logo === null) db.logo = { ...db.logo, logo_pending: null, pending_since: null, review_note: null };
+      else {
+        if (!webpLogo(b.p_logo)) return j(400, { code: '22023', message: 'The logo must be a WebP image of at most 12 KB.' });
+        db.logo = { ...db.logo, logo_pending: b.p_logo, pending_since: new Date().toISOString(), review_note: null };
+      }
+      return r.fulfill({ status: 204, body: '' });
     }
     if (path === '/rest/v1/rpc/get_company_contact_email') { log.req.push({ method, path, body: body() }); return j(200, db.company ? db.company.contact_email : null); }
     if (path === '/rest/v1/rpc/my_company_follower_count') { log.req.push({ method, path }); return j(200, opts.followers ?? 3); }
@@ -106,4 +131,4 @@ async function employerLogin(p, base, email = 'owner@cafe.it') {
   await p.fill('input[name=email]', email); await p.click('text=Email me a code instead'); await p.waitForTimeout(300);
   await p.fill('input[name=code]', '123456'); await p.waitForTimeout(900);
 }
-module.exports = { emock, employerLogin, login };
+module.exports = { emock, employerLogin, login, webpLogo };

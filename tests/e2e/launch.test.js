@@ -189,9 +189,9 @@ async function downloadJson(p, click) {
     await p.goto(E + '/dashboard/jobs/new'); await p.waitForSelector('input[name=expires_at]');
     ok(await p.getAttribute('input[name=expires_at]', 'max') === isoDate(Date.now() + 60 * day), 'job form: "Show until" at most 60 days ahead: ' + await p.getAttribute('input[name=expires_at]', 'max'));
     await p.goto(E + '/account'); await p.waitForSelector('.account-data-btn');
-    ok((await txt(p, '.account-data')).includes('your company, its jobs with how to apply'), 'company: says what the file holds');
+    ok((await txt(p, '.account-data')).includes('your company with its logo, its jobs with how to apply'), 'company: says what the file holds');
     const { data } = await downloadJson(p, () => p.click('.account-data-btn'));
-    ok(data.company && data.company.name === 'Nebbia' && data.company.contact_email === 'owner@cafe.it', 'company with its contact email');
+    ok(data.company && data.company.name === 'Nebbia' && data.company.contact_email === 'owner@cafe.it' && data.company.logo_webp_base64 === null && data.company.logo_waiting_for_review_webp_base64 === null, 'company with its contact email (no logo yet)');
     ok(Array.isArray(data.jobs) && data.jobs.length === 5 && 'how_to_apply' in data.jobs[0] && 'apply_clicks' in data.jobs[0] && data.followers === 3, 'its jobs with how to apply, clicks, followers');
     ok(!('saved_jobs' in data), 'no student lists for a company');
     await ctx.close(); }
