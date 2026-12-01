@@ -51,10 +51,18 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   for the map, which isn't a filter; `q` matches title and
   description and goes through `cleanKeyword()`, which keeps only letters,
   numbers, spaces, hyphens and apostrophes so it can't break the PostgREST
-  `or()` filter; on phones, under 768px, every filter except the keyword is
-  folded behind a "Filters" button that shows how many are set, so the first
-  job is visible without scrolling), `src/pages/JobDetail.jsx`
-  (job, company, "How to apply"), logic in `src/lib/jobs.js`. Queries ask for
+  `or()` filter. Every filter is folded behind a "Filters" button, so jobs
+  show without scrolling: on phones, under 768px, all but the keyword (the
+  first job fits a 320×568 screen); from 768px the keyword, the area and
+  "Filters" are one row (a search bar: their labels for screen readers only,
+  as on the home page, with a search icon; the title and its lead share a
+  line) and the rest open in a panel below; the first three jobs show in
+  full at 1280×720 and the first two at 800×600, English and Italian
+  (checked in `filters-phone.test.js`). The button counts the set filters
+  behind it (the area only on phones); from 768px the panel starts open
+  when the address sets one of them, phones always start folded),
+  `src/pages/JobDetail.jsx` (job, company, "How to apply"), logic in
+  `src/lib/jobs.js`. Queries ask for
   live jobs explicitly (published, not expired, approved company), because
   company owners and admins can also read jobs that aren't live. Lists are
   newest first by `published_at` (when the job went live), then
@@ -126,8 +134,8 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   `scheduleHoursLine()`. Shown as visible text wherever "When" appears,
   never as a hover tooltip (phones have none): in the "When" heading line
   of the /jobs filters (its own line on phones; inline from 768px so the
-  filters get no taller and the Feedback button stays clear of the first
-  job; the chips carry the hours for screen readers), the hours
+  open filters get no taller; the chips carry the hours for screen
+  readers), the hours
   inside each "When" tag on job pages (the tag may wrap, never cut off), on
   each box of the job form, and for screen readers on job cards (no room:
   the first job must fit on a 320×568 screen).
@@ -156,7 +164,29 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   them.
 - Badges on job cards and job pages: "New" (`isNew()`: published in the last
   3 days, gold), the category, and the metro badge (`metroLabel()`: only for
-  an exact location within 1000 m of a station, at 80 m a minute walking).
+  an exact location within 1000 m of a station, at 80 m a minute walking; a
+  tag on cards). One tag style (`.tag` in site.css: white with a hairline);
+  only "New" (gold) and "No Italian needed" (`.tag-italian-none`: a 20% tint
+  of the purple with a purple edge) stand out, and the dashed "Example" tag
+  (examples.css). Checked in `cards.test.js`.
+- Job cards (`JobCard.jsx`, `.role-row` in site.css, a grid): the company's
+  monogram, the title, the company on its own line under it (with the
+  "Example" tag after it), the pay at the right (on phones right under the
+  company) as the most prominent text (18px bold; "Pay not listed" muted,
+  `.pay-none`) with "Posted ...", then the tags and type · category · place
+  · hours on one line when they fit (desktop), the facts on the next line
+  when not.
+- Company monograms: `src/components/Monogram.jsx` (aria-hidden: the name
+  is always written next to it) with `src/lib/monogram.js` (no imports,
+  unit-tested): the first letter or digit of the name, in capitals, and a
+  tint picked from the name (FNV-1a over the tidied name: the same company
+  always looks the same). The tints are `MONOGRAM_TINTS` and their colours
+  are in `src/styles/monogram.css` only: tints of the purple and slate with
+  graphite letters, never gold; `tests/unit/monogram.test.mjs` checks each
+  is the palette mix it says and keeps the letter at 4.5:1 or more. On job
+  cards (40px, 36px on phones) and, larger (`large`), in the job page's
+  header (beside the title and company; phones: beside the company) and the
+  company page's (beside the name).
 - Example listings (made up for testers until the public launch; loaded and
   removed by hand with `supabase/seed/examples.sql` / `remove_examples.sql`,
   SUPABASE.md "Example listings"): `isExample()` in `src/lib/jobs.js` (the
@@ -245,7 +275,13 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
 - `src/components/PageShell.jsx`: the `<main>` frame for every page except
   the home page. `src/components/SiteFooter.jsx`: the footer on every page
   (rendered once in `App.jsx`: "For employers" when logged out, "How it
-  works", "Staying safe", the legal texts and "Give feedback").
+  works", "Staying safe", the legal texts and "Give feedback", and icon
+  links to GigoMe's LinkedIn and Instagram: our own inline SVGs, named for
+  screen readers (`footer.linkedin` / `footer.instagram`), a new tab with
+  `rel="noopener noreferrer"`; nothing is loaded from either site). Their
+  addresses are set in `src/lib/social.js` only; `index.html` repeats them
+  as `sameAs` in the WebSite block (`tests/unit/social.test.mjs` fails if
+  the two differ).
   `src/components/JobCard.jsx`: the job card on
   `/jobs` and on the home page.
 - New features are React pages and components (`src/pages/`,
@@ -500,7 +536,7 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   button must be fully visible at first load, logged in or out, on desktop
   and at 375px (checked in `feedback.test.js`).
 - `src/styles/site.css`: tokens, base styles and shared components; page
-  styles live next to it (`auth.css`, `header.css`, `jobs.css`, `examples.css`, `home.css`, `feedback.css`,
+  styles live next to it (`auth.css`, `header.css`, `jobs.css`, `examples.css`, `monogram.css`, `home.css`, `feedback.css`,
   `account.css`, `employer.css`, `admin.css`, `error.css`, `signup.css`, `info.css`).
   No CSS framework. The accent is the logo's purple `#A46BD6` (`--purple`,
   `--accent`): text on it is graphite (4.5:1), never white. No inline
@@ -519,7 +555,8 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   for private pages from `PAGES`; job and company pages use `usePageMeta()`;
   job pages add schema.org JobPosting with `useJsonLd(jobPostingData(job))`
   (`<` escaped). `index.html` has a static schema.org WebSite block (`name`
-  "GigoMe", `url` https://gigome.org/) so search results show "GigoMe" as
+  "GigoMe", `url` https://gigome.org/, `sameAs` the social pages from
+  `src/lib/social.js`) so search results show "GigoMe" as
   the site name; it's a data block, never run, so the CSP allows it.
   `public/robots.txt` and `public/sitemap.xml` (fixed pages only). Add a new
   page to `PAGES`.

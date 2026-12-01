@@ -46,9 +46,14 @@ async function sweep(p, label) {
     const ctx = await b.newContext({ viewport: { width: 1280, height: 800 } }); const log = await mock(ctx); const p = await ctx.newPage();
     for (const path of ['/', '/jobs', `/jobs/${ID(1)}`, '/terms', '/login', '/privacy', '/nope']) {
       await p.goto(E + path); await p.waitForTimeout(300);
-      ok(await p.locator('.feedback-fab').isVisible(), 'fab visible on ' + path);
+      if (path === '/jobs') {
+        // The jobs fill the first screen, so a card's Save link can be under
+        // the button: it is then stepped aside (it never covers a control).
+        const r = await p.evaluate(probe, SEL);
+        ok(await p.locator('.feedback-fab').count() === 1 && (r.shown ? r.hits.length === 0 : r.hits.length > 0), 'fab on /jobs: shown over nothing, or aside for a control under it: ' + JSON.stringify(r));
+      } else ok(await p.locator('.feedback-fab').isVisible(), 'fab visible on ' + path);
       ok(await p.locator('.site-footer button:has-text("Give feedback")').count() === 1, 'footer Give feedback on ' + path);
-      if (path === '/jobs') ok((await p.locator('.feedback-fab').innerText()).trim() === 'Feedback', 'desktop: the button shows the word "Feedback"');
+      if (path === '/terms') ok((await p.locator('.feedback-fab').innerText()).trim() === 'Feedback', 'desktop: the button shows the word "Feedback"');
     }
     await p.goto(E + '/terms'); await p.waitForTimeout(300);
     await p.click('.feedback-fab');

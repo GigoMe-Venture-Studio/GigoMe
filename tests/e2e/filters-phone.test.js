@@ -1,6 +1,6 @@
 const { OUT } = require('./lib/browser.js');
 const { chromium, devices } = require('./lib/browser.js');
-const { mock } = require('./lib/mock.js');
+const { mock, login: studentLogin } = require('./lib/mock.js');
 const { amock, login } = require('./lib/amock.js');
 const E = 'http://127.0.0.1:4402';
 let pass = 0, fail = 0;
@@ -63,14 +63,63 @@ const shownSelects = (p) => p.$$eval('.job-filters select', (els) => els.filter(
     ok(await p.locator('.view-toggle button[aria-pressed=true]').innerText() === 'Map', 'map view kept');
     await ctx.close(); }
 
-  // ---- 768 and up: everything shown, no button; desktop identical to before
-  for (const w of [768, 1024, 1280]) {
+  // ---- 768 and up: the keyword, the area and "Filters" in one row; every
+  // other filter behind the button (the area isn't counted: it's shown); the
+  // panel starts open when the address sets one of the folded filters.
+  for (const w of [768, 800, 1024, 1280]) {
     const ctx = await b.newContext({ viewport: { width: w, height: 900 } }); await mock(ctx, {}); const p = await ctx.newPage();
-    await p.goto(E + '/jobs?italian=none'); await p.waitForTimeout(800);
-    ok(!(await p.locator('.job-filters-toggle').isVisible()), w + ': no Filters button');
-    ok((await shownSelects(p)).length === 6, w + ': all six selects shown');
+    await p.goto(E + '/jobs'); await p.waitForSelector('.job-list .role-row'); await p.waitForTimeout(300);
+    const t = p.locator('.job-filters-toggle');
+    ok(await t.isVisible() && (await t.innerText()).trim() === 'Filters' && await t.getAttribute('aria-expanded') === 'false', w + ': Filters button shown, folded, no count');
+    ok((await shownSelects(p)).join() === 'area', w + ': only the area select shown: ' + (await shownSelects(p)).join());
+    ok(await p.locator('.job-filters .chip').first().isVisible() === false && await p.locator('#min-pay').isVisible() === false, w + ': chips and minimum pay folded too');
+    const row = await p.$$eval('input[name=q], select[name=area], .job-filters-toggle', (els) => els.map((e) => { const r = e.getBoundingClientRect(); return { top: Math.round(r.top), bottom: Math.round(r.bottom), left: r.left, right: r.right }; }));
+    ok(row[0].top === row[1].top && row[1].top === row[2].top && row[0].bottom === row[2].bottom && row[0].right < row[1].left && row[1].right < row[2].left, w + ': keyword, area, Filters side by side in one row: ' + JSON.stringify(row));
+    ok(await p.getByLabel('Keyword').count() === 1 && await p.getByLabel('Area').count() === 1, w + ': keyword and area still labelled for screen readers');
+    ok(await p.$eval('body', (e) => e.scrollWidth <= innerWidth), w + ': no sideways scroll');
+    await t.click();
+    ok(await t.getAttribute('aria-expanded') === 'true' && (await shownSelects(p)).join() === 'area,category,type,italian,remote,hours', w + ': open: every select shown: ' + (await shownSelects(p)).join());
+    await p.selectOption('select[name=italian]', 'none'); await p.waitForTimeout(400);
+    await p.click('.job-filters .chip:has-text("Weekends")'); await p.waitForTimeout(400);
+    ok((await p.innerText('.job-filters-toggle .filter-count')) === '2' && (await p.innerText('.job-filters-toggle .sr-only')).trim() === ', 2 active', w + ': count 2');
+    await p.selectOption('select[name=area]', '3'); await p.waitForTimeout(400);
+    ok((await p.innerText('.job-filters-toggle .filter-count')) === '2' && p.url().includes('area=3'), w + ': the area is not counted (it is shown)');
+    await t.click();
+    ok(await t.getAttribute('aria-expanded') === 'false' && (await shownSelects(p)).join() === 'area', w + ': folds again');
+    // A link with folded filters: open at once.
+    await p.goto(E + '/jobs?italian=none&hours=20&area=3'); await p.waitForTimeout(700);
+    ok(await t.getAttribute('aria-expanded') === 'true' && (await p.innerText('.job-filters-toggle .filter-count')) === '2' && (await p.inputValue('select[name=italian]')) === 'none', w + ': from a link with filters: open, count 2 (italian, hours)');
+    await p.goto(E + '/jobs?when=weekends'); await p.waitForTimeout(700);
+    ok(await t.getAttribute('aria-expanded') === 'true' && await p.locator('.job-filters .chip[aria-pressed=true]').isVisible(), w + ': from a link with a "When" filter: open, the chip shown');
+    // Only what's shown anyway (keyword, area), or no filter: folded.
+    await p.goto(E + '/jobs?q=barista&area=3'); await p.waitForTimeout(700);
+    ok(await t.getAttribute('aria-expanded') === 'false' && await p.locator('.job-filters-toggle .filter-count').count() === 0, w + ': keyword and area only: folded, no count');
+    await p.goto(E + '/jobs?sort=pay&view=list'); await p.waitForTimeout(700);
+    ok(await t.getAttribute('aria-expanded') === 'false', w + ': sorting is not a filter: folded');
+    if (w === 1280) { await p.goto(E + '/jobs?italian=none&when=weekends'); await p.waitForTimeout(700); await p.screenshot({ path: OUT + '/desk-filters-open.png' }); }
     await ctx.close();
   }
+
+  // ---- jobs fully visible without scrolling, English and Italian, logged
+  // out and as a student: the first three at 1280x720, the first two at
+  // 800x600.
+  for (const [w, h, n] of [[1280, 720, 3], [800, 600, 2]]) {
+    for (const lang of ['en', 'it']) {
+      for (const student of [false, true]) {
+        const ctx = await b.newContext({ viewport: { width: w, height: h } });
+        await ctx.addInitScript((l) => { try { localStorage.setItem('gigome-lang', l); } catch (e) { /* private mode */ } }, lang);
+        await mock(ctx, {}); const p = await ctx.newPage();
+        if (student) { await p.goto(E + '/login'); await studentLogin(p); }
+        await p.goto(E + '/jobs'); await p.waitForSelector('.job-list .role-row'); await p.waitForTimeout(400);
+        const name = `${w}x${h} ${lang} ${student ? 'student' : 'logged out'}`;
+        const ends = await p.$$eval('.jobs-list-col > .job-list > .job-card', (els, k) => els.slice(0, k).map((e) => Math.round(e.getBoundingClientRect().bottom)), n);
+        ok(ends.length === n && ends[n - 1] <= h && await p.evaluate(() => scrollY === 0), `${name}: the first ${n} jobs end at ${ends.join(', ')} (screen ${h})`);
+        if (w === 800 && !student) await p.screenshot({ path: OUT + `/desk-800-${lang}.png` });
+        await ctx.close();
+      }
+    }
+  }
+
   // ---- admin: Feedback section
   { const ctx = await b.newContext({ viewport: { width: 1280, height: 900 } }); const { log } = await amock(ctx, { admin: true }); const p = await ctx.newPage();
     await p.goto(E + '/login'); await login(p); await p.goto(E + '/admin'); await p.waitForSelector('#admin-feedback');

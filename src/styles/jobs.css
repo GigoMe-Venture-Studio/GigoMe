@@ -5,21 +5,31 @@
 .jobs-main { padding-top: var(--s5); padding-bottom: var(--s7); }
 .jobs-lead { margin-top: var(--s2); }
 
+/* The keyword (from 768px also the area) with a "Filters" button next to it;
+   every other filter opens below, so the first jobs show without scrolling.
+   From 768px the keyword's and the area's labels are for screen readers
+   only, as in the home page's search: the search icon and "All areas" say
+   what they are. */
 .job-filters {
-  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  display: grid; grid-template-columns: minmax(0, 1fr) auto;
   gap: var(--s3); margin-top: var(--s5);
 }
 .job-filters .select, .job-filters .input { height: 44px; }
-.job-keyword { grid-column: 1 / -1; }
+.job-keyword { position: relative; }
+.job-keyword-icon { display: none; }
+@media (min-width: 768px) {
+  .job-keyword-label { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+  .job-keyword-icon { display: block; position: absolute; left: 13px; bottom: 13px; width: 18px; height: 18px; color: var(--muted); pointer-events: none; }
+  .job-keyword .input { padding-left: 40px; }
+}
 
 /* When / Languages: toggle chips (several can be on), full width. */
 .chip-filter { grid-column: 1 / -1; margin: 0; padding: 0; border: 0; min-width: 0; }
 .chip-filter legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 600; }
 .chip-filter-note { font-weight: 400; color: var(--muted); font-size: 13px; margin-left: var(--s1); }
 /* What the "When" chips mean (src/lib/schedules.js): visible, since phones
-   have no hover. In the heading's own line from 768px, so the filters get no
-   taller on desktop (the Feedback button must stay clear of the first job);
-   on its own line under "When" on phones, where the filters are folded. */
+   have no hover. In the heading's own line from 768px, so the open filters
+   get no taller; on its own line under "When" on phones. */
 .chip-filter-hint { font-weight: 400; color: var(--muted); font-size: 13px; }
 .chip-filter-sep { font-weight: 400; color: var(--muted); font-size: 13px; }
 @media (max-width: 767.98px) {
@@ -34,24 +44,28 @@
 .chip[aria-pressed=true] { background: var(--ink); border-color: var(--ink); color: var(--white); }
 .chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-/* Phones: the keyword with a "Filters" button next to it; the other filters
-   open below. From 768px they are all shown and the button is hidden. */
-.job-filters-toggle { display: none; }
-.job-filters-more { display: contents; }
-@media (max-width: 767px) {
-  .job-filters { grid-template-columns: minmax(0, 1fr) auto; }
-  .job-keyword { grid-column: auto; }
-  .job-filters-toggle { display: inline-flex; align-self: end; height: 44px; }
-  .job-filters-toggle::after {
-    content: ''; width: 7px; height: 7px; margin: -3px 0 0 2px;
-    border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg);
-  }
-  .job-filters-toggle[aria-expanded=true]::after { margin-top: 3px; transform: rotate(-135deg); }
+/* "Filters" and the panel it opens (two columns on phones, four from 768px,
+   on a light panel). */
+.job-filters-toggle { display: inline-flex; align-self: end; height: 44px; }
+.job-filters-toggle::after {
+  content: ''; width: 7px; height: 7px; margin: -3px 0 0 2px;
+  border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg);
+}
+.job-filters-toggle[aria-expanded=true]::after { margin-top: 3px; transform: rotate(-135deg); }
+.job-filters-more {
+  display: grid; grid-column: 1 / -1;
+  grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s3);
+}
+.job-filters:not(.is-open) .job-filters-more { display: none; }
+@media (min-width: 768px) {
+  /* The title and its lead share a line when they fit. */
+  .jobs-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s1) var(--s4); }
+  .jobs-head .jobs-lead { margin-top: 0; font-size: 14px; }
+  .job-filters { grid-template-columns: minmax(0, 1fr) minmax(160px, 240px) auto; margin-top: var(--s4); }
   .job-filters-more {
-    display: grid; grid-column: 1 / -1;
-    grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s3);
+    grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s3) var(--s4);
+    padding: var(--s4); background: var(--paper); border-radius: var(--r-md);
   }
-  .job-filters:not(.is-open) .job-filters-more { display: none; }
 }
 .filter-count {
   display: inline-flex; align-items: center; justify-content: center;
@@ -65,7 +79,9 @@
 }
 
 .job-list.is-loading { opacity: 0.6; }
-.tag-italian-none { background: var(--white); border: 1px solid var(--accent); }
+/* "No Italian needed": highlighted with a tint of the purple (20%), a purple
+   edge and graphite text. */
+.tag-italian-none { background: #EDE1F7; border-color: var(--accent); }
 
 .empty-state { padding: var(--s6) 0; border-top: 1px solid var(--line); }
 .empty-state > * + * { margin-top: var(--s3); }
@@ -98,7 +114,10 @@
 
 @media (min-width: 768px) {
   .jobs-main { padding-top: var(--s6); padding-bottom: var(--s8); }
-  .job-filters { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  /* /jobs: a little less room above the list, so three jobs fit on an
+     800x600 screen. */
+  .jobs-board { padding-top: var(--s5); }
+  .jobs-board .jobs-status { margin: var(--s4) 0 var(--s2); }
 }
 
 /* List | Map (aria-pressed buttons) */
@@ -135,12 +154,10 @@
 .location-tools { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; }
 .osm-credit { font-size: 12px; color: var(--muted); }
 
-/* Badges: "New" uses gold (the palette keeps gold for "new" and "pending"),
-   the metro badge is neutral: no line colours outside our palette. */
-.tag-new { background: var(--warn); color: var(--on-warn); }
-.role-metro { margin-top: 6px; }
-/* When the job happens: plain outlined tags (gold is for "New"). */
-.tag-when { background: var(--white); border: 1px solid var(--line); font-weight: 500; }
+/* Badges: "New" uses gold (the palette keeps gold for "new" and "pending").
+   "When" and the metro station are plain tags: no line colours outside our
+   palette. */
+.tag-new { background: var(--warn); border-color: var(--warn); color: var(--on-warn); }
 /* On job pages each "When" tag also says its hours ("Weekday mornings
    Mon to Fri, before 12:00"); it may wrap rather than be cut off on narrow
    phones. */
@@ -150,8 +167,23 @@
 .detail-metro { margin-left: var(--s2); }
 
 
+/* The job page's header (JobView.jsx): the company's monogram beside the
+   title and the company; phones: the title on its own, then the monogram
+   beside the company. */
+.detail-ident { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "mono title" "mono co"; column-gap: var(--s4); align-items: start; }
+.detail-mono { grid-area: mono; }
+.detail-ident .detail-title-row { grid-area: title; }
+.detail-ident .detail-co { grid-area: co; }
+@media (max-width: 599px) {
+  .detail-ident { grid-template-areas: "title title" "mono co"; column-gap: var(--s3); align-items: center; }
+  .detail-ident .detail-mono { width: 40px; height: 40px; font-size: 18px; margin-top: var(--s3); }
+  .detail-ident .detail-co { margin-top: var(--s3); }
+}
+
 /* Company pages */
 .company-title-row { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--s3); }
+.company-ident { display: flex; align-items: center; gap: var(--s4); min-width: 0; }
+@media (max-width: 599px) { .company-ident { gap: var(--s3); } }
 .follow { display: grid; justify-items: end; gap: 4px; }
 .follow-note { font-size: 13px; text-align: right; max-width: 220px; }
 @media (max-width: 559px) { .follow { justify-items: start; } .follow-note { text-align: left; } }
@@ -166,10 +198,15 @@
   .company-map .jobs-map { height: 480px; }
 }
 
-/* Saved jobs: the bookmark sits on the card, next to (not inside) its link. */
+/* Saved jobs: the bookmark sits on the card, next to (not inside) its link,
+   at the right of the title line (phones: the title stops short of it). */
 .job-card { position: relative; }
-.job-card .role-row { padding-right: 52px; }
-.card-save { position: absolute; top: var(--s3); right: var(--s2); }
+.job-card.has-save .role-pay { margin-right: 40px; } /* the tags and facts may run under it */
+.card-save { position: absolute; top: var(--s2); right: var(--s2); }
+@media (max-width: 599px) {
+  .job-card.has-save .role-pay { margin-right: 0; }
+  .job-card.has-save .role-head { padding-right: 48px; }
+}
 .save-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--s2); min-width: 40px; height: 40px; padding: 0 var(--s2); border: 1px solid transparent; border-radius: var(--r-sm); background: none; color: var(--ink); }
 .save-btn:hover { background: var(--paper); }
 a.save-btn { text-decoration: none; } /* logged out: a link to log in */

@@ -60,8 +60,8 @@ async function downloadJson(p, click) {
     await p.goto(E + '/'); await p.waitForTimeout(500);
     let m = await meta();
     ok(m.title === 'GigoMe: part-time jobs and gigs for students in Milan' && m.canonical === 'https://gigome.org/' && !m.robots, 'home: title and canonical: ' + JSON.stringify(m));
-    ok(m.site.length === 1 && JSON.stringify(JSON.parse(m.site[0])) === JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebSite', name: 'GigoMe', url: 'https://gigome.org/' }) && m.ld.length === 0,
-      'home: WebSite data with the name GigoMe and https://gigome.org/: ' + JSON.stringify(m.site));
+    ok(m.site.length === 1 && JSON.stringify(JSON.parse(m.site[0])) === JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebSite', name: 'GigoMe', url: 'https://gigome.org/', sameAs: ['https://www.linkedin.com/company/gigome/', 'https://www.instagram.com/gigome_milan/'] }) && m.ld.length === 0,
+      'home: WebSite data with the name GigoMe, https://gigome.org/ and the social pages: ' + JSON.stringify(m.site));
     await p.goto(E + '/jobs?area=3'); await p.waitForSelector('.job-list .role-row'); m = await meta();
     ok(m.title === 'Part-time jobs for students in Milan | GigoMe' && m.canonical === 'https://gigome.org/jobs' && /Filter by area/.test(m.desc), '/jobs: title, description, canonical without the filters: ' + JSON.stringify(m));
     await p.goto(E + '/jobs/' + ID(1)); await p.waitForSelector('.facts'); await p.waitForTimeout(300); m = await meta();

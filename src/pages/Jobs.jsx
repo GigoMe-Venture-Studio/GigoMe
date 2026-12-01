@@ -33,12 +33,17 @@ import {
 // MapLibre is only downloaded when the map is shown.
 const JobsMap = lazy(() => import('../components/JobsMap.jsx'));
 const isMappable = (j) => !j.remote && j.latitude != null && j.longitude != null;
+// Every filter but the keyword. Behind the "Filters" button: all of them on
+// phones; from 768px the area sits next to the keyword, so all but the area.
 const FOLDED_FILTERS = ['area', 'category', 'type', 'italian', 'remote', 'hours', 'when', 'lang', 'minpay'];
 const DESKTOP = '(min-width: 900px)'; // list and map side by side
+const WIDE = '(min-width: 768px)'; // the area next to the keyword
+const isSet = (filters, name) => (Array.isArray(filters[name]) ? filters[name].length > 0 : Boolean(filters[name]));
+const behindButton = (wide) => (wide ? FOLDED_FILTERS.filter((name) => name !== 'area') : FOLDED_FILTERS);
+const matches = (query) => typeof window !== 'undefined' && Boolean(window.matchMedia) && window.matchMedia(query).matches;
 
 function useMedia(query) {
-  const get = () => typeof window !== 'undefined' && Boolean(window.matchMedia) && window.matchMedia(query).matches;
-  const [match, setMatch] = useState(get);
+  const [match, setMatch] = useState(() => matches(query));
   useEffect(() => {
     if (!window.matchMedia) return undefined;
     const mq = window.matchMedia(query);
@@ -52,7 +57,7 @@ function useMedia(query) {
 export default function Jobs() {
   const t = useT();
   return (
-    <PageShell className="jobs-main">
+    <PageShell className="jobs-main jobs-board">
       {supabase ? <JobBoard /> : <ConfigError title={t('jobs.configError')} />}
     </PageShell>
   );
@@ -118,11 +123,14 @@ function JobBoard() {
   }
 
   const filtered = hasFilters(filters);
-  // On phones the filters other than the keyword are folded behind "Filters",
-  // so the first job shows without scrolling. The button shows how many of
-  // them are set.
-  const [filtersOpen, setFiltersOpen] = useState(false);
-  const folded = FOLDED_FILTERS.filter((name) => (Array.isArray(filters[name]) ? filters[name].length : filters[name])).length;
+  // The filters are folded behind "Filters", so the first jobs show without
+  // scrolling: on phones all but the keyword, from 768px all but the keyword
+  // and the area. The button shows how many of them are set. From 768px the
+  // panel starts open when the address already sets one of them (a shared
+  // link, a saved search); phones always start folded.
+  const wide = useMedia(WIDE);
+  const [filtersOpen, setFiltersOpen] = useState(() => matches(WIDE) && behindButton(true).some((name) => isSet(filters, name)));
+  const folded = behindButton(wide).filter((name) => isSet(filters, name)).length;
   const toggleIn = (name, value) =>
     setFilter(name, filters[name].includes(value) ? filters[name].filter((x) => x !== value) : [...filters[name], value]);
   const { status, jobs } = state;
@@ -228,10 +236,29 @@ function JobBoard() {
     : inArea;
   const outside = you && !inLimits(you);
 
+  // The area: next to the keyword from 768px (its label then only for screen
+  // readers: "All areas" says what it is), in the folded panel on phones.
+  const areaField = (
+    <label className="field job-area">
+      <span className={wide ? 'sr-only' : undefined}>{t('jobs.area')}</span>
+      <select className="select" name="area" value={filters.area} onChange={(e) => setFilter('area', e.target.value)}>
+        <option value="">{t('jobs.allAreas')}</option>
+        {areas.map((a) => (
+          <option key={a.id} value={String(a.id)}>{a.name}</option>
+        ))}
+        {filters.area && !areas.some((a) => String(a.id) === filters.area) && (
+          <option value={filters.area}>{t('jobs.chosenArea')}</option>
+        )}
+      </select>
+    </label>
+  );
+
   return (
     <>
-      <h1 className="page-title">{t('jobs.title')}</h1>
-      <p className="muted jobs-lead">{t('jobs.lead')}</p>
+      <div className="jobs-head">
+        <h1 className="page-title">{t('jobs.title')}</h1>
+        <p className="muted jobs-lead">{t('jobs.lead')}</p>
+      </div>
 
       <form
         className={'job-filters' + (filtersOpen ? ' is-open' : '')}
@@ -241,8 +268,12 @@ function JobBoard() {
           setFilter('q', cleanKeyword(keyword));
         }}
       >
+        {/* From 768px the keyword and the area are a search bar: labelled for
+            screen readers (as in the home page's search), the search icon and
+            "All areas" say what they are. Phones show the "Keyword" label. */}
         <label className="field job-keyword">
-          {t('jobs.keyword')}
+          <span className="job-keyword-label">{t('jobs.keyword')}</span>
+          <svg className="icon job-keyword-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
           <input
             className="input"
             type="search"
@@ -253,6 +284,7 @@ function JobBoard() {
             enterKeyHint="search"
           />
         </label>
+        {wide && areaField}
         <button
           type="button"
           className="btn btn-secondary job-filters-toggle"
@@ -269,18 +301,7 @@ function JobBoard() {
           )}
         </button>
         <div className="job-filters-more" id="job-filters-more">
-        <label className="field">
-          {t('jobs.area')}
-          <select className="select" name="area" value={filters.area} onChange={(e) => setFilter('area', e.target.value)}>
-            <option value="">{t('jobs.allAreas')}</option>
-            {areas.map((a) => (
-              <option key={a.id} value={String(a.id)}>{a.name}</option>
-            ))}
-            {filters.area && !areas.some((a) => String(a.id) === filters.area) && (
-              <option value={filters.area}>{t('jobs.chosenArea')}</option>
-            )}
-          </select>
-        </label>
+        {!wide && areaField}
         <label className="field">
           {t('jobs.category')}
           <select className="select" name="category" value={filters.category} onChange={(e) => setFilter('category', e.target.value)}>
@@ -502,7 +523,7 @@ const orList = (t, words) => (words.length > 1 ? t('jobs.orList', { first: words
 // filters, or both).
 function NoMatch({ filters, onClear }) {
   const t = useT();
-  const set = FOLDED_FILTERS.filter((name) => (Array.isArray(filters[name]) ? filters[name].length : filters[name])).map((name) => FILTER_WORDS[name]);
+  const set = FOLDED_FILTERS.filter((name) => isSet(filters, name)).map((name) => FILTER_WORDS[name]);
   const q = filters.q;
   let title, advice;
   if (q && !set.length) {

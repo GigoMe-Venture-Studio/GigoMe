@@ -50,8 +50,12 @@ const meta = (p) => p.evaluate(() => ({
     const tag = await tagInfo(exCard.locator('.tag-example'));
     ok(tag.visible === 'Example' && tag.full === LABEL && tag.title === LABEL, 'it shows "Example"; screen readers and hovering get the whole label: ' + JSON.stringify(tag));
     ok(tag.bg === WHITE && tag.color === SLATE && tag.border === 'dashed' && tag.width < 90, 'small and subtle: a dashed slate outline on white: ' + JSON.stringify(tag));
-    ok(await exCard.evaluate((li) => { const l1 = [...li.querySelector('.role-l1').children]; return l1[0].classList.contains('role-title') && l1[1].classList.contains('role-co') && l1[2].classList.contains('tag-example'); }),
-      'the tag sits right after the title and company, before the other tags');
+    ok(await exCard.evaluate((li) => {
+      const line = [...li.querySelector('.role-co-line').children]; // the company's own line, under the title
+      const order = [...li.querySelectorAll('.role-title, .role-co, .tag')];
+      return line.length === 2 && line[0].classList.contains('role-co') && line[1].classList.contains('tag-example')
+        && order[0].classList.contains('role-title') && order[1].classList.contains('role-co') && order[2].classList.contains('tag-example');
+    }), 'the tag sits right after the title and company, before the other tags');
     ok(await p.locator('.job-card', { hasText: EXAMPLE_JOBS[1].title }).locator('.tag-example').count() === 1, 'every example card has it (remote one too)');
     ok(await p.locator('.job-card .tag-example').count() === 2 && await p.locator('.job-card').count() === 8, 'real jobs have no tag (2 of 8 cards)');
     ok(errs.length === 0, 'no page errors: ' + errs.join('; '));

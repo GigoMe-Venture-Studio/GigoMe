@@ -36,6 +36,7 @@ async function slide(p, to) { await p.focus('input[name=minpay]'); await p.keybo
   // ---- 4. Minimum pay slider
   { const ctx = await b.newContext(desk); const log = await mock(ctx, {}); await stubMap(ctx, log); const p = await ctx.newPage();
     await p.goto(E + '/jobs'); await p.waitForSelector('.job-list .role-row');
+    await p.click('.job-filters-toggle'); await p.waitForTimeout(200); // the filters are folded behind "Filters"
     ok((await txt(p, '.min-pay-value')) === 'Any' && await p.getAttribute('input[name=minpay]', 'max') === '30' && await p.getAttribute('input[name=minpay]', 'step') === '1', 'slider: €0 to €30, step €1, "Any"');
     await slide(p, 12);
     ok(qp(p).get('minpay') === '12' && (await txt(p, '.min-pay-value')) === '€12/h', 'minpay=12 in the URL, shown as €12/h');
