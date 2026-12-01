@@ -71,6 +71,7 @@ async function newPage(b, opts = {}, mockOpts = {}) {
     ok((await titles(p)).length === 0, 'option on again: limited again');
     // filters don't move a map the person chose
     const before = await ds(p, 'view');
+    await p.click('.job-filters-toggle'); await p.waitForTimeout(200); // the filters are folded behind "Filters"
     await p.selectOption('select[name=type]', 'part_time'); await p.waitForTimeout(900);
     ok((await ds(p, 'view')) === before && new URL(p.url()).searchParams.get('map') === moved, 'changing a filter keeps the map where it is');
     ok(new URL(p.url()).searchParams.get('type') === 'part_time', 'filter and position both in the URL');

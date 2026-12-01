@@ -1,0 +1,22 @@
+/* A company's monogram (Monogram.jsx, src/lib/monogram.js): the first letter
+   of its name on a circle. Decorative (aria-hidden): the name is always
+   written next to it. Tints of the palette's purple and slate, mixed with
+   white; graphite letters, at least 4.5:1 on each (tests/unit/monogram.test.mjs). */
+.monogram {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  width: 40px; height: 40px; border-radius: 50%;
+  font: 700 17px/1 var(--font); letter-spacing: 0; text-transform: none;
+  user-select: none;
+}
+.monogram-purple-20 { background: #EDE1F7; color: #1D1B2E; } /* purple 20% */
+.monogram-purple-40 { background: #DBC4EF; color: #1D1B2E; } /* purple 40% */
+.monogram-purple-60 { background: #C8A6E6; color: #1D1B2E; } /* purple 60% */
+.monogram-mist      { background: #DCDDE8; color: #1D1B2E; } /* mist */
+.monogram-slate-40  { background: #BFC1C9; color: #1D1B2E; } /* slate 40% */
+
+/* Larger in the job page's and the company page's headers. */
+.monogram-lg { width: 56px; height: 56px; font-size: 24px; }
+@media (max-width: 599px) {
+  .monogram { width: 36px; height: 36px; font-size: 16px; }
+  .monogram-lg { width: 48px; height: 48px; font-size: 21px; }
+}

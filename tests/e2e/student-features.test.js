@@ -21,6 +21,7 @@ async function ctxWith(b, opts = {}, mopts = {}, dev = desk) {
   // ---- 1-2. Schedule and languages: cards, job page, filters
   { const { ctx, p, log, errs } = await ctxWith(b);
     await p.goto(E + '/jobs'); await p.waitForSelector('.job-list .role-row'); await p.waitForTimeout(300);
+    await p.click('.job-filters-toggle'); await p.waitForTimeout(200); // the filters are folded behind "Filters"
     const card = await txt(p, '.job-list li:first-child');
     ok(card.includes('Weekends'), 'card shows the schedule tag');
     ok(await p.locator('.job-card', { hasText: 'Social media helper' }).locator('.tag-when').count() === 0, 'a job without a schedule shows no When tag');

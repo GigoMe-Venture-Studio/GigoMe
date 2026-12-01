@@ -94,7 +94,14 @@ svg.icon{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;str
 .site-footer .brand{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--s3)}
 .site-footer .brand .wordmark{font-size:16px}
 .site-footer nav{display:flex;flex-wrap:wrap;gap:var(--s2) var(--s5)}
-.site-footer .footer-help{flex-basis:100%}
+.site-footer .footer-help{flex:1 1 auto}
+/* LinkedIn and Instagram (SiteFooter.jsx): our own inline icons, 44px tap
+   areas; the icons line up with the text around them. */
+.footer-social{display:flex;gap:var(--s1);margin:calc(-1 * var(--s3)) calc(-1 * var(--s3));list-style:none}
+.footer-social-link{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;color:var(--ink);transition:background-color .15s}
+.footer-social-link:hover{background:var(--mist)}
+.footer-social-link:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.footer-social-icon{width:20px;height:20px;stroke-width:1.75}
 
 /* buttons */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--s2);height:40px;padding:0 var(--s4);border:1px solid transparent;border-radius:var(--r-sm);font-size:16px;font-weight:600;line-height:1;white-space:nowrap;text-decoration:none;background:none;transition:background-color .15s,color .15s,border-color .15s}
@@ -119,25 +126,38 @@ svg.icon{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;str
 .check{display:flex;align-items:center;gap:var(--s2);min-height:32px;font-size:16px;font-weight:400;cursor:pointer}
 .check input{width:16px;height:16px;margin:0;flex:none}
 
-/* tags, marks, chips */
-.tag{display:inline-flex;align-items:center;height:22px;padding:0 var(--s2);border-radius:var(--r-sm);font-size:12px;font-weight:600;white-space:nowrap;background:var(--paper);color:var(--ink)}
+/* tags, marks, chips
+   One tag style everywhere (job cards and job pages): white with a hairline.
+   Only "New" (gold) and "No Italian needed" (purple tint, jobs.css) stand
+   out; the dashed "Example" tag is in examples.css. */
+.tag{display:inline-flex;align-items:center;height:22px;padding:0 var(--s2);border:1px solid var(--line);border-radius:var(--r-sm);font-size:12px;font-weight:600;white-space:nowrap;background:var(--white);color:var(--ink)}
 .tags{display:flex;flex-wrap:wrap;gap:var(--s2)}
 
-/* role list (jobs, home) */
+/* role list (jobs, home): JobCard.jsx. The company's monogram on the left;
+   title, the company on its own line, then the tags and the facts; the pay,
+   the most prominent text, on the right (phones: under the company). */
 .role-list{list-style:none;border-top:1px solid var(--line)}
-.role-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--s1) var(--s5);padding:var(--s4) var(--s3);border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none;transition:background-color .15s}
+.role-row{display:grid;grid-template-columns:40px minmax(0,1fr) auto;grid-template-areas:"mono head pay" "mono info info";column-gap:var(--s4);align-items:start;padding:var(--s3);border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none;transition:background-color .15s}
 .role-row:hover{background:var(--paper)}
-.role-l1{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s3)}
-.role-title{font-size:16px;font-weight:600}
-.role-co{font-size:14px;color:var(--muted)}
-.role-meta{font-size:14px;color:var(--muted);display:flex;flex-wrap:wrap;align-items:center;gap:0 var(--s2);margin-top:6px}
+.role-mono{grid-area:mono}
+.role-head{grid-area:head;display:flex;flex-direction:column;align-items:flex-start;min-width:0}
+.role-title{font-size:16px;font-weight:600;line-height:1.35}
+.role-co-line{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1) var(--s2);margin-top:2px}
+.role-co{font-size:14px;line-height:1.35;color:var(--muted)}
+.role-info{grid-area:info;display:flex;flex-wrap:wrap;align-items:center;gap:6px var(--s3);margin-top:var(--s2)}
+.role-tags{display:flex;flex-wrap:wrap;gap:6px}
+.role-meta{font-size:14px;line-height:1.35;color:var(--muted);display:flex;flex-wrap:wrap;align-items:center;gap:0 var(--s2)}
 .role-meta .sep{color:var(--muted)}
-.role-pay{text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:2px}
-.role-pay .pay{font-weight:600;white-space:nowrap}
-.role-pay .posted{font-size:14px;color:var(--muted);white-space:nowrap}
+.role-pay{grid-area:pay;text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+.role-pay .pay{font-size:18px;font-weight:700;line-height:1.2;white-space:nowrap;font-variant-numeric:tabular-nums}
+.role-pay .pay-none{font-size:14px;font-weight:500;color:var(--muted)}
+.role-pay .posted{font-size:13px;line-height:1.35;color:var(--muted);white-space:nowrap}
 @media (max-width:599px){
-  .role-row{grid-template-columns:1fr;padding-left:0;padding-right:0}
-  .role-pay{flex-direction:row;align-items:baseline;gap:var(--s3);text-align:left}
+  .role-row{grid-template-columns:36px minmax(0,1fr);grid-template-areas:"mono head" "pay pay" "info info";column-gap:var(--s3);padding-left:0;padding-right:0}
+  .role-info{display:block}
+  .role-meta{margin-top:6px}
+  .role-pay{flex-direction:row;flex-wrap:wrap;align-items:baseline;column-gap:var(--s3);margin-top:var(--s2);text-align:left}
+  .role-pay .pay{white-space:normal}
 }
 
 /* ==========================================================================

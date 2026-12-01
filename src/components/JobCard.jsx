@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
 import ExampleTag from './ExampleTag.jsx';
+import Monogram from './Monogram.jsx';
 import SaveButton from './SaveButton.jsx';
 import {
   CATEGORY_LABEL,
@@ -22,6 +23,10 @@ import { useT } from '../lib/useLang.js';
 // distance: "1.2 km away" when the person chose "Use my location" (worked
 // out on their device), else null.
 // save false: no Save button on the card (the home page).
+// Layout (site.css, .role-row): the company's monogram, the title, the
+// company on its own line under it, the pay (the most prominent text, unless
+// there is none) with when it was posted, the tags, then type, category,
+// place and hours. On phones the pay comes right under the company.
 // An example listing (made up for testers) has a small "Example" tag right
 // after the company, before the other tags.
 export default function JobCard({ job, distance = null, save = true }) {
@@ -29,44 +34,55 @@ export default function JobCard({ job, distance = null, save = true }) {
   const metro = metroLabel(job);
   const when = scheduleItems(job);
   const example = isExample(job);
+  const company = job.companies ? job.companies.name : '';
+  const pay = payLabel(job);
   return (
-    <li className="job-card">
+    <li className={'job-card' + (save ? ' has-save' : '')}>
       <Link className="role-row" to={`/jobs/${job.id}`}>
-        <div>
-          <div className="role-l1">
-            <span className="role-title">{job.title}</span>
-            {job.companies && <span className="role-co">{job.companies.name}</span>}
-            {example && <ExampleTag />}
-            {isNew(job) && <span className="tag tag-new">{t('jobCard.new')}</span>}
-            <span className={'tag' + (job.italian_level === 'none' ? ' tag-italian-none' : '')}>
-              {ITALIAN_LABEL[job.italian_level]}
+        <Monogram name={company} className="role-mono" />
+        <div className="role-head">
+          <span className="role-title">{job.title}</span>
+          {(company || example) && (
+            <span className="role-co-line">
+              {company && <span className="role-co">{company}</span>}
+              {example && <ExampleTag />}
             </span>
-            {when.map((w) => <span key={w.value} className="tag tag-when">{w.label}<span className="sr-only">, {w.hours}</span></span>)}
-          </div>
-          <div className="role-meta">
-            {JOB_TYPE_LABEL[job.job_type] && <span>{JOB_TYPE_LABEL[job.job_type]}</span>}
-            {job.category && job.category !== 'other' && (
-              <>
-                {JOB_TYPE_LABEL[job.job_type] && <span className="sep" aria-hidden="true">·</span>}
-                <span>{CATEGORY_LABEL[job.category]}</span>
-              </>
-            )}
-            <span className="sep" aria-hidden="true">·</span>
-            <span>{placeLabel(job)}</span>
-            <span className="sep" aria-hidden="true">·</span>
-            <span className="tnum">{hoursLabel(job)}</span>
-            {distance && (
-              <>
-                <span className="sep" aria-hidden="true">·</span>
-                <span className="tnum job-distance">{distance}</span>
-              </>
-            )}
-          </div>
-          {metro && <div className="role-metro"><span className="metro-badge">{metro}</span></div>}
+          )}
         </div>
         <div className="role-pay">
-          <span className="pay">{payLabel(job)}</span>
+          <span className={'pay' + (pay === t('pay.notListed') ? ' pay-none' : '')}>{pay}</span>
           <span className="posted tnum">{postedLabel(postedAt(job))}</span>
+        </div>
+        {/* Tags, then type, category, place and hours: one line when they
+            fit (desktop), else the facts go on the next line. */}
+        <div className="role-info">
+        <div className="role-tags">
+          {isNew(job) && <span className="tag tag-new">{t('jobCard.new')}</span>}
+          <span className={'tag' + (job.italian_level === 'none' ? ' tag-italian-none' : '')}>
+            {ITALIAN_LABEL[job.italian_level]}
+          </span>
+          {when.map((w) => <span key={w.value} className="tag tag-when">{w.label}<span className="sr-only">, {w.hours}</span></span>)}
+          {metro && <span className="tag tag-metro">{metro}</span>}
+        </div>
+        <div className="role-meta">
+          {JOB_TYPE_LABEL[job.job_type] && <span>{JOB_TYPE_LABEL[job.job_type]}</span>}
+          {job.category && job.category !== 'other' && (
+            <>
+              {JOB_TYPE_LABEL[job.job_type] && <span className="sep" aria-hidden="true">·</span>}
+              <span>{CATEGORY_LABEL[job.category]}</span>
+            </>
+          )}
+          <span className="sep" aria-hidden="true">·</span>
+          <span>{placeLabel(job)}</span>
+          <span className="sep" aria-hidden="true">·</span>
+          <span className="tnum">{hoursLabel(job)}</span>
+          {distance && (
+            <>
+              <span className="sep" aria-hidden="true">·</span>
+              <span className="tnum job-distance">{distance}</span>
+            </>
+          )}
+        </div>
         </div>
       </Link>
       {save && <SaveButton jobId={job.id} title={job.title} className="card-save" />}

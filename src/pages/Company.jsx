@@ -5,6 +5,7 @@ import PageShell from '../components/PageShell.jsx';
 import ConfigError from '../components/ConfigError.jsx';
 import JobCard from '../components/JobCard.jsx';
 import ExampleTag from '../components/ExampleTag.jsx';
+import Monogram from '../components/Monogram.jsx';
 import { supabase } from '../lib/supabase.js';
 import { fetchCompany, fetchJobs, websiteHref, websiteText } from '../lib/jobs.js';
 import { shortText, usePageMeta } from '../lib/seo.js';
@@ -78,7 +79,10 @@ function CompanyPage() {
   return (
     <article className="company-page">
       <div className="company-title-row">
-        <h1 className="page-title">{company.name}</h1>
+        <div className="company-ident">
+          <Monogram name={company.name} large />
+          <h1 className="page-title">{company.name}</h1>
+        </div>
         <FollowButton company={company} />
       </div>
       {company.is_example && (

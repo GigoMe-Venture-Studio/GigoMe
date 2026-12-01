@@ -2,6 +2,7 @@ import JobText from './JobText.jsx';
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import ExampleTag from './ExampleTag.jsx';
+import Monogram from './Monogram.jsx';
 import ReportJob from './ReportJob.jsx';
 import SaveButton from './SaveButton.jsx';
 import ShareButton from './ShareButton.jsx';
@@ -45,28 +46,33 @@ export default function JobView({ job, apply, preview = false }) {
   return (
     <article className="detail">
       <div className="detail-head">
-        <div className="detail-title-row">
-          <h1 className="page-title">{job.title || <span className="muted">{t('jobPage.noTitle')}</span>}</h1>
-          <div className="detail-actions">
-            {preview ? (
-              <>
-                <span className="save-wrap">
-                  <button type="button" className="save-btn save-labelled" disabled title={t('jobPage.previewSaveTitle')}>
-                    <svg className="icon save-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" /></svg>
-                    <span>{t('save.save')}</span>
-                  </button>
-                </span>
-                <ShareButton title={job.title} url="" disabled />
-              </>
-            ) : (
-              <>
-                <SaveButton jobId={job.id} title={job.title} labelled />
-                <ShareButton title={job.title} url={`${window.location.origin}/jobs/${job.id}`} />
-              </>
-            )}
+        {/* The company's monogram, as on the job cards: beside the title and
+            company (phones: beside the company, under the title). */}
+        <div className="detail-ident">
+          <Monogram name={company.name} large className="detail-mono" />
+          <div className="detail-title-row">
+            <h1 className="page-title">{job.title || <span className="muted">{t('jobPage.noTitle')}</span>}</h1>
+            <div className="detail-actions">
+              {preview ? (
+                <>
+                  <span className="save-wrap">
+                    <button type="button" className="save-btn save-labelled" disabled title={t('jobPage.previewSaveTitle')}>
+                      <svg className="icon save-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" /></svg>
+                      <span>{t('save.save')}</span>
+                    </button>
+                  </span>
+                  <ShareButton title={job.title} url="" disabled />
+                </>
+              ) : (
+                <>
+                  <SaveButton jobId={job.id} title={job.title} labelled />
+                  <ShareButton title={job.title} url={`${window.location.origin}/jobs/${job.id}`} />
+                </>
+              )}
+            </div>
           </div>
+          <p className="detail-co">{companyName}</p>
         </div>
-        <p className="detail-co">{companyName}</p>
         <div className="tags">
           {isExample(job) && <ExampleTag />}
           {isNew(job) && <span className="tag tag-new">{t('jobCard.new')}</span>}

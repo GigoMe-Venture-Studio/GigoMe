@@ -19,6 +19,7 @@ const card = (p, t) => p.locator('.job-list li', { hasText: t });
     ok(!(await card(p, 'Finance assistant').innerText()).includes('min walk'), 'no badge beyond about 1 km');
     ok(!(await card(p, 'Social media helper').innerText()).includes('min walk'), 'no badge for a job that shows only its area');
     ok((await card(p, 'Weekend barista').innerText()).includes('Hospitality') && (await card(p, 'Event host').innerText()).includes('Events') && !/Other.*Other/s.test(await card(p, 'Remote researcher').innerText()), 'category on cards (category "Other" left out)');
+    await p.click('.job-filters-toggle'); await p.waitForTimeout(200); // the filters are folded behind "Filters"
     await p.selectOption('select[name=category]', 'tutoring_education'); await p.waitForTimeout(700);
     ok(new URL(p.url()).searchParams.get('category') === 'tutoring_education' && await p.locator('.job-list li').count() === 1 && (await txt(p, '.job-list')).includes('English tutor'), 'category filter in the URL, list filtered');
     await p.click('.view-toggle button:has-text("Map")'); await p.waitForFunction(() => document.querySelector('.jobs-map')?.dataset.state === 'ready', null, { timeout: 15000 }).catch(() => {});
