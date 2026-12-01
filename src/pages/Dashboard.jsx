@@ -4,6 +4,7 @@ import PageShell from '../components/PageShell.jsx';
 import ConfigError from '../components/ConfigError.jsx';
 import CompanyForm from '../components/CompanyForm.jsx';
 import EmployerGate from '../components/EmployerGate.jsx';
+import LogoSection from '../components/LogoSection.jsx';
 import { supabase } from '../lib/supabase.js';
 import { CONTACT_EMAIL } from '../lib/contact.js';
 import { announceProfileChange } from '../lib/profile.js';
@@ -50,6 +51,7 @@ function DashboardPage() {
       <h1 className="page-title">{company.name}</h1>
       {flash && <p className="home-notice dash-flash" role="status">{flash}</p>}
       <CompanySection company={company} onSaved={account.setCompany} />
+      <LogoSection company={company} />
       <JobsSection company={company} />
     </div>
   );

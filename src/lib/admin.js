@@ -30,7 +30,11 @@ export const LOG_ACTION_LABEL = labelMap('admin.log', [
   'job_closed',
   'job_draft',
   'job_pending',
-  'report_resolved'
+  'report_resolved',
+  'logo_approved',
+  'logo_rejected',
+  'logo_set',
+  'logo_removed'
 ]);
 
 export async function checkIsAdmin() {
@@ -211,3 +215,33 @@ async function accountPage(fn, search, page) {
 }
 export const fetchStudentAccounts = (search, page) => accountPage('admin_list_students', search, page);
 export const fetchEmployerAccounts = (search, page) => accountPage('admin_list_employers', search, page);
+
+// ---- Company logos (migration 20261201120000)
+
+// Every logo waiting for review: { company_id, name, status, logo,
+// logo_pending, pending_since } (base64), oldest first. A pending company's
+// is reviewed with the company; the others in "Logos waiting for review".
+export async function fetchPendingLogos() {
+  const { data, error } = await supabase.rpc('admin_pending_logos');
+  if (error) throw error;
+  return data || [];
+}
+
+// Approve (it replaces the live logo) or reject with a note for the company.
+export async function reviewLogo(companyId, approve, note) {
+  const { error } = await supabase.rpc('admin_review_logo', { p_company_id: companyId, p_approve: approve, p_note: note || null });
+  if (error) throw error;
+}
+
+// Sets a company's live logo at once (base64 WebP), or removes it (null).
+export async function setCompanyLogo(companyId, base64) {
+  const { error } = await supabase.rpc('admin_set_company_logo', { p_company_id: companyId, p_logo: base64 });
+  if (error) throw error;
+}
+
+// Every company, for "Set a company's logo": real ones first, by name.
+export async function fetchAllCompanies() {
+  const { data, error } = await supabase.from('companies').select('id, name, status, is_example').order('is_example').order('name');
+  if (error) throw error;
+  return data || [];
+}

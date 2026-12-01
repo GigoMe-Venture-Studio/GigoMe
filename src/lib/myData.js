@@ -73,7 +73,17 @@ export async function collectMyData(user) {
         job.how_to_apply = { apply_url: (contact[0] && contact[0].apply_url) || null, apply_email: (contact[0] && contact[0].apply_email) || null };
         job.apply_clicks = clicksFor[job.id] || 0;
       }
-      data.company = { ...company, contact_email: email || null };
+      // The logos as base64 WebP files (each at most 12 KB): the live one, one
+      // waiting for review, and the reviewer's note on the last one not approved.
+      const logo = ((await rows('logo', supabase.rpc('my_company_logo'))) || [])[0] || {};
+      data.company = {
+        ...company,
+        contact_email: email || null,
+        logo_webp_base64: logo.logo || null,
+        logo_waiting_for_review_webp_base64: logo.logo_pending || null,
+        logo_sent_for_review_at: logo.pending_since || null,
+        logo_review_note: logo.review_note || null
+      };
       data.jobs = jobs;
       data.followers = await rows('followers', supabase.rpc('my_company_follower_count'));
     } else {

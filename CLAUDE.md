@@ -88,7 +88,7 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
 - Daily limits: the database refuses with errcode 54000 and a message for
   people ("Daily limit reached: ..."); `dailyLimitMessage()`
   (`src/lib/limits.js`) shows it as it is (feedback, reports, saves,
-  searches, follows, job submissions).
+  searches, follows, job submissions, logo changes).
 - Map: MapLibre GL (`src/lib/maplibre.js` sets its worker URL for Vite,
   `src/lib/map.js`) with OpenFreeMap's "positron" style and the
   OpenStreetMap attribution always visible, with the metro credit next to it
@@ -186,7 +186,47 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   is the palette mix it says and keeps the letter at 4.5:1 or more. On job
   cards (40px, 36px on phones) and, larger (`large`), in the job page's
   header (beside the title and company; phones: beside the company) and the
-  company page's (beside the name).
+  company page's (beside the name). Wherever it is, `CompanyLogo.jsx`
+  shows the company's approved logo instead when it has one.
+- Company logos (migration `20261201120000_company_logos.sql`, SUPABASE.md
+  "Company logos"): no Storage bucket; `companies.logo` (approved, readable
+  like the other public company columns) and `companies.logo_pending`
+  (waiting for review: no grants, read only through `my_company_logo()` /
+  `admin_pending_logos()`), both a WebP checked from its header, at most 12
+  KB (checks in the table). Shown by `CompanyLogo.jsx` in a rounded square
+  on white with a hairline (circles crop logos), `alt=""` and aria-hidden
+  (the name is next to it), as a `data:image/webp` URI only (`logoSrc()` in
+  `src/lib/logos.js` renders nothing that isn't a WebP logo: then the
+  monogram); no CSP change. No list or page query carries logos (so the
+  site works the same before the migration is applied): each card and
+  header asks `useCompanyLogo(companyId)` (`src/lib/companyLogos.js`),
+  which asks for those on screen together (`id, logo` where `logo` isn't
+  null), each company once per visit; a failure leaves the monograms.
+  Upload (`LogoPicker.jsx`, on /employers/setup, optional
+  and sent after the company is created, and the dashboard's "Logo" card,
+  `LogoSection.jsx`; also /admin's "Set a company's logo"): PNG, JPG or
+  WebP by the file's own first bytes (`imageKind()`; never SVG), at most 10
+  MB and 32px, cropped to the square ("Crop to fill the square") or whole
+  ("Show the whole logo"), drawn on a 128x128 canvas and saved as WebP on
+  the device (`src/lib/logoImage.js`): lossless with our own encoder
+  (`src/lib/webpEncode.js`, no imports, unit-tested with a reader written
+  from the spec; Safari can't make WebP from a canvas), else the browser's
+  own WebP (falling quality), else fewer colours, else "too much detail".
+  Only the pixels are sent (base64), no file name or metadata. "Your logo,
+  not a photo of a person." is always under the picker. The dashboard
+  shows "Live", "In review" (with "Cancel it") and "Not approved" with the
+  reviewer's note (`logoStatuses()`), and "Remove logo" (asks first; no
+  review). Owners: `set_my_company_logo(logo|null)`,
+  `remove_my_company_logo()`, 10 changes a day per company. Admins: a
+  pending company's logo in its card (approved with it unless "Don't
+  approve the logo" with a note: `admin_review_logo` first, then
+  `admin_set_company_status`), "Logos waiting for review" for approved
+  companies (the live logo stays meanwhile), "Set a company's logo"
+  (`admin_set_company_logo`, live at once, replaces one waiting); every
+  decision in `moderation_log` (`logo_approved`, `logo_rejected`,
+  `logo_set`, `logo_removed`), never the image. Deleted with the company;
+  "Download my data" includes them. Checked in `logos.test.js`,
+  `tests/unit/logos.test.mjs` and `webp-encode.test.mjs`.
 - Example listings (made up for testers until the public launch; loaded and
   removed by hand with `supabase/seed/examples.sql` / `remove_examples.sql`,
   SUPABASE.md "Example listings"): `isExample()` in `src/lib/jobs.js` (the
@@ -427,8 +467,9 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   account has been deleted" and then clears the session on this device.
   "Download my data" (`src/lib/myData.js`) builds a JSON file in the browser
   from the user's own rows and RPCs (`my_feedback`, `my_reports`,
-  `my_saved_jobs`, `my_opened_jobs`, and for companies their company, jobs,
-  contacts and clicks); nothing is stored. A new table holding user data
+  `my_saved_jobs`, `my_opened_jobs`, and for companies their company with
+  its logos (`my_company_logo`), jobs, contacts and clicks); nothing is
+  stored. A new table holding user data
   must be added to it.
   `/privacy` and `/terms` show the legal texts word for word as supplied:
   the files in `docs/legal/published/` (never edit their wording; a new
@@ -485,7 +526,9 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   together; how to apply from `admin_job_contact`), open reports
   (unpublish the job = `admin_review_job(..., 'closed', note)`, reject the
   job's company = `admin_set_company_status(..., 'rejected')` for scams and
-  payment demands, resolve with a note = `admin_resolve_report`), the newest
+  payment demands, resolve with a note = `admin_resolve_report`), company
+  logos ("Company logos" above: in the pending company's card, "Logos
+  waiting for review", "Set a company's logo"), the newest
   50 feedback messages (time, page and message only, never the sender; the
   page is shown as text, not a link), and recent decisions from
   `moderation_log`. Not linked from the header.
@@ -536,7 +579,7 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   button must be fully visible at first load, logged in or out, on desktop
   and at 375px (checked in `feedback.test.js`).
 - `src/styles/site.css`: tokens, base styles and shared components; page
-  styles live next to it (`auth.css`, `header.css`, `jobs.css`, `examples.css`, `monogram.css`, `home.css`, `feedback.css`,
+  styles live next to it (`auth.css`, `header.css`, `jobs.css`, `examples.css`, `monogram.css`, `logos.css`, `home.css`, `feedback.css`,
   `account.css`, `employer.css`, `admin.css`, `error.css`, `signup.css`, `info.css`).
   No CSS framework. The accent is the logo's purple `#A46BD6` (`--purple`,
   `--accent`): text on it is graphite (4.5:1), never white. No inline
@@ -914,7 +957,23 @@ Schema rules
   values were left alone and are counted by the security check).
 - Daily limits (rolling 24 hours, triggers, errcode 54000): feedback 20,
   reports 10, saved jobs + saved searches + follows 50 together, per user;
-  jobs sent to `pending` 10 per company (`jobs.submitted_at`, no grants).
+  jobs sent to `pending` 10 per company (`jobs.submitted_at`, no grants);
+  logo changes (sent, cancelled or removed) 10 per company
+  (`companies.logo_changes`, the last 24 hours only, no grants; in
+  `my_logo_company_for_change()`).
+- Company logos: `logo` (approved) has a SELECT grant for anon and
+  authenticated like the other public columns; `logo_pending`,
+  `logo_pending_at`, `logo_review_note` and `logo_changes` have no grants;
+  no logo column has an insert or update grant: only the SECURITY DEFINER
+  functions write them (`set_my_company_logo`, `remove_my_company_logo`
+  for the caller's own company; `admin_review_logo`,
+  `admin_set_company_logo` for admins, each writing `moderation_log`).
+  Checks `companies_logo_is_webp` / `companies_logo_pending_is_webp`: a
+  WebP header (RIFF with the file's size, WEBP, a VP8 chunk), at most
+  12288 bytes. `logo_from_base64()` (no grants) checks what the functions
+  receive. The security check's "Company logos" rows cover all of it, and
+  `tests/db/run-check.sh` breaks six of these rules on purpose and fails
+  unless the security check catches each.
 - Job expiry: a non-admin can't set `expires_at` more than 60 days ahead
   (trigger `job_expiry_limit`, only when it changes); `extend_my_job(id)`
   sets it to now + 60 days for a published job of the caller's own approved
@@ -960,7 +1019,10 @@ Tests (CI: `.github/workflows/tests.yml` on every pull request; no secrets)
 - `tests/db/run-check.sh`: a throwaway PostgreSQL 16 with
   `tests/db/supabase-stand-in.sql`, every migration, then the security
   check; fails on any false row (except "Automatic RLS") or leftover data.
-  Never point it at the real project.
+  Then deliberate mistakes: each breaks one rule on a fresh database (a
+  grant, a check, an admin check, a daily limit) and the named security
+  check row must fail. Add one when a new rule matters as much. Never point
+  it at the real project.
 - `tests/e2e/run.sh`: builds the site three ways (test Supabase, none,
   Turnstile), serves them with `_headers` applied (`tests/e2e/serve.mjs`)
   and runs every `tests/e2e/*.test.js` with the mocks in `tests/e2e/lib/`.

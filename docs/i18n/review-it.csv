@@ -489,7 +489,7 @@ Job descriptions,description.headingDetails,Practical details,Dettagli pratici
 /account,account.downloaded,Your file has been downloaded.,Il file è stato scaricato.
 /account,account.dataError,We couldn't put your data together. Check your connection and try again.,Non riusciamo a raccogliere i tuoi dati. Controlla la connessione e riprova.
 /account,account.dataTitle,Your data,I tuoi dati
-/account,account.dataTextCompany,"Download a file (JSON) with everything GigoMe holds about your account: your email and profile, your company, its jobs with how to apply and their apply clicks, and any feedback and reports you sent.","Scarica un file (JSON) con tutto ciò che GigoMe conserva sul tuo account: email e profilo, la tua azienda, le sue offerte con le indicazioni per candidarsi e i relativi clic su ""Candidati"", e i feedback e le segnalazioni che hai inviato."
+/account,account.dataTextCompany,"Download a file (JSON) with everything GigoMe holds about your account: your email and profile, your company with its logo, its jobs with how to apply and their apply clicks, and any feedback and reports you sent.","Scarica un file (JSON) con tutto ciò che GigoMe conserva sul tuo account: email e profilo, la tua azienda con il suo logo, le sue offerte con le indicazioni per candidarsi e i relativi clic su ""Candidati"", e i feedback e le segnalazioni che hai inviato."
 /account,account.dataTextStudent,"Download a file (JSON) with everything GigoMe holds about you: your email and profile, saved jobs, saved searches, companies you follow, the jobs you opened with ""Apply"", and any feedback and reports you sent.","Scarica un file (JSON) con tutto ciò che GigoMe conserva su di te: email e profilo, offerte salvate, ricerche salvate, aziende che segui, le offerte che hai aperto con ""Candidati"", e i feedback e le segnalazioni che hai inviato."
 /account,account.preparing,Preparing…,Preparazione…
 /account,account.download,Download my data,Scarica i miei dati
@@ -1139,3 +1139,69 @@ Dettagli pratici:
 /safety,safety.wrong2,Or write to {email}.,Oppure scrivi a {email}.
 /safety,safety.wrong3,"<strong>In an emergency, call 112.</strong> It's free.","<strong>In caso di emergenza, chiama il 112.</strong> È gratuito."
 /safety,safety.more,See also <link>How GigoMe works</link>.,Vedi anche <link>Come funziona GigoMe</link>.
+/employers/setup and /dashboard (company logo),logo.title,Logo,Logo
+/employers/setup and /dashboard (company logo),logo.hint,"Your logo, not a photo of a person.","Il tuo logo, non la foto di una persona."
+/employers/setup and /dashboard (company logo),logo.choose,Choose an image,Scegli un'immagine
+/employers/setup and /dashboard (company logo),logo.chooseAnother,Choose another image,Scegli un'altra immagine
+/employers/setup and /dashboard (company logo),logo.types,"PNG, JPG or WebP, up to 10 MB. Your device turns it into a small square before saving it, without the photo's details.","PNG, JPG o WebP, fino a 10 MB. Il tuo dispositivo lo trasforma in un piccolo quadrato prima di salvarlo, senza i dati della foto."
+/employers/setup and /dashboard (company logo),logo.modeLegend,How the logo fills the square,Come il logo riempie il quadrato
+/employers/setup and /dashboard (company logo),logo.modeFill,Crop to fill the square,Ritaglia per riempire il quadrato
+/employers/setup and /dashboard (company logo),logo.modeFit,Show the whole logo,Mostra tutto il logo
+/employers/setup and /dashboard (company logo),logo.previewAlt,Preview of the logo,Anteprima del logo
+/employers/setup and /dashboard (company logo),logo.working,Preparing…,Preparazione…
+/employers/setup and /dashboard (company logo),logo.errType,"Choose a PNG, JPG or WebP image. Other files, SVG included, can't be used.","Scegli un'immagine PNG, JPG o WebP. Altri file, anche SVG, non si possono usare."
+/employers/setup and /dashboard (company logo),logo.errBig,This file is over 10 MB. Choose a smaller image.,Il file supera i 10 MB. Scegli un'immagine più piccola.
+/employers/setup and /dashboard (company logo),logo.errRead,This image can't be read. Try saving it again as PNG or JPG.,Non riusciamo a leggere questa immagine. Prova a salvarla di nuovo come PNG o JPG.
+/employers/setup and /dashboard (company logo),logo.errSmall,This image is too small. Use one of at least 32×32 pixels.,L'immagine è troppo piccola. Usane una di almeno 32×32 pixel.
+/employers/setup and /dashboard (company logo),logo.errDetail,This picture has too much detail for a small logo. Try a simpler version of your logo.,Questa immagine ha troppi dettagli per un logo piccolo. Prova una versione più semplice del tuo logo.
+/employers/setup and /dashboard (company logo),logo.statusLive,Live,Pubblicato
+/employers/setup and /dashboard (company logo),logo.statusReview,In review,In revisione
+/employers/setup and /dashboard (company logo),logo.statusRejected,Not approved,Non approvato
+/employers/setup and /dashboard (company logo),logo.liveText,Students see this logo on your jobs and your company page.,Gli studenti vedono questo logo sulle tue offerte e sulla pagina della tua azienda.
+/employers/setup and /dashboard (company logo),logo.noneText,No logo yet: students see your company's initial.,Ancora nessun logo: gli studenti vedono l'iniziale della tua azienda.
+/employers/setup and /dashboard (company logo),logo.reviewText,Your new logo: we check it before students see it.,Il tuo nuovo logo: lo controlliamo prima che gli studenti lo vedano.
+/employers/setup and /dashboard (company logo),logo.reviewTextLive,Your new logo: we check it before students see it. The current one stays until then.,Il tuo nuovo logo: lo controlliamo prima che gli studenti lo vedano. Fino ad allora resta quello attuale.
+/employers/setup and /dashboard (company logo),logo.reviewWithCompany,Your logo: we review it together with your company.,Il tuo logo: lo controlliamo insieme alla tua azienda.
+/employers/setup and /dashboard (company logo),logo.withdraw,Cancel it,Annullalo
+/employers/setup and /dashboard (company logo),logo.withdrawn,The new logo was cancelled.,Il nuovo logo è stato annullato.
+/employers/setup and /dashboard (company logo),logo.rejectedText,Your last logo wasn't approved: {note},Il tuo ultimo logo non è stato approvato: {note}
+/employers/setup and /dashboard (company logo),logo.send,Send for review,Invia in revisione
+/employers/setup and /dashboard (company logo),logo.sending,Sending…,Invio in corso…
+/employers/setup and /dashboard (company logo),logo.sent,Sent. We'll check it before students see it.,Inviato. Lo controlliamo prima che gli studenti lo vedano.
+/employers/setup and /dashboard (company logo),logo.sentWithCompany,Saved. We'll review it together with your company.,Salvato. Lo controlliamo insieme alla tua azienda.
+/employers/setup and /dashboard (company logo),logo.remove,Remove logo,Rimuovi il logo
+/employers/setup and /dashboard (company logo),logo.removeConfirm,Remove your logo? Students will see your company's initial instead. A new logo needs a new review.,Rimuovere il logo? Gli studenti vedranno l'iniziale della tua azienda. Un nuovo logo andrà di nuovo in revisione.
+/employers/setup and /dashboard (company logo),logo.removeYes,Remove,Rimuovi
+/employers/setup and /dashboard (company logo),logo.removed,Logo removed.,Logo rimosso.
+/employers/setup and /dashboard (company logo),logo.saveError,We couldn't save the logo. Try again.,Non siamo riusciti a salvare il logo. Riprova.
+/employers/setup and /dashboard (company logo),logo.loadError,We couldn't load your logo.,Non siamo riusciti a caricare il tuo logo.
+After signing up (confirmation),signup.logoFailed,Your logo couldn't be saved. Add it from your dashboard.,Non siamo riusciti a salvare il logo. Aggiungilo dalla dashboard.
+Daily limit messages,limits.logo,Daily limit reached: you can change your company logo up to {max} times a day. Try again tomorrow.,Limite giornaliero raggiunto: puoi cambiare il logo della tua azienda fino a {max} volte al giorno. Riprova domani.
+/admin (moderation),admin.logos.title,Logos waiting for review,Loghi in attesa di revisione
+/admin (moderation),admin.logos.lead,"New logos of approved companies. The current logo stays live until you approve the new one. A pending company's logo is reviewed with the company, above.","Nuovi loghi di aziende approvate. Il logo attuale resta pubblicato finché non approvi quello nuovo. Il logo di un'azienda in revisione si controlla insieme all'azienda, qui sopra."
+/admin (moderation),admin.logos.error,We couldn't load the logos waiting for review.,Non siamo riusciti a caricare i loghi in attesa di revisione.
+/admin (moderation),admin.logos.check,"Check: it's the company's own logo, not a photo of a person, and nothing offensive or misleading.","Controlla: è il logo dell'azienda, non la foto di una persona, e non contiene nulla di offensivo o ingannevole."
+/admin (moderation),admin.logos.note,Note for the company (needed to reject),Nota per l'azienda (necessaria per rifiutare)
+/admin (moderation),admin.logos.noteNeeded,Add a note for the company to reject the logo.,Aggiungi una nota per l'azienda per rifiutare il logo.
+/admin (moderation),admin.logos.sent,Sent on {date},Inviato il {date}
+/admin (moderation),admin.logos.current,Live now,Pubblicato ora
+/admin (moderation),admin.logos.noCurrent,No logo now,Nessun logo ora
+/admin (moderation),admin.logos.new,New,Nuovo
+/admin (moderation),admin.logos.approve,Approve logo,Approva il logo
+/admin (moderation),admin.logos.reject,Reject logo,Rifiuta il logo
+/admin (moderation),admin.company.logo,Logo,Logo
+/admin (moderation),admin.company.logoWith,Approve the logo with the company,Approva il logo insieme all'azienda
+/admin (moderation),admin.company.logoReject,Don't approve the logo,Non approvare il logo
+/admin (moderation),admin.setLogo.title,Set a company's logo,Imposta il logo di un'azienda
+/admin (moderation),admin.setLogo.lead,"For logos collected during onboarding. It's live at once, without review, replaces any logo waiting for review, and is logged.","Per i loghi raccolti durante l'onboarding. È pubblicato subito, senza revisione, sostituisce un eventuale logo in attesa ed è registrato."
+/admin (moderation),admin.setLogo.company,Company,Azienda
+/admin (moderation),admin.setLogo.choose,Choose a company,Scegli un'azienda
+/admin (moderation),admin.setLogo.save,Set logo,Imposta il logo
+/admin (moderation),admin.setLogo.remove,Remove logo,Rimuovi il logo
+/admin (moderation),admin.setLogo.confirmRemove,Remove {name}'s logo? Students will see its initial instead.,Rimuovere il logo di {name}? Gli studenti vedranno la sua iniziale.
+/admin (moderation),admin.setLogo.done,Logo set for {name}.,Logo impostato per {name}.
+/admin (moderation),admin.setLogo.removed,Logo removed for {name}.,Logo rimosso per {name}.
+/admin (moderation),admin.log.logo_approved,Logo approved,Logo approvato
+/admin (moderation),admin.log.logo_rejected,Logo rejected,Logo rifiutato
+/admin (moderation),admin.log.logo_set,Logo set by an admin,Logo impostato da un admin
+/admin (moderation),admin.log.logo_removed,Logo removed by an admin,Logo rimosso da un admin

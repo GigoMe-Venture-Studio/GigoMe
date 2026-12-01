@@ -134,6 +134,13 @@ async function mock(ctx, opts = {}) {
     if (path === '/rest/v1/rpc/reveal_job_contact') { log.rpc.push(req.postDataJSON()); if (profile.account_type !== 'student') return j(403, { code: '42501', message: 'x' });
       if (EXAMPLE_JOBS.some((x) => x.id === req.postDataJSON().p_job_id)) return j(404, { code: 'P0002', message: 'This is an example listing, not a real job: there is nobody to apply to.' });
       return j(200, CONTACT[req.postDataJSON().p_job_id] ? [CONTACT[req.postDataJSON().p_job_id]] : []); }
+    // Approved logos (opts.logos: company id -> the logo as PostgREST sends
+    // binary data, "\\x" and hex): what the job cards ask for, together.
+    if (path === '/rest/v1/companies' && method === 'GET' && (url.searchParams.get('id') || '').startsWith('in.') && url.searchParams.get('logo') === 'not.is.null') {
+      log.logoReads = (log.logoReads || []).concat(url.search);
+      const ids = url.searchParams.get('id').slice(4, -1).split(',');
+      return j(200, ids.filter((id) => (opts.logos || {})[id]).map((id) => ({ id, logo: opts.logos[id] })));
+    }
     if (path === '/rest/v1/companies' && method === 'GET' && url.searchParams.get('status') === 'eq.approved' && url.searchParams.get('id')) {
       const id = url.searchParams.get('id').slice(3); const c = [NEBBIA, FINTRA, ...(opts.examples ? [EXAMPLE_CO] : [])].find((x) => x.id === id && x.status === 'approved');
       const row = c ? { id: c.id, name: c.name, website: c.website, description: c.description, status: c.status, is_example: Boolean(c.is_example) } : null;

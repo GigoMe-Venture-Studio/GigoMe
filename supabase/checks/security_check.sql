@@ -2424,7 +2424,7 @@ begin
     where ns.nspname = 'public'
       and not exists (select 1 from pg_depend d where d.classid = 'pg_proc'::regclass and d.objid = p.oid and d.deptype = 'e')
       and has_function_privilege('authenticated', p.oid, 'EXECUTE');
-    results := pg_temp.res(results, 'Logged-in users can call exactly these functions, no others', 'accept_terms, admin_company_contact, admin_job_contact, admin_list_employers, admin_list_students, admin_other_universities, admin_resolve_report, admin_review_job, admin_set_company_status, admin_set_job_status, admin_stats, admin_student_counts, current_account_type, declare_student, delete_my_account, extend_my_job, get_company_contact_email, get_own_job_contact, is_admin, my_company_follower_count, my_feedback, my_job_stats, my_opened_jobs, my_reports, my_saved_jobs, reveal_job_contact, set_job_contact', coalesce(v_text, 'none'), v_text = 'accept_terms, admin_company_contact, admin_job_contact, admin_list_employers, admin_list_students, admin_other_universities, admin_resolve_report, admin_review_job, admin_set_company_status, admin_set_job_status, admin_stats, admin_student_counts, current_account_type, declare_student, delete_my_account, extend_my_job, get_company_contact_email, get_own_job_contact, is_admin, my_company_follower_count, my_feedback, my_job_stats, my_opened_jobs, my_reports, my_saved_jobs, reveal_job_contact, set_job_contact');
+    results := pg_temp.res(results, 'Logged-in users can call exactly these functions, no others', 'accept_terms, admin_company_contact, admin_job_contact, admin_list_employers, admin_list_students, admin_other_universities, admin_pending_logos, admin_resolve_report, admin_review_job, admin_review_logo, admin_set_company_logo, admin_set_company_status, admin_set_job_status, admin_stats, admin_student_counts, current_account_type, declare_student, delete_my_account, extend_my_job, get_company_contact_email, get_own_job_contact, is_admin, my_company_follower_count, my_company_logo, my_feedback, my_job_stats, my_opened_jobs, my_reports, my_saved_jobs, remove_my_company_logo, reveal_job_contact, set_job_contact, set_my_company_logo', coalesce(v_text, 'none'), v_text = 'accept_terms, admin_company_contact, admin_job_contact, admin_list_employers, admin_list_students, admin_other_universities, admin_pending_logos, admin_resolve_report, admin_review_job, admin_review_logo, admin_set_company_logo, admin_set_company_status, admin_set_job_status, admin_stats, admin_student_counts, current_account_type, declare_student, delete_my_account, extend_my_job, get_company_contact_email, get_own_job_contact, is_admin, my_company_follower_count, my_company_logo, my_feedback, my_job_stats, my_opened_jobs, my_reports, my_saved_jobs, remove_my_company_logo, reveal_job_contact, set_job_contact, set_my_company_logo');
 
     select string_agg(c.relname || ':' || pr, ', ' order by c.relname, pr) into v_err
     from pg_class c join pg_namespace ns on ns.oid = c.relnamespace, unnest(array['INSERT', 'UPDATE', 'DELETE', 'TRUNCATE']) pr
@@ -4010,6 +4010,263 @@ begin
       into v_text;
     results := pg_temp.res(results, 'my_saved_jobs says which saved jobs are examples', '2 saved, 1 marked as example, 1 real',
                            v_text, v_text = '2 saved, 1 marked as example, 1 real');
+
+    -- ----------------------------------------------------------------------
+    -- Company logos (20261201120000): the approved logo is public, a logo
+    -- waiting for review only reaches its owner and admins, WebP of at most
+    -- 12 KB only, owners change theirs through functions (10 a day), admins
+    -- review and set them, every admin decision is logged.
+    -- ----------------------------------------------------------------------
+    declare
+      v_lg_owner   uuid := gen_random_uuid();  -- owner of an approved company
+      v_lg_owner2  uuid := gen_random_uuid();  -- owner of another approved company
+      v_lg_powner  uuid := gen_random_uuid();  -- owner of a pending company
+      v_lg_admin   uuid := gen_random_uuid();
+      v_lg_student uuid := gen_random_uuid();
+      v_lg_co      uuid;
+      v_lg_co2     uuid;
+      v_lg_pco     uuid;
+      -- Two real 2x2 WebP files (lossy and lossless), as the site sends them.
+      v_a  bytea := '\x524946463600000057454250565038202a000000b001009d012a0200020001402625a00274ba0005d40000fea4d7ff3347f247e81741ff923bcf65f00000';
+      v_b  bytea := '\x524946461e000000574542505650384c110000002f0140000007d0b592d6baff8188e87f0000';
+      v_a64 text;
+      v_b64 text;
+      v_res text;
+      v_s   text;
+      v_i   int;
+    begin
+      v_a64 := translate(encode(v_a, 'base64'), E'\n', '');
+      v_b64 := translate(encode(v_b, 'base64'), E'\n', '');
+
+      -- Run p_sql as a user (null: a logged-out visitor); its single value as
+      -- text, or 'error: ...'. A refused call changes nothing.
+      create function pg_temp.lg(p_uid uuid, p_sql text) returns text language plpgsql as $f$
+      declare v text;
+      begin
+        begin
+          if p_uid is null then
+            perform set_config('request.jwt.claims', '{"role":"anon"}', true);
+            perform set_config('role', 'anon', true);
+          else
+            perform set_config('request.jwt.claims', jsonb_build_object('sub', p_uid, 'role', 'authenticated')::text, true);
+            perform set_config('role', 'authenticated', true);
+          end if;
+          execute p_sql into v;
+          perform set_config('role', 'none', true);
+          return coalesce(v, 'nothing');
+        exception when others then
+          perform set_config('role', 'none', true);
+          return 'error: ' || sqlerrm;
+        end;
+      end $f$;
+      -- A file with a WebP header, n bytes long (the columns check the header
+      -- and the size, not the picture).
+      create function pg_temp.fake_webp(n int) returns bytea language plpgsql as $f$
+      declare b bytea := decode(repeat('00', n), 'hex');
+      begin
+        b := overlay(b placing '\x52494646'::bytea from 1);
+        b := set_byte(b, 4, (n - 8) & 255); b := set_byte(b, 5, ((n - 8) >> 8) & 255);
+        b := set_byte(b, 6, ((n - 8) >> 16) & 255); b := set_byte(b, 7, ((n - 8) >> 24) & 255);
+        return overlay(b placing '\x5745425056503820'::bytea from 9);
+      end $f$;
+
+      insert into auth.users (id, email) values
+        (v_lg_owner, 'logo-owner@check-logo.example'), (v_lg_owner2, 'logo-owner2@check-logo.example'),
+        (v_lg_powner, 'logo-pending@check-logo.example'), (v_lg_admin, 'logo-admin@check-logo.example'),
+        (v_lg_student, 'logo.check@studbocconi.it');
+      insert into public.admins (user_id) values (v_lg_admin);
+      insert into public.companies (owner_id, name, status) values (v_lg_owner, 'Check Logo Co', 'approved') returning id into v_lg_co;
+      insert into public.companies (owner_id, name, status) values (v_lg_owner2, 'Check Logo Co 2', 'approved') returning id into v_lg_co2;
+      insert into public.companies (owner_id, name, status) values (v_lg_powner, 'Check Logo Co (pending)', 'pending') returning id into v_lg_pco;
+
+      -- Privileges
+      select string_agg(r, ', ' order by r) into v_text from unnest(array['anon', 'authenticated']) r
+      where has_column_privilege(r, 'public.companies', 'logo', 'SELECT');
+      results := pg_temp.res(results, 'Company logos: logged-out visitors and logged-in users can read the approved logo',
+                             'anon, authenticated', coalesce(v_text, 'nobody'), v_text = 'anon, authenticated');
+
+      select string_agg(r || ':' || c, ', ' order by r, c) into v_err
+      from unnest(array['anon', 'authenticated']) r, unnest(array['logo_pending', 'logo_pending_at', 'logo_review_note', 'logo_changes']) c
+      where has_column_privilege(r, 'public.companies', c, 'SELECT');
+      results := pg_temp.res(results, 'Company logos: nobody reads a logo waiting for review, its date, note or change times through the API',
+                             'none', coalesce(v_err, 'none'), v_err is null);
+
+      select string_agg(r || ':' || c || ':' || p, ', ' order by r, c, p) into v_err
+      from unnest(array['anon', 'authenticated']) r,
+           unnest(array['logo', 'logo_pending', 'logo_pending_at', 'logo_review_note', 'logo_changes']) c,
+           unnest(array['INSERT', 'UPDATE']) p
+      where has_column_privilege(r, 'public.companies', c, p);
+      results := pg_temp.res(results, 'Company logos: nobody writes a logo column through the API', 'none', coalesce(v_err, 'none'), v_err is null);
+
+      v_res := pg_temp.lg(v_lg_owner, format('update public.companies set logo = %L::bytea where id = %L returning ''updated''', v_a, v_lg_co));
+      select coalesce(encode(logo, 'hex'), 'none') into v_s from public.companies where id = v_lg_co;
+      results := pg_temp.res(results, 'Company logos: an owner can''t make a logo live without review by updating the company',
+                             'error, no logo', v_res || ', ' || v_s, v_res like 'error:%' and v_s = 'none');
+
+      -- The columns themselves: WebP of at most 12 KB only (the SQL Editor's
+      -- own role, which has every privilege).
+      foreach v_s in array array['logo', 'logo_pending'] loop
+        v_res := '';
+        for t in
+          select * from (values
+            ('png', '\x89504e470d0a1a0a0000000d49484452000000020000000208020000'::bytea),
+            ('svg', convert_to('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>', 'UTF8')),
+            ('RIFF WAVE', '\x524946462400000057415645666d74201000000001000100'::bytea),
+            ('wrong size in the header', overlay(v_a placing '\x00'::bytea from 5)),
+            ('12289 bytes', pg_temp.fake_webp(12289)),
+            ('12288 bytes', pg_temp.fake_webp(12288)),
+            ('a real WebP', v_a)
+          ) x(label, bytes)
+        loop
+          begin
+            if v_s = 'logo' then
+              update public.companies set logo = t.bytes where id = v_lg_co2;
+            else
+              update public.companies set logo_pending = t.bytes, logo_pending_at = now() where id = v_lg_co2;
+            end if;
+            v_res := v_res || t.label || ': ok; ';
+          exception when others then
+            v_res := v_res || t.label || ': refused; ';
+          end;
+        end loop;
+        update public.companies set logo = null, logo_pending = null, logo_pending_at = null where id = v_lg_co2;
+        results := pg_temp.res(results, 'Company logos: ' || v_s || ' takes only WebP files of at most 12 KB',
+                               'png: refused; svg: refused; RIFF WAVE: refused; wrong size in the header: refused; 12289 bytes: refused; 12288 bytes: ok; a real WebP: ok; ',
+                               v_res, v_res = 'png: refused; svg: refused; RIFF WAVE: refused; wrong size in the header: refused; 12289 bytes: refused; 12288 bytes: ok; a real WebP: ok; ');
+      end loop;
+
+      -- Owners send one for review; the live one stays until it's approved.
+      perform pg_temp.lg(v_lg_admin, format('select ''ok'' from public.admin_set_company_logo(%L, %L)', v_lg_co, v_a64));
+      v_res := pg_temp.lg(v_lg_owner, format('select ''ok'' from public.set_my_company_logo(%L)', v_b64));
+      v_s := v_res
+        || ', live: ' || pg_temp.lg(v_lg_owner, 'select case logo when ''' || v_a64 || ''' then ''A'' else coalesce(logo, ''none'') end from public.my_company_logo()')
+        || ', waiting: ' || pg_temp.lg(v_lg_owner, 'select case logo_pending when ''' || v_b64 || ''' then ''B'' else coalesce(logo_pending, ''none'') end from public.my_company_logo()')
+        || ', public: ' || pg_temp.lg(null, format('select case logo when %L::bytea then ''A'' else coalesce(encode(logo, ''hex''), ''none'') end from public.companies where id = %L', v_a, v_lg_co));
+      results := pg_temp.res(results, 'Company logos: the owner sends a logo for review; the live one stays public until it''s approved',
+                             'ok, live: A, waiting: B, public: A', v_s, v_s = 'ok, live: A, waiting: B, public: A');
+
+      v_s := pg_temp.lg(v_lg_owner, 'select count(*)::text from public.companies where logo_pending is not null')
+        || ' / ' || pg_temp.lg(v_lg_owner2, 'select count(*)::text || '' row, waiting: '' || coalesce(max(logo_pending), ''none'') from public.my_company_logo()')
+        || ' / ' || pg_temp.lg(v_lg_student, 'select count(*)::text from public.my_company_logo()')
+        || ' / ' || pg_temp.lg(null, 'select count(*)::text from public.my_company_logo()');
+      results := pg_temp.res(results, 'Company logos: a logo waiting for review reaches only its owner (another owner, a student and anon see nothing)',
+                             'error / 1 row, waiting: none / 0 / error', v_s,
+                             v_s like 'error:% / 1 row, waiting: none / 0 / error:%');
+
+      v_s := pg_temp.lg(v_lg_student, format('select ''ok'' from public.set_my_company_logo(%L)', v_a64))
+        || ' / ' || pg_temp.lg(v_lg_student, 'select ''ok'' from public.remove_my_company_logo()')
+        || ' / ' || pg_temp.lg(null, format('select ''ok'' from public.set_my_company_logo(%L)', v_a64));
+      results := pg_temp.res(results, 'Company logos: students and logged-out visitors can''t send or remove logos',
+                             'error: Only a company''s owner can change its logo. (twice) / error: permission denied', v_s,
+                             v_s like 'error: Only a company''s owner can change its logo. / error: Only a company''s owner can change its logo. / error: permission denied%');
+
+      v_res := '';
+      foreach v_s in array array[
+          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+          translate(encode(convert_to('<svg xmlns="http://www.w3.org/2000/svg"/>', 'UTF8'), 'base64'), E'\n', ''),
+          'not base64!',
+          translate(encode(pg_temp.fake_webp(12289), 'base64'), E'\n', '')] loop
+        v_res := v_res || case when pg_temp.lg(v_lg_owner2, format('select ''ok'' from public.set_my_company_logo(%L)', v_s)) like 'error: The logo must be a WebP image of at most 12 KB.%'
+                               then 'refused; ' else 'accepted; ' end;
+      end loop;
+      select v_res || coalesce(encode(logo_pending, 'hex'), 'nothing waiting') into v_res from public.companies where id = v_lg_co2;
+      results := pg_temp.res(results, 'Company logos: set_my_company_logo refuses a PNG, an SVG, text that isn''t base64 and a file over 12 KB',
+                             'refused; refused; refused; refused; nothing waiting', v_res, v_res = 'refused; refused; refused; refused; nothing waiting');
+
+      -- Only admins review, list and set logos
+      v_s := pg_temp.lg(v_lg_owner, 'select count(*)::text from public.admin_pending_logos()')
+        || ' / ' || pg_temp.lg(v_lg_owner, format('select ''ok'' from public.admin_review_logo(%L, true, null)', v_lg_co))
+        || ' / ' || pg_temp.lg(v_lg_owner, format('select ''ok'' from public.admin_set_company_logo(%L, %L)', v_lg_co, v_b64))
+        || ' / ' || pg_temp.lg(v_lg_student, format('select ''ok'' from public.admin_review_logo(%L, true, null)', v_lg_co));
+      select v_s || ' / ' || case when logo = v_a and logo_pending = v_b then 'unchanged' else 'changed' end into v_s from public.companies where id = v_lg_co;
+      results := pg_temp.res(results, 'Company logos: only admins list, approve, reject or set logos',
+                             'error / error / error / error / unchanged', v_s,
+                             v_s like 'error: Only admins can review logos.% / error: Only admins can review logos.% / error: Only admins can set a company''s logo.% / error: Only admins can review logos.% / unchanged');
+
+      -- Rejecting: a note is required; the owner sees it; the live logo stays; logged.
+      select count(*) into v_log_before from public.moderation_log where company_id = v_lg_co;
+      v_s := pg_temp.lg(v_lg_admin, format('select ''ok'' from public.admin_review_logo(%L, false, %L)', v_lg_co, '  '))
+        || ' / ' || pg_temp.lg(v_lg_admin, format('select ''ok'' from public.admin_review_logo(%L, false, %L)', v_lg_co, 'Blurry: please send a sharper one.'))
+        || ' / ' || pg_temp.lg(v_lg_owner, 'select coalesce(logo_pending, ''nothing waiting'') || '', note: '' || coalesce(review_note, ''none'') from public.my_company_logo()');
+      select v_s || ' / live: ' || case when logo = v_a then 'A' else 'changed' end into v_s from public.companies where id = v_lg_co;
+      select v_s || ' / log: ' || string_agg(action || ' by the admin: ' || note, ', ') into v_s
+      from public.moderation_log where company_id = v_lg_co and admin_id = v_lg_admin and action = 'logo_rejected';
+      results := pg_temp.res(results, 'Company logos: rejecting needs a note, which the owner sees; the live logo stays; logged',
+                             'error / ok / nothing waiting, note: Blurry: please send a sharper one. / live: A / log: logo_rejected by the admin: Blurry: please send a sharper one.',
+                             v_s, v_s like 'error: Add a note for the company when rejecting a logo.% / ok / nothing waiting, note: Blurry: please send a sharper one. / live: A / log: logo_rejected by the admin: Blurry: please send a sharper one.');
+
+      -- Approving: the waiting logo goes live; logged.
+      perform pg_temp.lg(v_lg_owner, format('select ''ok'' from public.set_my_company_logo(%L)', v_b64));
+      v_s := pg_temp.lg(v_lg_owner, 'select coalesce(review_note, ''note cleared'') from public.my_company_logo()')
+        || ' / ' || pg_temp.lg(v_lg_admin, format('select ''ok'' from public.admin_review_logo(%L, true, null)', v_lg_co))
+        || ' / public: ' || pg_temp.lg(null, format('select case logo when %L::bytea then ''B'' else ''other'' end from public.companies where id = %L', v_b, v_lg_co))
+        || ' / waiting: ' || pg_temp.lg(v_lg_owner, 'select coalesce(logo_pending, ''none'') from public.my_company_logo()')
+        || ' / ' || pg_temp.lg(v_lg_admin, format('select ''ok'' from public.admin_review_logo(%L, true, null)', v_lg_co));
+      select v_s || ' / log: ' || count(*) into v_s from public.moderation_log
+      where company_id = v_lg_co and admin_id = v_lg_admin and action = 'logo_approved' and note is null;
+      results := pg_temp.res(results, 'Company logos: approving makes the waiting logo live, once, and is logged',
+                             'note cleared / ok / public: B / waiting: none / error: nothing to approve / log: 1', v_s,
+                             v_s like 'note cleared / ok / public: B / waiting: none / error: No logo waiting for review for this company.% / log: 1');
+
+      -- A pending company: its logo waits with it, is listed for the admin
+      -- with the company's status, and nobody else sees the company.
+      perform pg_temp.lg(v_lg_powner, format('select ''ok'' from public.set_my_company_logo(%L)', v_a64));
+      v_s := pg_temp.lg(v_lg_admin, format('select status || '', '' || case logo_pending when %L then ''A'' else ''other'' end from public.admin_pending_logos() where company_id = %L', v_a64, v_lg_pco))
+        || ' / anon: ' || pg_temp.lg(null, format('select count(*)::text from public.companies where id = %L', v_lg_pco))
+        || ' / student: ' || pg_temp.lg(v_lg_student, format('select count(*)::text from public.companies where id = %L', v_lg_pco));
+      results := pg_temp.res(results, 'Company logos: a pending company''s logo is listed for review with the company, and stays private',
+                             'pending, A / anon: 0 / student: 0', v_s, v_s = 'pending, A / anon: 0 / student: 0');
+
+      -- Admins set a logo for any company (onboarding) and remove it; logged.
+      v_s := pg_temp.lg(v_lg_admin, format('select ''ok'' from public.admin_set_company_logo(%L, %L)', v_lg_pco, v_b64))
+        || ' / ' || pg_temp.lg(v_lg_powner, format('select case logo when %L then ''B'' else ''other'' end || '', waiting: '' || coalesce(logo_pending, ''none'') from public.my_company_logo()', v_b64))
+        || ' / ' || pg_temp.lg(v_lg_admin, format('select ''ok'' from public.admin_set_company_logo(%L, null)', v_lg_pco))
+        || ' / ' || pg_temp.lg(v_lg_powner, 'select coalesce(logo, ''no logo'') from public.my_company_logo()')
+        || ' / ' || pg_temp.lg(v_lg_admin, format('select ''ok'' from public.admin_set_company_logo(%L, %L)', v_lg_pco, 'bm90IGEgbG9nbw=='));
+      select v_s || ' / log: ' || string_agg(action, ', ' order by id) into v_s from public.moderation_log
+      where company_id = v_lg_pco and admin_id = v_lg_admin;
+      results := pg_temp.res(results, 'Company logos: admins set a logo for any company (it replaces one waiting) and remove it; logged',
+                             'ok / B, waiting: none / ok / no logo / error / log: logo_set, logo_removed', v_s,
+                             v_s like 'ok / B, waiting: none / ok / no logo / error: The logo must be a WebP image of at most 12 KB.% / log: logo_set, logo_removed');
+
+      -- Owners take their logo down without review.
+      v_s := pg_temp.lg(v_lg_owner, 'select ''ok'' from public.remove_my_company_logo()')
+        || ' / public: ' || pg_temp.lg(null, format('select coalesce(encode(logo, ''hex''), ''no logo'') from public.companies where id = %L', v_lg_co));
+      results := pg_temp.res(results, 'Company logos: owners remove their live logo without review', 'ok / public: no logo', v_s, v_s = 'ok / public: no logo');
+
+      -- 10 changes a day per company (sent, withdrawn or removed).
+      update public.companies set logo_changes = '{}' where id = v_lg_co2;
+      v_s := '';
+      for v_i in 1..11 loop
+        v_res := pg_temp.lg(v_lg_owner2, format('select ''ok'' from public.set_my_company_logo(%L)', case when v_i % 2 = 1 then v_a64 end));
+        if v_res <> 'ok' then v_s := v_s || 'call ' || v_i || ': ' || v_res; end if;
+      end loop;
+      results := pg_temp.res(results, 'Company logos: at most 10 logo changes a day per company',
+                             'call 11: error: Daily limit reached: you can change your company logo up to 10 times a day. Try again tomorrow.',
+                             coalesce(nullif(v_s, ''), 'all 11 accepted'),
+                             v_s = 'call 11: error: Daily limit reached: you can change your company logo up to 10 times a day. Try again tomorrow.');
+      update public.companies set logo_changes = array[now() - interval '25 hours'] || array_fill(now() - interval '2 days', array[20]) where id = v_lg_co2;
+      v_s := pg_temp.lg(v_lg_owner2, format('select ''ok'' from public.set_my_company_logo(%L)', v_a64));
+      select v_s || ', ' || cardinality(logo_changes) || ' kept' into v_s from public.companies where id = v_lg_co2;
+      results := pg_temp.res(results, 'Company logos: changes older than a day don''t count, and aren''t kept', 'ok, 1 kept', v_s, v_s = 'ok, 1 kept');
+
+      -- No images in the log, and the company's deletion takes its logos.
+      select string_agg(column_name, ', ') into v_err from information_schema.columns
+      where table_schema = 'public' and table_name = 'moderation_log' and data_type = 'bytea';
+      results := pg_temp.res(results, 'Company logos: the moderation log never holds an image', 'no bytea column', coalesce(v_err, 'no bytea column'), v_err is null);
+
+      update public.companies set logo = v_a, logo_pending = v_b, logo_pending_at = now() where id = v_lg_co;
+      select count(*) into v_n from public.moderation_log where company_id = v_lg_co;
+      delete from auth.users where id = v_lg_owner;
+      select (select count(*) from public.companies where id = v_lg_co) || ' companies, '
+             || (select count(*) from public.companies where logo = v_a or logo_pending = v_b) || ' with its logos, log: '
+             || (select count(*) from public.moderation_log where company_id = v_lg_co) || ' about it, '
+             || (select count(*) from public.moderation_log where admin_id = v_lg_admin and company_id is null and action like 'logo_%') || ' kept without it'
+        into v_s;
+      results := pg_temp.res(results, 'Company logos: deleting the account deletes the company with its logos; the log keeps the decisions without it',
+                             '0 companies, 0 with its logos, log: 0 about it, ' || v_n || ' kept without it', v_s,
+                             v_s = '0 companies, 0 with its logos, log: 0 about it, ' || v_n || ' kept without it');
+    end;
 
     -- ----------------------------------------------------------------------
     -- Undo everything above

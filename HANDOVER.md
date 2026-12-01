@@ -249,7 +249,21 @@ the `moderation_log` table).
 
 - **Companies waiting:** compare the login email, contact email, website and
   description. A Gmail login with no website for a "company" is a reason to
-  look harder. Approve or reject.
+  look harder. Approve or reject. If the company sent a logo, it's shown in
+  the same card and is approved with the company unless you choose "Don't
+  approve the logo" and write a note (the company sees it on its
+  dashboard).
+- **Logos waiting for review** (approved companies that sent a new logo):
+  the live logo and the new one side by side. Check it's the company's own
+  logo, not a photo of a person, and nothing offensive or misleading
+  (someone else's brand, "verified"-style badges). Approve, or reject with a
+  note; the live logo stays until you approve a new one. Owners can remove
+  their logo without review (the company's initial shows again). Under it,
+  **Set a company's logo**: for logos Partnerships collects during
+  onboarding (get the company's permission to show it). It goes live at
+  once, replaces any logo waiting, and is logged like the other decisions;
+  "Remove logo" there takes a logo down (also for one that turns out to be
+  a problem after approval).
 - **Jobs waiting:** tick the five checklist items honestly; Publish stays off
   until all five are ticked. Request changes or reject with a note: the
   employer sees it on their dashboard.
@@ -341,7 +355,8 @@ this section.
   site key can stay.
 - **Daily limits against abuse** (the database): per user 20 feedback
   messages, 10 reports and 50 saves, searches and follows together a day;
-  per company 10 jobs sent for review a day. See SUPABASE.md.
+  per company 10 jobs sent for review and 10 logo changes (sent, cancelled
+  or removed) a day. See SUPABASE.md.
 - **Supabase free plan:** a free project pauses after about a week without
   activity; the daily ping (below) prevents that. Also limited database size,
   monthly active users and egress: check the dashboard's Usage page.

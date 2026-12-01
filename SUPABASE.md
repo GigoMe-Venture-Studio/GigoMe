@@ -75,7 +75,7 @@ Nobody is ever downgraded automatically: removing a domain changes no one.
 | `universities` | University names and their student email domains (see "Universities" below) | Everyone, including logged-out visitors | Only the team, in the dashboard. Not even admins can change it through the website |
 | `profiles` | One row per user: account type, how a student account was verified (`university_email` or `self_declared`), university (or the name typed under "Other") and when a self-declared student answered, name, degree level, graduation year, and which version of the Terms they accepted ("I'm 18 or older and I accept the Terms") and when | Each user sees only their own; admins see all | Users edit only their name, degree level and graduation year. A self-declared student's university is written once by `declare_student()`. The Terms acceptance is written only by `accept_terms()`, with the database's time |
 | `admins` | The user IDs of admins | Nobody through the website or API | Only the team, in the dashboard |
-| `companies` | Employers: name, website, description, contact email, a status (pending, approved or rejected), when the owner accepted the terms (set by the database on creation), and `is_example` (a made-up company for testers, see "Example listings" below) | Everyone sees approved companies; owners see their own; admins see all. The contact email only reaches the owner and admins, through `get_company_contact_email` | Company accounts create one company and edit its details. Only admins change the status. Only the SQL Editor sets `is_example` |
+| `companies` | Employers: name, website, description, contact email, a status (pending, approved or rejected), when the owner accepted the terms (set by the database on creation), `is_example` (a made-up company for testers, see "Example listings" below), and its logo: the approved one (`logo`), one waiting for review (`logo_pending`, with when it was sent and the reviewer's note on the last one not approved), see "Company logos" below | Everyone sees approved companies, with their approved logo; owners see their own; admins see all. The contact email only reaches the owner and admins, through `get_company_contact_email`; a logo waiting for review only reaches them through `my_company_logo` / `admin_pending_logos` | Company accounts create one company and edit its details. Only admins change the status. Only the SQL Editor sets `is_example`. Logos change only through the logo functions (owners send one for review or remove theirs; admins review and set them) |
 | `jobs` | Job listings: title, description, type (gig, part-time, other; no internships), location, remote, hours per week (1 to 40), pay (per hour, per month or per project, always paid; an amount or a range; an hourly equivalent worked out by the database; an optional pay note), Italian level, when it happens (weekday mornings, afternoons, evenings, weekends, flexible), languages used at work (optional), start date, expiry date, status (draft, pending, published, closed, changes requested, rejected), the reviewer's note, who reviewed it and when, when it was closed or rejected (`ended_at`, set by the database, not readable through the API), and `is_example` (a made-up job for testers) | Everyone sees published, unexpired jobs of approved companies; owners see their own (with the reviewer's note); admins see all. Who reviewed a job is not readable through the API | Owners create and edit their own jobs, but can only set draft, pending or closed, and submit (pending) only once their company is approved. Only admins publish, request changes or reject |
 | `areas` | Milan areas for location search and the map: name and an approximate centre (see the list below). "Elsewhere in Milan" has no centre | Everyone, including logged-out visitors | Only the team, in the dashboard |
 | `metro_stations` | Milan's M1–M5 metro stations: name, lines, coordinates, from the City of Milan's open data (see "Metro stations" below) | Everyone | Only the team: a data migration made by `scripts/fetch-metro-stations.mjs`, or the dashboard |
@@ -86,7 +86,7 @@ Nobody is ever downgraded automatically: removing a domain changes no one.
 | `job_clicks` | Apply clicks: one row each time a student presses "Apply" on a job. GigoMe can't see whether they then applied, so these are never "applications" | Admins; each student sees only their own ("Jobs you opened" on /saved, through `my_opened_jobs`) | Written automatically by `reveal_job_contact` |
 | `feedback` | Messages users send about the site, with the page they were on | Admins only | Any logged-in user can send feedback |
 | `job_reports` | Reports about a job: reason (scam or payment demanded, illegal or unsafe, misleading pay or hours, discriminatory, other), details, who reported it, status (open or resolved), and how and by whom it was resolved. When the job or its company is deleted, the report stays with only the job's title and the company's name (`job_title`, `company_name`, copied by the database just before) | Admins only | Logged-in users report jobs they can see, one open report per job each. Only admins resolve them, with `admin_resolve_report` |
-| `moderation_log` | Every admin decision: company approved or rejected, job reviewed or unpublished, report resolved, with who, when and the note | Admins only | Nobody directly: the admin functions write it |
+| `moderation_log` | Every admin decision: company approved or rejected, job reviewed or unpublished, report resolved, logo approved, rejected, set or removed, with who, when and the note (never an image) | Admins only | Nobody directly: the admin functions write it |
 | `retention_settings` | One row: the retention periods, in days (see "Data retention" below) | Nobody through the website or API | Only the team, in the dashboard |
 
 A few details worth knowing:
@@ -167,13 +167,53 @@ A few details worth knowing:
   before saving and again before opening a link.
 - **Daily limits** (the last 24 hours, per user): 20 feedback messages, 10
   reports, and 50 saves, saved searches and follows together. Per company:
-  10 jobs sent for review (drafts are unlimited). Over the limit the
+  10 jobs sent for review (drafts are unlimited) and 10 logo changes (sent,
+  cancelled or removed). Over the limit the
   database refuses with a message the site shows as it is ("Daily limit
   reached: ... Try again tomorrow."). `jobs.submitted_at` records when each
-  job was last sent for review; it isn't readable through the API. To change
-  a limit, add a migration that replaces the function concerned
+  job was last sent for review, `companies.logo_changes` when the logo last
+  changed (the last 24 hours only); neither is readable through the API. To
+  change a limit, add a migration that replaces the function concerned
   (`feedback_daily_limit`, `reports_daily_limit`, `saves_daily_limit`,
-  `job_submission_limit`).
+  `job_submission_limit`, `my_logo_company_for_change`).
+
+## Company logos
+
+There is no Storage bucket: a logo is a small file kept in the company's
+row (migration `20261201120000_company_logos.sql`).
+
+- **The file:** always a 128x128 WebP image of at most 12 KB. The site makes
+  it on the owner's device: they choose a PNG, JPG or WebP picture (never
+  SVG; the file's own first bytes decide, not its name), see it cropped to a
+  square (or the whole logo on it), and the browser redraws it and saves it
+  as WebP before sending. Only the pixels are sent: no file name, no photo
+  metadata such as where a photo was taken. The database checks every logo
+  again (a WebP header with the right size, at most 12 KB) and refuses
+  anything else, also from the Table Editor.
+- **Review:** owners send a logo with `set_my_company_logo`; it waits in
+  `logo_pending` (only the owner and admins can read it). A new company's
+  logo is reviewed with the company on /admin; a new logo of an approved
+  company under "Logos waiting for review", where the live logo stays until
+  the new one is approved. Rejecting needs a note, which the owner sees.
+  Every decision is in `moderation_log` (`logo_approved`, `logo_rejected`),
+  without the image.
+- **Removing:** owners remove their logo at once, without review
+  (`remove_my_company_logo`); the company's initial (its monogram) shows
+  again. Admins can set or remove any company's logo
+  (`admin_set_company_logo`, logged as `logo_set` / `logo_removed`), for
+  logos collected during onboarding.
+- **Shown** on job cards, job pages and the company page, as data written
+  into the page (`data:` URIs, which the Content-Security-Policy already
+  allows): no image server, no outside service. No list or page query
+  carries logos: the cards and headers on screen ask for their companies'
+  approved logos together, in one small query.
+- **Deleted** with the company (and so with the account): the logos are
+  columns of its row. "Download my data" includes them.
+- **To see one:** SQL Editor, `select name, octet_length(logo) as live_bytes,
+  octet_length(logo_pending) as waiting_bytes, logo_pending_at,
+  logo_review_note from public.companies where logo is not null or
+  logo_pending is not null;`. To take one down by hand: /admin, "Set a
+  company's logo", choose the company, "Remove logo" (logged).
 
 ## Example listings
 
@@ -376,7 +416,7 @@ done. `security_check.sql` proves it both ways.
 | `saved_jobs`, `saved_searches`, `company_follows` | Deleted |
 | `job_clicks` (their apply clicks) | **Kept, anonymous:** `user_id` emptied, so each job's click count stays right without pointing to anyone |
 | `job_reports` they filed | **Kept, anonymous:** `reporter_id` emptied, so a report about a bad job isn't lost |
-| `companies` they own | Deleted, with everything below |
+| `companies` they own | Deleted, with its logos and everything below |
 | → `jobs` of that company | Deleted |
 | → `job_contacts` (how to apply) | Deleted |
 | → `job_clicks`, `saved_jobs` on those jobs; `company_follows` of that company | Deleted (other students' clicks, saves and follows of that company go too) |
@@ -405,6 +445,12 @@ title and company name, until 730 days after they are resolved.
 | `admin_job_contact(job_id)` | Admins | How to apply for any job, to check it during review. |
 | `admin_company_contact(company_id)` | Admins | A company's contact email and the email its owner logs in with. |
 | `admin_set_job_status(job_id, status)` | Admins | The same without a note (so it can't request changes or reject). |
+| `set_my_company_logo(logo)` | Company owners | Sends a logo (base64 WebP, at most 12 KB) for review, for the caller's own company; `null` cancels the one waiting. The live logo stays until it's approved. Counts in the daily limit. |
+| `remove_my_company_logo()` | Company owners | Takes the caller's logo down (and any waiting), without review. Counts in the daily limit. |
+| `my_company_logo()` | Company owners | The caller's own logos (base64), when the waiting one was sent and the reviewer's note on the last one not approved. |
+| `admin_pending_logos()` | Admins | Every logo waiting for review, with the company's status and its live logo. |
+| `admin_review_logo(company_id, approve, note)` | Admins | Approves the logo waiting (it goes live) or rejects it with a note (required). Logged. |
+| `admin_set_company_logo(company_id, logo)` | Admins | Sets any company's live logo at once (it replaces one waiting), or removes it (`null`). Logged. |
 | `my_job_stats()` | Company owners | Apply clicks on each of the caller's own jobs (how often students pressed "Apply"). Never other companies' numbers. |
 | `my_saved_jobs()` | Logged-in users | The caller's saved jobs with title, company, whether each is still live (so a closed job can show "No longer available") and whether it's an example listing. Never anyone else's. |
 | `get_company_contact_email(company_id)` | The company's owner, admins | The company's contact email. Everyone else gets nothing. |
@@ -422,8 +468,8 @@ title and company name, until 730 days after they are resolved.
 
 "Download my data" on /account builds its file in the browser from these
 functions and the user's own rows (profile, saved jobs and searches, follows,
-apply clicks, feedback, reports; for a company account its company, jobs,
-how to apply and click counts). Nothing new is stored.
+apply clicks, feedback, reports; for a company account its company with its
+logos, jobs, how to apply and click counts). Nothing new is stored.
 
 ## Data retention
 

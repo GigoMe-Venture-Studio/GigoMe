@@ -9,6 +9,8 @@ import { labelMap, labelPairs, locale } from '../lib/i18n.js';
 import { useT } from '../lib/useLang.js';
 import ExampleTag from '../components/ExampleTag.jsx';
 import AdminAccounts from '../components/AdminAccounts.jsx';
+import CompanyLogo from '../components/CompanyLogo.jsx';
+import LogoPicker from '../components/LogoPicker.jsx';
 import { CATEGORY_LABEL, ITALIAN_LABEL, JOB_TYPE_LABEL, dateLabel, isExample, languageLabels, payLabel, payNote, placeLabel, scheduleLabels, websiteHref, websiteText } from '../lib/jobs.js';
 import { JOB_STATUS, shownStatus } from '../lib/employer.js';
 import { REPORT_REASON_LABEL } from '../lib/reports.js';
@@ -26,7 +28,11 @@ import {
   fetchRecentFeedback,
   fetchLiveJobsMissingInfo,
   fetchStudentBreakdown,
+  fetchAllCompanies,
+  fetchPendingLogos,
   missingInfo,
+  reviewLogo,
+  setCompanyLogo,
   resolveReport,
   reviewJob,
   setCompanyStatus,
@@ -83,9 +89,11 @@ function AdminPage() {
     let active = true;
     // Feedback that fails to load doesn't stop the moderation queue.
     const feedback = fetchRecentFeedback().catch(() => null);
-    Promise.all([fetchPendingCompanies(), fetchPendingJobs(), fetchOpenReports(), fetchRecentDecisions(), feedback, fetchLiveJobsMissingInfo()])
-      .then(([companies, jobs, reports, log, fb, noArea]) =>
-        active && setData({ status: 'ready', companies, jobs, reports, log, feedback: fb, noArea }))
+    // Nor do logos that fail to load.
+    const logos = fetchPendingLogos().catch(() => null);
+    Promise.all([fetchPendingCompanies(), fetchPendingJobs(), fetchOpenReports(), fetchRecentDecisions(), feedback, fetchLiveJobsMissingInfo(), logos])
+      .then(([companies, jobs, reports, log, fb, noArea, lg]) =>
+        active && setData({ status: 'ready', companies, jobs, reports, log, feedback: fb, noArea, logos: lg }))
       .catch(() => active && setData({ status: 'error' }));
     return () => {
       active = false;
@@ -114,7 +122,11 @@ function AdminPage() {
       <section className="admin-section" id="admin-companies" aria-labelledby="companies-title">
         <h2 id="companies-title">{t('admin.companies.title')}</h2>
         {data.companies.length === 0 ? <p className="muted">{t('admin.none')}</p> : (
-          <ul className="admin-list">{data.companies.map((c) => <CompanyItem key={c.id} company={c} onDone={reload} />)}</ul>
+          <ul className="admin-list">
+            {data.companies.map((c) => (
+              <CompanyItem key={c.id} company={c} logo={(data.logos || []).find((l) => l.company_id === c.id)} onDone={reload} />
+            ))}
+          </ul>
         )}
       </section>
 
@@ -123,6 +135,21 @@ function AdminPage() {
         {data.jobs.length === 0 ? <p className="muted">{t('admin.none')}</p> : (
           <ul className="admin-list">{data.jobs.map((j) => <JobItem key={j.id} job={j} onDone={reload} />)}</ul>
         )}
+      </section>
+
+      <section className="admin-section" id="admin-logos" aria-labelledby="logos-title">
+        <h2 id="logos-title">{t('admin.logos.title')}</h2>
+        <p className="muted">{t('admin.logos.lead')}</p>
+        {data.logos === null ? (
+          <p className="err" role="alert">{t('admin.logos.error')}</p>
+        ) : data.logos.filter((l) => l.status === 'approved').length === 0 ? (
+          <p className="muted">{t('admin.none')}</p>
+        ) : (
+          <ul className="admin-list">
+            {data.logos.filter((l) => l.status === 'approved').map((l) => <LogoItem key={l.company_id} item={l} onDone={reload} />)}
+          </ul>
+        )}
+        <SetLogo onDone={reload} />
       </section>
 
       <section className="admin-section" id="admin-reports" aria-labelledby="reports-title">
@@ -338,10 +365,21 @@ function useAction(onDone) {
   return { busy, error, setError, run };
 }
 
-function CompanyItem({ company, onDone }) {
+// logo: the company's logo waiting for review, if any: reviewed with the
+// company (approved with it unless the admin says otherwise, with a note).
+function CompanyItem({ company, logo, onDone }) {
   const t = useT();
   const { busy, error, run } = useAction(onDone);
   const site = websiteHref(company.website);
+  const [logoOk, setLogoOk] = useState(true);
+  const [logoNote, setLogoNote] = useState('');
+  async function approve() {
+    if (logo) {
+      if (!logoOk && !logoNote.trim()) throw new Error(t('admin.logos.noteNeeded'));
+      await reviewLogo(company.id, logoOk, logoOk ? null : logoNote);
+    }
+    await setCompanyStatus(company.id, 'approved');
+  }
   return (
     <li className="admin-item">
       <p className="admin-item-title">{company.name}</p>
@@ -352,6 +390,27 @@ function CompanyItem({ company, onDone }) {
         <div><dt>{t('admin.company.contactEmail')}</dt><dd className="auth-email">{company.contact_email}</dd></div>
         <div><dt>{t('admin.company.loginEmail')}</dt><dd className="auth-email">{company.login_email}</dd></div>
       </dl>
+      {logo && (
+        <fieldset className="admin-logo-review">
+          <legend>{t('admin.company.logo')}</legend>
+          <div className="admin-logo-pair">
+            <CompanyLogo name={company.name} logo={logo.logo_pending} large />
+            <p className="muted">{t('admin.logos.check')}</p>
+          </div>
+          <label className="check">
+            <input type="radio" name={'logo-' + company.id} checked={logoOk} onChange={() => setLogoOk(true)} /> {t('admin.company.logoWith')}
+          </label>
+          <label className="check">
+            <input type="radio" name={'logo-' + company.id} checked={!logoOk} onChange={() => setLogoOk(false)} /> {t('admin.company.logoReject')}
+          </label>
+          {!logoOk && (
+            <label className="field">
+              {t('admin.logos.note')}
+              <textarea className="input textarea" rows={2} maxLength={2000} value={logoNote} onChange={(e) => setLogoNote(e.target.value)} />
+            </label>
+          )}
+        </fieldset>
+      )}
       {/* What /how-it-works and /safety promise we check: a reminder, not a step. */}
       <div className="admin-promise">
         <p className="admin-promise-title">{t('admin.company.checkTitle')}</p>
@@ -360,7 +419,7 @@ function CompanyItem({ company, onDone }) {
       {error && <p className="err" role="alert">{error}</p>}
       <div className="admin-actions">
         <button type="button" className="btn btn-primary btn-sm" disabled={Boolean(busy)}
-          onClick={() => run('approve', () => setCompanyStatus(company.id, 'approved'))}>
+          onClick={() => run('approve', approve)}>
           {busy === 'approve' ? t('admin.approving') : t('admin.approve')}
         </button>
         <button type="button" className="btn btn-secondary btn-sm" disabled={Boolean(busy)}
@@ -534,5 +593,97 @@ function ReportItem({ report, onDone }) {
       </div>
       <p className="field-hint">{t('admin.report.hint')}</p>
     </li>
+  );
+}
+
+// A new logo of an approved company: the live one (or none) and the new one,
+// approve or reject with a note for the company.
+function LogoItem({ item, onDone }) {
+  const t = useT();
+  const { busy, error, setError, run } = useAction(onDone);
+  const [note, setNote] = useState('');
+  return (
+    <li className="admin-item admin-logo-item">
+      <p className="admin-item-title">{item.name}</p>
+      <p className="muted admin-item-meta">{t('admin.logos.sent', { date: when(item.pending_since) })}</p>
+      <div className="admin-logo-pair">
+        <figure>
+          <CompanyLogo name={item.name} logo={item.logo} large />
+          <figcaption className="muted">{item.logo ? t('admin.logos.current') : t('admin.logos.noCurrent')}</figcaption>
+        </figure>
+        <figure>
+          <CompanyLogo name={item.name} logo={item.logo_pending} large />
+          <figcaption className="muted">{t('admin.logos.new')}</figcaption>
+        </figure>
+      </div>
+      <p className="muted">{t('admin.logos.check')}</p>
+      <label className="field">
+        {t('admin.logos.note')}
+        <textarea className="input textarea" rows={2} maxLength={2000} value={note} onChange={(e) => setNote(e.target.value)} />
+      </label>
+      {error && <p className="err" role="alert">{error}</p>}
+      <div className="admin-actions">
+        <button type="button" className="btn btn-primary btn-sm" disabled={Boolean(busy)}
+          onClick={() => run('approve', () => reviewLogo(item.company_id, true, null))}>
+          {busy === 'approve' ? t('admin.approving') : t('admin.logos.approve')}
+        </button>
+        <button type="button" className="btn btn-secondary btn-sm" disabled={Boolean(busy)}
+          onClick={() => (note.trim() ? run('reject', () => reviewLogo(item.company_id, false, note)) : setError(t('admin.logos.noteNeeded')))}>
+          {busy === 'reject' ? t('admin.rejecting') : t('admin.logos.reject')}
+        </button>
+      </div>
+    </li>
+  );
+}
+
+// "Set a company's logo": for logos collected during onboarding. Live at
+// once, without review, and logged.
+function SetLogo({ onDone }) {
+  const t = useT();
+  const [companies, setCompanies] = useState(null);
+  const [companyId, setCompanyId] = useState('');
+  const [chosen, setChosen] = useState(null);
+  const [pickerKey, setPickerKey] = useState(0);
+  const [done, setDone] = useState('');
+  const { busy, error, run } = useAction(() => {
+    setPickerKey((n) => n + 1);
+    setChosen(null);
+    onDone();
+  });
+  useEffect(() => {
+    let active = true;
+    fetchAllCompanies().then((c) => active && setCompanies(c)).catch(() => active && setCompanies([]));
+    return () => {
+      active = false;
+    };
+  }, []);
+  const company = (companies || []).find((c) => c.id === companyId);
+  return (
+    <div className="admin-set-logo">
+      <h3>{t('admin.setLogo.title')}</h3>
+      <p className="muted">{t('admin.setLogo.lead')}</p>
+      <label className="field">
+        {t('admin.setLogo.company')}
+        <select className="select" name="logo_company" value={companyId} onChange={(e) => { setCompanyId(e.target.value); setDone(''); }}>
+          <option value="">{companies === null ? t('common.loading') : t('admin.setLogo.choose')}</option>
+          {(companies || []).map((c) => (
+            <option key={c.id} value={c.id}>{c.name}{c.status !== 'approved' ? ` (${COMPANY_STATUS[c.status] || c.status})` : ''}</option>
+          ))}
+        </select>
+      </label>
+      <LogoPicker key={pickerKey} onChange={setChosen} disabled={Boolean(busy)} />
+      {error && <p className="err" role="alert">{error}</p>}
+      {done && <p className="dash-saved" role="status">{done}</p>}
+      <div className="admin-actions">
+        <button type="button" className="btn btn-primary btn-sm" disabled={!company || !chosen || Boolean(busy)}
+          onClick={() => run('set', async () => { await setCompanyLogo(company.id, chosen.base64); setDone(t('admin.setLogo.done', { name: company.name })); })}>
+          {busy === 'set' ? t('logo.sending') : t('admin.setLogo.save')}
+        </button>
+        <button type="button" className="btn btn-secondary btn-sm" disabled={!company || Boolean(busy)}
+          onClick={() => window.confirm(t('admin.setLogo.confirmRemove', { name: company.name })) && run('remove', async () => { await setCompanyLogo(company.id, null); setDone(t('admin.setLogo.removed', { name: company.name })); })}>
+          {busy === 'remove' ? t('logo.working') : t('admin.setLogo.remove')}
+        </button>
+      </div>
+    </div>
   );
 }

@@ -1,5 +1,5 @@
 // The database refuses more than a set number of feedback messages, reports,
-// saves and job submissions a day (migration 20261109100100_abuse_limits.sql)
+// saves, job submissions and logo changes a day (migration 20261109100100_abuse_limits.sql)
 // with errcode 54000 and a message written for people, e.g. "Daily limit
 // reached: you can send feedback up to 20 times a day. Try again tomorrow."
 // Returns that message (in English as the database wrote it; in Italian the
@@ -11,7 +11,8 @@ const WHAT = {
   'send feedback': 'limits.feedback',
   'report a job': 'limits.report',
   'save jobs or searches and follow companies': 'limits.saves',
-  'submit jobs for review': 'limits.submit'
+  'submit jobs for review': 'limits.submit',
+  'change your company logo': 'limits.logo'
 };
 
 export function dailyLimitMessage(error) {

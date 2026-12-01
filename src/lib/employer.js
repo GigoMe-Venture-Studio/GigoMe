@@ -183,3 +183,27 @@ export async function fetchFollowerCount() {
   if (error) throw error;
   return Number(data) || 0;
 }
+
+// ---- The company's logo (migration 20261201120000). Owners send a logo for
+// review, withdraw it, or take their logo down; at most 10 changes a day.
+
+// { logo, logo_pending, pending_since, review_note } for the caller's own
+// company (base64 logos), or {} when there's nothing.
+export async function fetchMyLogo() {
+  const { data, error } = await supabase.rpc('my_company_logo');
+  if (error) throw error;
+  return (data || [])[0] || {};
+}
+
+// base64: the 128x128 WebP from src/lib/logoImage.js; null withdraws the
+// logo waiting for review.
+export async function sendMyLogo(base64) {
+  const { error } = await supabase.rpc('set_my_company_logo', { p_logo: base64 });
+  if (error) throw error;
+}
+
+// Takes the logo down (and any waiting for review): no review needed.
+export async function removeMyLogo() {
+  const { error } = await supabase.rpc('remove_my_company_logo');
+  if (error) throw error;
+}

@@ -6,6 +6,7 @@ import { normalizeUrl } from '../lib/employer.js';
 import { websiteText } from '../lib/jobs.js';
 import { TERMS_REQUIRED } from '../lib/terms.js';
 import TermsCheckbox from './TermsCheckbox.jsx';
+import LogoPicker from './LogoPicker.jsx';
 import PasswordFields from './PasswordFields.jsx';
 import { passwordProblem, passwordProblemMessage } from '../lib/password.js';
 import { useT } from '../lib/useLang.js';
@@ -22,8 +23,10 @@ const DESCRIPTION_MAX = 1000;
 // setup page also records the version on the account (acceptTerms()).
 // passwordFor (setup only, an account without a password): the login email;
 // the form asks for a password too and passes it as onSave(fields, password).
+// withLogo (setup only): an optional logo, passed as onSave(fields, password,
+// logo) with logo the base64 WebP or null (it is reviewed with the company).
 // An error thrown with .userMessage is shown as it is.
-export default function CompanyForm({ initial, defaultEmail = '', submitLabel, busyLabel, onSave, onCancel, identityLocked = false, requireTerms = false, passwordFor = '' }) {
+export default function CompanyForm({ initial, defaultEmail = '', submitLabel, busyLabel, onSave, onCancel, identityLocked = false, requireTerms = false, passwordFor = '', withLogo = false }) {
   const t = useT();
   const [values, setValues] = useState({
     name: (initial && initial.name) || '',
@@ -32,6 +35,7 @@ export default function CompanyForm({ initial, defaultEmail = '', submitLabel, b
     contactEmail: (initial && initial.contact_email) || defaultEmail
   });
   const [termsAccepted, setTermsAccepted] = useState(false);
+  const [logo, setLogo] = useState(null);
   const [pw, setPw] = useState({ password: '', confirm: '' });
   const [errors, setErrors] = useState({});
   const [saveError, setSaveError] = useState('');
@@ -67,7 +71,7 @@ export default function CompanyForm({ initial, defaultEmail = '', submitLabel, b
       const fields = identityLocked ? editable : { name, website: website || null, ...editable };
       // Any value means "accepted": the database stores its own time.
       if (requireTerms) fields.terms_accepted_at = new Date().toISOString();
-      await onSave(fields, passwordFor ? pw.password : undefined);
+      await onSave(fields, passwordFor ? pw.password : undefined, withLogo && logo ? logo.base64 : null);
     } catch (err) {
       setSaveError((err && err.userMessage) || t('companyForm.saveError'));
       setBusy(false);
@@ -108,6 +112,12 @@ export default function CompanyForm({ initial, defaultEmail = '', submitLabel, b
           value={values.description} onChange={set('description')} aria-invalid={Boolean(errors.description)} />
         {errors.description && <span className="err">{errors.description}</span>}
       </label>
+      {withLogo && (
+        <div className="field logo-field" role="group" aria-labelledby="company-logo-label">
+          <span id="company-logo-label">{t('logo.title')} <span className="field-optional">{t('companyForm.optional')}</span></span>
+          <LogoPicker onChange={setLogo} disabled={busy} />
+        </div>
+      )}
       <label className="field">
         {t('companyForm.contactEmailLabel')}
         <input className="input" type="email" name="contact_email" inputMode="email" autoComplete="email" autoCapitalize="none" /* i18n-ignore: attribute values, not text */

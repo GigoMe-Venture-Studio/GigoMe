@@ -69,7 +69,7 @@ export function StudentReady({ firstName, email, next, withPassword = true }) {
 // same promise as /employers and the dashboard); drafts can be written meanwhile; jobs
 // are submitted only once it's approved and each is reviewed too; nobody is
 // emailed about it, the dashboard shows the status.
-export function CompanySubmitted({ companyName, email, withPassword = true }) {
+export function CompanySubmitted({ companyName, email, withPassword = true, logoFailed = false }) {
   const heading = useHeadingFocus();
   const t = useT();
   return (
@@ -82,6 +82,7 @@ export function CompanySubmitted({ companyName, email, withPassword = true }) {
         <li>{t('signup.step2')}</li>
         <li>{t('signup.step3')}</li>
       </ul>
+      {logoFailed && <p className="err" role="alert">{t('signup.logoFailed')}</p>}
       <NextLogin email={email} page={t('signup.pageEmployers')} withPassword={withPassword} />
       <div className="auth-buttons">
         <Link className="btn btn-primary" to="/dashboard">{t('signup.goDashboard')}</Link>

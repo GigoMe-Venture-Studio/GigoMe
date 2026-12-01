@@ -12,6 +12,7 @@ import './styles/header.css';
 import './styles/jobs.css';
 import './styles/examples.css';
 import './styles/monogram.css';
+import './styles/logos.css';
 import './styles/home.css';
 import './styles/feedback.css';
 import './styles/account.css';
