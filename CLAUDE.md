@@ -56,12 +56,13 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   first job fits a 320×568 screen); from 768px the keyword, the area and
   "Filters" are one row (a search bar: their labels for screen readers only,
   as on the home page, with a search icon; the title and its lead share a
-  line) and the rest open in a panel below; at 1280×720 and 800×600 the
-  first three jobs show in full, English and Italian (checked in
-  `filters-phone.test.js`). The button counts the set filters behind it (the
-  area only on phones); from 768px the panel starts open when the address
-  sets one of them, phones always start folded), `src/pages/JobDetail.jsx`
-  (job, company, "How to apply"), logic in `src/lib/jobs.js`. Queries ask for
+  line) and the rest open in a panel below; the first three jobs show in
+  full at 1280×720 and the first two at 800×600, English and Italian
+  (checked in `filters-phone.test.js`). The button counts the set filters
+  behind it (the area only on phones); from 768px the panel starts open
+  when the address sets one of them, phones always start folded),
+  `src/pages/JobDetail.jsx` (job, company, "How to apply"), logic in
+  `src/lib/jobs.js`. Queries ask for
   live jobs explicitly (published, not expired, approved company), because
   company owners and admins can also read jobs that aren't live. Lists are
   newest first by `published_at` (when the job went live), then

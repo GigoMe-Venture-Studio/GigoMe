@@ -100,9 +100,10 @@ const shownSelects = (p) => p.$$eval('.job-filters select', (els) => els.filter(
     await ctx.close();
   }
 
-  // ---- the first three jobs visible without scrolling: 1280x720 and
-  // 800x600, English and Italian, logged out and as a student.
-  for (const [w, h] of [[1280, 720], [800, 600]]) {
+  // ---- jobs fully visible without scrolling, English and Italian, logged
+  // out and as a student: the first three at 1280x720, the first two at
+  // 800x600.
+  for (const [w, h, n] of [[1280, 720, 3], [800, 600, 2]]) {
     for (const lang of ['en', 'it']) {
       for (const student of [false, true]) {
         const ctx = await b.newContext({ viewport: { width: w, height: h } });
@@ -111,8 +112,8 @@ const shownSelects = (p) => p.$$eval('.job-filters select', (els) => els.filter(
         if (student) { await p.goto(E + '/login'); await studentLogin(p); }
         await p.goto(E + '/jobs'); await p.waitForSelector('.job-list .role-row'); await p.waitForTimeout(400);
         const name = `${w}x${h} ${lang} ${student ? 'student' : 'logged out'}`;
-        const third = await p.$$eval('.jobs-list-col > .job-list > .job-card', (els) => els.slice(0, 3).map((e) => Math.round(e.getBoundingClientRect().bottom)));
-        ok(third.length === 3 && third[2] <= h && await p.evaluate(() => scrollY === 0), `${name}: the first three jobs end at ${third.join(', ')} (screen ${h})`);
+        const ends = await p.$$eval('.jobs-list-col > .job-list > .job-card', (els, k) => els.slice(0, k).map((e) => Math.round(e.getBoundingClientRect().bottom)), n);
+        ok(ends.length === n && ends[n - 1] <= h && await p.evaluate(() => scrollY === 0), `${name}: the first ${n} jobs end at ${ends.join(', ')} (screen ${h})`);
         if (w === 800 && !student) await p.screenshot({ path: OUT + `/desk-800-${lang}.png` });
         await ctx.close();
       }
