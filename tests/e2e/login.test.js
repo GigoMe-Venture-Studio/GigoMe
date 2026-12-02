@@ -168,7 +168,7 @@ async function mockSupabase(ctx, opts = {}) {
   ok(log.patch.length === 0 && !log.accept && new URL(p.url()).pathname === '/welcome', 'details filled but the Terms box not ticked: nothing saved');
   await p.check('input[name=accept_terms]');
   await p.click('text=Save and continue'); await p.waitForTimeout(700);
-  ok(JSON.stringify(log.accept) === '[{"p_version":"2.2"}]', 'the Terms acceptance is recorded with the version: ' + JSON.stringify(log.accept));
+  ok(JSON.stringify(log.accept) === '[{"p_version":"2.3"}]', 'the Terms acceptance is recorded with the version: ' + JSON.stringify(log.accept));
   ok(log.patch.length === 1 && log.patch[0].query.includes('id=eq.uid-1') && JSON.stringify(log.patch[0].body) === JSON.stringify({ full_name: 'Ana Rossi', degree_level: 'master', graduation_year: Number(year) }), 'saves only the three fields, on the own row: ' + JSON.stringify(log.patch[0]));
   ok(new URL(p.url()).pathname === '/welcome' && (await txt(p, 'h1')) === "You're all set, Ana." && (await txt(p, 'main')).includes("You're logged in as name.surname@studbocconi.it."), 'then the confirmation (signup.test.js checks it in full)');
   await p.click('.signup-done >> text=Browse jobs'); await p.waitForTimeout(500);

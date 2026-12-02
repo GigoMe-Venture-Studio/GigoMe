@@ -1,5 +1,5 @@
 {
- "source": "docs/legal/published/privacy-notice-v1.3.html",
+ "source": "docs/legal/published/privacy-notice-v1.4.html",
  "title": "GigoMe | Privacy Notice",
  "toc": [
   {
@@ -105,7 +105,7 @@
    [
     "strong",
     null,
-    "Version 1.3 | Last updated: 25 November 2026"
+    "Version 1.4 | Last updated: 2 December 2026"
    ],
    [
     "br",
@@ -336,6 +336,16 @@
     "Advertiser and listing information:"
    ],
    " the advertiser's name (business or individual), website, description and contact email address, listing descriptions, work location (an area of Milan and, optionally, an exact point on the map), relevant remuneration and contractual information, the application email address and/or external application URL, publication and expiry dates, moderation status and notes, and the number of apply clicks and of students following the advertiser. Published listings and approved advertisers' names, descriptions and websites are visible to everyone; the application email address or URL is shown only to logged-in students who press Apply, and the advertiser's contact email address only to the advertiser and administrators."
+  ],
+  [
+   "p",
+   null,
+   [
+    "strong",
+    null,
+    "Company logos:"
+   ],
+   " the image a company uploads (or sends us during onboarding) to show on its listings. It is reduced to a small 128×128 image on the uploader's device before it reaches us, without the file name or photo metadata such as location. We ask for logos, not photos of people, and reject or remove one that shows a person."
   ],
   [
    "p",
@@ -774,6 +784,11 @@
   [
    "p",
    null,
+   "Approved logos are public on the site. Logos waiting for review are seen only by the company and authorized GigoMe administrators."
+  ],
+  [
+   "p",
+   null,
    [
     "strong",
     null,
@@ -1095,6 +1110,20 @@
        "90 days"
       ],
       " of a listing being closed, rejected or expiring, its application contact, description, pay note, free-text location, map point and Students' saves of it are deleted automatically, unless the listing has been reported (it is then kept as evidence until the report is deleted)"
+     ]
+    ],
+    [
+     "tr",
+     null,
+     [
+      "td",
+      null,
+      "Company logos"
+     ],
+     [
+      "td",
+      null,
+      "Kept while the company has an account; deleted with the company or the account, or when the company removes it. Admin decisions about logos are kept in the moderation log for 24 months, without the image."
      ]
     ],
     [

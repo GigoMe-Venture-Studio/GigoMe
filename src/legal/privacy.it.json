@@ -1,5 +1,5 @@
 {
- "source": "docs/legal/published/privacy-notice-v1.3.html",
+ "source": "docs/legal/published/privacy-notice-v1.4.html",
  "title": "GigoMe | Informativa sulla privacy",
  "toc": [
   {
@@ -105,7 +105,7 @@
    [
     "strong",
     null,
-    "Versione 1.3 | Ultimo aggiornamento: 25 novembre 2026"
+    "Versione 1.4 | Ultimo aggiornamento: 2 dicembre 2026"
    ],
    [
     "br",
@@ -336,6 +336,16 @@
     "Informazioni sugli inserzionisti e sugli annunci:"
    ],
    " il nome dell'inserzionista (impresa o persona fisica), sito web, descrizione e indirizzo email di contatto, descrizioni degli annunci, luogo di lavoro (una zona di Milano e, facoltativamente, un punto preciso sulla mappa), informazioni pertinenti su retribuzione e condizioni contrattuali, l'indirizzo email e/o l'URL esterno per la candidatura, date di pubblicazione e di scadenza, stato e note di moderazione, e il numero di clic su Candidati e di studenti che seguono l'inserzionista. Gli annunci pubblicati e il nome, la descrizione e il sito web degli inserzionisti approvati sono visibili a tutti; l'indirizzo email o l'URL per la candidatura è mostrato solo agli studenti che hanno effettuato l'accesso e premono Candidati, e l'indirizzo email di contatto dell'inserzionista solo all'inserzionista stesso e agli amministratori."
+  ],
+  [
+   "p",
+   null,
+   [
+    "strong",
+    null,
+    "Loghi delle aziende:"
+   ],
+   " l'immagine che un'azienda carica (o invia al Gestore durante la registrazione dell'azienda) per mostrarla sui propri annunci. Prima di raggiungere il Gestore, viene ridotta a una piccola immagine 128×128 sul dispositivo di chi la carica, senza il nome del file né i metadati della foto, come la posizione. Il Gestore chiede loghi, non fotografie di persone, e rifiuta o rimuove i loghi che ritraggono una persona."
   ],
   [
    "p",
@@ -774,6 +784,11 @@
   [
    "p",
    null,
+   "I loghi approvati sono pubblici sul sito. I loghi in attesa di revisione sono visibili solo all'azienda e agli amministratori autorizzati di GigoMe."
+  ],
+  [
+   "p",
+   null,
    [
     "strong",
     null,
@@ -1095,6 +1110,20 @@
        "90 giorni"
       ],
       " dalla chiusura, dal rifiuto o dalla scadenza di un annuncio, ne sono cancellati automaticamente il contatto per la candidatura, la descrizione, la nota sulla retribuzione, il luogo indicato in testo libero, il punto sulla mappa e i salvataggi da parte degli Studenti, salvo che l'annuncio sia stato segnalato (in tal caso è conservato come prova fino alla cancellazione della segnalazione)"
+     ]
+    ],
+    [
+     "tr",
+     null,
+     [
+      "td",
+      null,
+      "Loghi delle aziende"
+     ],
+     [
+      "td",
+      null,
+      "Conservazione finché l'azienda dispone di un account; cancellazione insieme all'azienda o all'account, oppure quando l'azienda rimuove il logo. Le decisioni degli amministratori sui loghi sono conservate nel registro di moderazione per 24 mesi, senza l'immagine."
      ]
     ],
     [

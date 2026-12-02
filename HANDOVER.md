@@ -25,6 +25,11 @@ skip any because "it worked in testing".
       approved by the legal person, English and Italian
       (`docs/legal/v2.2-changes.md`). They are live from the merge, and
       everyone accepts v2.2 once.
+- [ ] Privacy Notice v1.4 and Terms v2.3 (company logos, 2 December 2026)
+      approved by the legal person (`docs/legal/v2.3-changes.md`). Live
+      from the merge; acceptances of v2.2 still count (no fresh
+      acceptance). The Italian of the new passages waits for the
+      translator (`docs/i18n/review-legal-it.csv`).
 - [ ] `privacy@gigome.org` (named in both texts) receives mail and someone
       reads it, like `hello@gigome.org`.
 - [x] Retention in the database: unfinished sign-ups 29 days, ended

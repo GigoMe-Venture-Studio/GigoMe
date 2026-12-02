@@ -1,4 +1,5 @@
 import { useEffect, useId, useState } from 'react';
+import { Link } from 'react-router';
 import { LOGO_ACCEPT } from '../lib/logos.js';
 import { LogoError, drawLogo, encodeLogo, readLogoFile } from '../lib/logoImage.js';
 import { useT } from '../lib/useLang.js';
@@ -11,7 +12,10 @@ const ERROR_KEY = { type: 'logo.errType', big: 'logo.errBig', read: 'logo.errRea
 // (src/lib/logoImage.js); onChange gets { base64, src } of the finished
 // 128x128 WebP, or null while there is none (nothing chosen, or an error).
 // "Your logo, not a photo of a person." is always shown under it.
-export default function LogoPicker({ onChange, disabled = false, label }) {
+// terms (the owner's setup and dashboard, not /admin): the line under it
+// that sending a logo accepts Terms 17.4 and 17.5, linked to clause 17
+// (#section-23: the Terms page's anchors count every heading).
+export default function LogoPicker({ onChange, disabled = false, label, terms = false }) {
   const t = useT();
   const id = useId();
   const [picture, setPicture] = useState(null); // the decoded file
@@ -106,6 +110,11 @@ export default function LogoPicker({ onChange, disabled = false, label }) {
         </div>
       </div>
       <p className="logo-picker-rule">{t('logo.hint')}</p>
+      {terms && (
+        <p className="field-hint logo-picker-terms">
+          {t('logo.terms', { link: (w) => <Link to="/terms#section-23" target="_blank" rel="noopener noreferrer">{w}</Link> })}
+        </p>
+      )}
       {error && <p className="err" role="alert">{error}</p>}
     </div>
   );

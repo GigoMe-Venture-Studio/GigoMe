@@ -73,6 +73,12 @@ const preview = (p, scope = '') => p.locator(scope + ' .logo-picker-img img').ge
     const errs = []; p.on('pageerror', (e) => errs.push(e.message));
     await employerLogin(p, E); await p.goto(E + '/employers/setup'); await p.waitForSelector('input[name=company_name]');
     ok((await txt(p, '.logo-field')).includes('Logo (optional)') && (await txt(p, '.logo-field')).includes('Your logo, not a photo of a person.'), 'setup: an optional logo, with "Your logo, not a photo of a person."');
+    const termsLine = async (scope) => ({ text: await txt(p, scope + ' .logo-picker-terms'), href: await p.getAttribute(scope + ' .logo-picker-terms a', 'href'),
+      target: await p.getAttribute(scope + ' .logo-picker-terms a', 'target'), rel: await p.getAttribute(scope + ' .logo-picker-terms a', 'rel') });
+    let tl = await termsLine('.logo-field');
+    ok(tl.text === 'By sending a logo you confirm that you own it or may use it, and you accept clauses 17.4 and 17.5 of the Terms.'
+       && tl.href === '/terms#section-23' && tl.target === '_blank' && tl.rel === 'noopener noreferrer',
+      'setup: the line under the picker, "Terms" opening clause 17 (#section-23) in a new tab: ' + JSON.stringify(tl));
     ok(await p.getAttribute('input[name=logo]', 'accept') === 'image/png,image/jpeg,image/webp', 'the file picker offers PNG, JPG and WebP only');
     // Wrong files
     await choose(p, 'logo.svg', 'image/svg+xml', Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><circle r="5"/></svg>')); await p.waitForTimeout(300);
@@ -176,11 +182,17 @@ const preview = (p, scope = '') => p.locator(scope + ' .logo-picker-img img').ge
     await emock(ctx, { company: { name: 'Nebbia', status: 'approved' }, logo: { review_note: 'Blurry: please send a sharper one.' }, logoLimit: true });
     const p = await ctx.newPage(); await employerLogin(p, E); await p.goto(E + '/dashboard'); await p.waitForSelector('.logo-card .status-tag');
     ok((await txt(p, '.logo-card .status-tag')) === 'Not approved' && (await txt(p, '.logo-rejected')) === "Your last logo wasn't approved: Blurry: please send a sharper one.", 'not approved: the tag and the reviewer\'s note');
+    ok((await txt(p, '.logo-card .logo-picker-terms')) === 'By sending a logo you confirm that you own it or may use it, and you accept clauses 17.4 and 17.5 of the Terms.'
+       && await p.getAttribute('.logo-card .logo-picker-terms a', 'href') === '/terms#section-23' && await p.getAttribute('.logo-card .logo-picker-terms a', 'target') === '_blank',
+      'dashboard: the same line under the picker');
     await choose(p, 'logo.png', 'image/png', await picture(p, 'logo', 300, 300)); await p.waitForSelector('.logo-picker-img img');
     await p.click('.logo-buttons button:has-text("Send for review")'); await p.waitForTimeout(700);
     ok((await txt(p, '.logo-card [role=alert]')) === 'Daily limit reached: you can change your company logo up to 10 times a day. Try again tomorrow.', 'the daily limit, as the database says it');
     await p.evaluate(() => localStorage.setItem('gigome-lang', 'it')); await p.reload(); await p.waitForSelector('.logo-card .status-tag');
     ok((await txt(p, '.logo-card .status-tag')) === 'Non approvato' && (await txt(p, '.logo-card')).includes('Il tuo logo, non la foto di una persona.'), 'in Italian');
+    ok((await txt(p, '.logo-card .logo-picker-terms')) === 'Inviando un logo confermi che è tuo o che puoi usarlo e accetti i punti 17.4 e 17.5 dei Termini.'
+       && (await txt(p, '.logo-card .logo-picker-terms a')) === 'Termini' && await p.getAttribute('.logo-card .logo-picker-terms a', 'href') === '/terms#section-23',
+      'the line in Italian, "Termini" linked: ' + await txt(p, '.logo-card .logo-picker-terms'));
     await choose(p, 'logo.png', 'image/png', await picture(p, 'logo', 300, 300)); await p.waitForSelector('.logo-picker-img img');
     await p.click('.logo-buttons .btn-primary'); await p.waitForTimeout(700);
     ok((await txt(p, '.logo-card [role=alert]')) === 'Limite giornaliero raggiunto: puoi cambiare il logo della tua azienda fino a 10 volte al giorno. Riprova domani.', 'the daily limit in Italian');
@@ -219,6 +231,7 @@ const preview = (p, scope = '') => p.locator(scope + ' .logo-picker-img img').ge
     // Set a logo for any company
     await p.selectOption('select[name=logo_company]', 'c2');
     await choose(p, 'logo.png', 'image/png', await picture(p, 'logo', 300, 300), '#admin-logos input[name=logo]'); await p.waitForSelector('#admin-logos .logo-picker-img img');
+    ok(await p.locator('.logo-picker').count() > 0 && await p.locator('.logo-picker-terms').count() === 0, '/admin: no Terms line under the picker (the owner accepts the Terms, not the admin)');
     await p.click('#admin-logos button:has-text("Set logo")'); await p.waitForTimeout(800);
     const set = log.rpcs.filter((r) => r[0] === 'admin_set_company_logo');
     ok(set.length === 1 && set[0][1].p_company_id === 'c2' && webpLogo(set[0][1].p_logo) && (await txt(p, '#admin-logos [role=status]')) === 'Logo set for Fintra.', 'set a logo for a company: live at once: ' + await txt(p, '#admin-logos [role=status]'));

@@ -96,7 +96,7 @@ export default function LogoSection({ company, onChanged }) {
       {statuses.includes('rejected') && (
         <p className="logo-rejected">{t('logo.rejectedText', { note: <span className="logo-note">{logo.review_note}</span> })}</p>
       )}
-      <LogoPicker key={pickerKey} onChange={setChosen} disabled={Boolean(busy)} />
+      <LogoPicker key={pickerKey} onChange={setChosen} disabled={Boolean(busy)} terms />
       <div className="form-buttons logo-buttons">
         <button type="button" className="btn btn-primary btn-sm" disabled={!chosen || Boolean(busy)}
           onClick={() => act('send', () => sendMyLogo(chosen.base64), t(withCompany ? 'logo.sentWithCompany' : 'logo.sent'))}>
