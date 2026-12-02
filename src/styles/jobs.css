@@ -329,6 +329,10 @@ a.save-btn { text-decoration: none; } /* logged out: a link to log in */
 
 /* "Save this search" on /jobs (students) */
 .save-search-open, .save-search-done { margin: calc(-1 * var(--s1)) 0 var(--s3); font-size: 14px; }
+/* Not saved yet: "Save this search to see new matches in Saved jobs.", the
+   rest of the line muted after the button. */
+.save-search-hint-line { color: var(--muted); }
+.save-search-hint-line .btn-link { color: var(--ink); }
 .save-search { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s2) var(--s3); margin: 0 0 var(--s4); padding: var(--s3) var(--s4); background: var(--paper); border-radius: var(--r-md); }
 .save-search-name { flex: 1 1 240px; }
 .save-search-buttons { display: flex; gap: var(--s2); }

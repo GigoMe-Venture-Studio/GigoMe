@@ -10,8 +10,10 @@ import ExampleTag from '../components/ExampleTag.jsx';
 import { fetchJobs, isExample, realFirst } from '../lib/jobs.js';
 import { fetchAreas } from '../lib/areas.js';
 import { fetchSavedList, setSaved, useSavedJobs } from '../lib/saved.js';
+import { refreshNewMatches } from '../lib/newMatches.js';
 import {
   NEW_FROM_FOLLOWED_DAYS,
+  afterSeen,
   deleteSearch,
   fetchFollows,
   fetchNewFromFollowed,
@@ -149,6 +151,11 @@ function SavedSearches() {
   }, []);
   const [state, reload] = useLoad(fetchSavedSearches);
   const [error, setError] = useState('');
+  // Leaving /saved: the header's count again, once the searches opened here
+  // are marked seen.
+  useEffect(() => () => {
+    afterSeen().then(refreshNewMatches);
+  }, []);
   return (
     <section className="saved-section" id="saved-searches" aria-labelledby="searches-title">
       <h2 className="section-title" id="searches-title">{t('saved.searches.title')}</h2>

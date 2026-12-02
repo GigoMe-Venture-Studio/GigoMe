@@ -5,6 +5,7 @@
 import { t } from './i18n.js';
 import { dailyLimitMessage } from './limits.js';
 import { supabase } from './supabase.js';
+import { refreshNewMatches } from './newMatches.js';
 import {
   CATEGORY_LABEL,
   JOB_TYPE_LABEL,
@@ -48,6 +49,7 @@ export async function saveSearch(name, filters) {
     if (/up to 20/i.test(error.message || '')) throw new Error(t('student.save.limit', { max: MAX_SAVED_SEARCHES }));
     throw new Error(t('student.save.failed'));
   }
+  refreshNewMatches();
 }
 
 // Each saved search with how many matching live jobs were published since
@@ -73,14 +75,20 @@ export async function fetchSavedSearches() {
 }
 
 // Opening a saved search: "new" counts start again from now. The database
-// sets the time itself.
-export async function markSearchSeen(id) {
-  await supabase.from('saved_searches').update({ last_seen_at: new Date().toISOString() }).eq('id', id);
+// sets the time itself. afterSeen() waits for the ones on their way, so the
+// header's count is asked again only once they're saved.
+let seen = Promise.resolve();
+export function markSearchSeen(id) {
+  const done = supabase.from('saved_searches').update({ last_seen_at: new Date().toISOString() }).eq('id', id).then(() => {}, () => {});
+  seen = Promise.all([seen, done]);
+  return done;
 }
+export const afterSeen = () => seen;
 
 export async function deleteSearch(id) {
   const { error } = await supabase.from('saved_searches').delete().eq('id', id);
   if (error) throw error;
+  refreshNewMatches();
 }
 
 // ---- Following companies

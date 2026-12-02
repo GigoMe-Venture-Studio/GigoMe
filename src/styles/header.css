@@ -53,3 +53,15 @@
 @media (max-width: 439px) {
   .header-actions .header-lang { display: none; }
 }
+
+/* The number of new jobs for the student's saved searches, on "Saved jobs"
+   (newMatches.js): gold like the "New" tag, graphite digits. Hidden from
+   screen readers: the link's name says "Saved jobs, 3 new". inline-block,
+   so the current page's underline doesn't run through it. */
+.nav-badge {
+  display: inline-block; min-width: 20px; height: 20px; margin-left: 6px; padding: 0 6px;
+  border-radius: 10px; background: var(--warn); color: var(--on-warn);
+  font-size: 12px; font-weight: 700; line-height: 20px; text-align: center;
+  font-variant-numeric: tabular-nums; vertical-align: 1px;
+}
+.menu-panel .nav-badge { margin-left: var(--s2); }

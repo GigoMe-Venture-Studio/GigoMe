@@ -116,10 +116,10 @@ export function hasFilters(filters) {
 // company owner also sees its own drafts and admins see everything, so the
 // public list asks for live jobs explicitly: published, not expired, from an
 // approved company.
-function liveJobs(columns) {
+function liveJobs(columns, options) {
   return supabase
     .from('jobs')
-    .select(columns)
+    .select(columns, options)
     .eq('status', 'published')
     .gt('expires_at', new Date().toISOString())
     .eq('companies.status', 'approved');
@@ -163,6 +163,17 @@ export async function fetchJobs(filters, { limit = 200, timeoutMs = JOBS_TIMEOUT
 // is never pinned as if that were its address.
 export const exactlyPlaced = (jobs) =>
   jobs.filter((j) => !j.remote && j.show_exact_location && j.latitude != null && j.longitude != null);
+
+// How many live jobs match a PostgREST logic tree (the value of or=, see
+// newMatchesFilter() in src/lib/searchMatch.js), each job once. Only the
+// number comes back (a HEAD request with count=exact), no rows.
+export async function countLiveJobs(orFilter, { timeoutMs = JOBS_TIMEOUT_MS } = {}) {
+  const { count, error } = await liveJobs('id, companies!inner(status)', { count: 'exact', head: true })
+    .or(orFilter)
+    .abortSignal(timeoutSignal(timeoutMs));
+  if (error) throw error;
+  return count || 0;
+}
 
 // The home page's map: live jobs with an exact location, real listings first,
 // newest first. Asked only once the map is about to scroll into view.
