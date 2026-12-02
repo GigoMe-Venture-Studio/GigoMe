@@ -130,19 +130,23 @@ export default function SiteHeader() {
             /* It opens the student login only (employers log in on /employers). */
             <Link className={onEmployers ? 'btn btn-secondary btn-sm' : 'btn btn-primary btn-sm'} to="/login">{t('header.studentLogin')}</Link>
           )}
-          <button
-            type="button"
-            ref={menuButton}
-            className="btn btn-secondary btn-sm menu-btn"
-            id="menu-btn"
-            aria-expanded={menuOpen}
-            aria-controls="menu-panel"
-            aria-label={badge && !menuOpen ? t('header.menuNew') : undefined}
-            onClick={() => setMenuOpen((open) => !open)}
-          >
-            {menuOpen ? t('common.close') : t('header.menu')}
+          {/* The dot sits on the button's corner, outside it: in the wrapper,
+              so nothing spills out of the button itself. */}
+          <span className="menu-btn-wrap">
+            <button
+              type="button"
+              ref={menuButton}
+              className="btn btn-secondary btn-sm menu-btn"
+              id="menu-btn"
+              aria-expanded={menuOpen}
+              aria-controls="menu-panel"
+              aria-label={badge && !menuOpen ? t('header.menuNew') : undefined}
+              onClick={() => setMenuOpen((open) => !open)}
+            >
+              {menuOpen ? t('common.close') : t('header.menu')}
+            </button>
             {badge && !menuOpen && <span className="menu-dot" aria-hidden="true" />}
-          </button>
+          </span>
         </div>
       </div>
       {menuOpen && (

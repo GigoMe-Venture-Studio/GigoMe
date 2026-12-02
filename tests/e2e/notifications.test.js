@@ -130,34 +130,34 @@ const countAsks = (log) => (log.counts || []).filter((s) => new URLSearchParams(
   { const seen = SEARCHES.map((s) => ({ ...s, last_seen_at: new Date().toISOString() }));
     const { ctx, p } = await ctxWith(b, phone, { searches: seen });
     await p.goto(E + '/login'); await login(p); await p.waitForSelector('#menu-btn'); await p.waitForTimeout(900);
-    ok(await p.locator('#menu-btn .menu-dot').count() === 0 && await p.getAttribute('#menu-btn', 'aria-label') === null && await p.getByRole('button', { name: 'Menu', exact: true }).count() === 1, '0 new: no dot, just "Menu"');
+    ok(await p.locator('.menu-btn-wrap .menu-dot').count() === 0 && await p.getAttribute('#menu-btn', 'aria-label') === null && await p.getByRole('button', { name: 'Menu', exact: true }).count() === 1, '0 new: no dot, just "Menu"');
     plainBox = await menuBox(p);
     await ctx.close(); }
   { const { ctx, p, errs } = await ctxWith(b, phone, { searches: SEARCHES });
-    await p.goto(E + '/login'); await login(p); await p.waitForSelector('#menu-btn .menu-dot');
-    const dot = await p.$eval('#menu-btn .menu-dot', (d) => { const r = d.getBoundingClientRect(); const s = getComputedStyle(d); return { w: r.width, bg: s.backgroundColor, ring: s.borderTopColor, onScreen: r.top >= 0 && r.right <= innerWidth, hidden: d.getAttribute('aria-hidden') }; });
+    await p.goto(E + '/login'); await login(p); await p.waitForSelector('.menu-btn-wrap .menu-dot');
+    const dot = await p.$eval('.menu-btn-wrap .menu-dot', (d) => { const r = d.getBoundingClientRect(); const s = getComputedStyle(d); return { w: r.width, bg: s.backgroundColor, ring: s.borderTopColor, onScreen: r.top >= 0 && r.right <= innerWidth, hidden: d.getAttribute('aria-hidden') }; });
     ok(dot.w === 12 && dot.bg === 'rgb(255, 215, 0)' && dot.ring === 'rgb(29, 27, 46)' && dot.onScreen && dot.hidden === 'true', 'a gold dot with a graphite ring on Menu, on screen, hidden from screen readers: ' + JSON.stringify(dot));
     ok(await p.getAttribute('#menu-btn', 'aria-label') === 'Menu, new saved-search matches' && await p.getByRole('button', { name: 'Menu, new saved-search matches' }).count() === 1, 'named "Menu, new saved-search matches"');
     ok((await menuBox(p)) === plainBox && plainBox !== '', 'the button keeps its size: ' + await menuBox(p) + ' / ' + plainBox);
     await p.locator('.site-header').screenshot({ path: OUT + '/badge-menu-dot.png' });
     await p.click('#menu-btn'); await p.waitForSelector('.menu-panel');
-    ok(await p.locator('#menu-btn .menu-dot').count() === 0 && await p.getAttribute('#menu-btn', 'aria-label') === null && (await txt(p, '#menu-btn')) === 'Close', 'open: "Close" without a dot (the number is in the panel)');
+    ok(await p.locator('.menu-btn-wrap .menu-dot').count() === 0 && await p.getAttribute('#menu-btn', 'aria-label') === null && (await txt(p, '#menu-btn')) === 'Close', 'open: "Close" without a dot (the number is in the panel)');
     await p.click('#menu-btn'); await p.waitForTimeout(200);
-    ok(await p.locator('#menu-btn .menu-dot').count() === 1, 'closed again: the dot is back');
+    ok(await p.locator('.menu-btn-wrap .menu-dot').count() === 1, 'closed again: the dot is back');
     // Opening each search with new matches from /saved: the dot goes
     for (const name of ['Remote', 'Barista']) {
       await p.click('#menu-btn'); await p.click('.menu-panel a[href="/saved"]'); await p.waitForSelector('#saved-searches .saved-row'); await p.waitForTimeout(500);
       await p.click(`#saved-searches a:has-text("${name}")`); await p.waitForTimeout(1200);
     }
-    ok(await p.locator('#menu-btn .menu-dot').count() === 1, 'the barista job is still new for "Porta Venezia weekends": the dot stays');
+    ok(await p.locator('.menu-btn-wrap .menu-dot').count() === 1, 'the barista job is still new for "Porta Venezia weekends": the dot stays');
     await p.click('#menu-btn'); await p.click('.menu-panel a[href="/saved"]'); await p.waitForSelector('#saved-searches .saved-row'); await p.waitForTimeout(500);
     await p.click('#saved-searches a:has-text("Porta Venezia weekends")'); await p.waitForTimeout(1200);
-    ok(new URL(p.url()).pathname === '/jobs' && await p.locator('#menu-btn .menu-dot').count() === 0 && await p.getAttribute('#menu-btn', 'aria-label') === null, 'every search with new matches opened: no dot, "Menu" again');
+    ok(new URL(p.url()).pathname === '/jobs' && await p.locator('.menu-btn-wrap .menu-dot').count() === 0 && await p.getAttribute('#menu-btn', 'aria-label') === null, 'every search with new matches opened: no dot, "Menu" again');
     ok(errs.length === 0, 'no page errors: ' + errs.join('; '));
     await ctx.close(); }
   { const { ctx, p } = await ctxWith(b, { ...phone, viewport: { width: 320, height: 640 } }, { searches: SEARCHES });
-    await p.goto(E + '/login?hl=it'); await login(p); await p.waitForSelector('#menu-btn .menu-dot');
-    const r = await p.$eval('#menu-btn .menu-dot', (d) => d.getBoundingClientRect().right);
+    await p.goto(E + '/login?hl=it'); await login(p); await p.waitForSelector('.menu-btn-wrap .menu-dot');
+    const r = await p.$eval('.menu-btn-wrap .menu-dot', (d) => d.getBoundingClientRect().right);
     ok(await p.getAttribute('#menu-btn', 'aria-label') === 'Menu, nuove offerte per le ricerche salvate' && r <= 320 && await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), '320px, Italian: "Menu, nuove offerte per le ricerche salvate", the dot on screen');
     await ctx.close(); }
 
