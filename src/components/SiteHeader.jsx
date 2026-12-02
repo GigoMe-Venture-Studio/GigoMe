@@ -21,7 +21,9 @@ import { badgeText } from '../lib/searchMatch.js';
 //   "Log out".
 // "EN | IT" (LangSwitch) sits before the buttons from 440px, and in the
 // Menu panel (the only place under 440px, where the header has no room).
-// Under 768px the links move into a Menu panel (site.css).
+// Under 768px the links move into a Menu panel (site.css); while "Saved
+// jobs" in it has a number, the closed Menu button carries a dot, named
+// "Menu, new saved-search matches".
 export default function SiteHeader() {
   const t = useT();
   const { pathname } = useLocation();
@@ -135,9 +137,11 @@ export default function SiteHeader() {
             id="menu-btn"
             aria-expanded={menuOpen}
             aria-controls="menu-panel"
+            aria-label={badge && !menuOpen ? t('header.menuNew') : undefined}
             onClick={() => setMenuOpen((open) => !open)}
           >
             {menuOpen ? t('common.close') : t('header.menu')}
+            {badge && !menuOpen && <span className="menu-dot" aria-hidden="true" />}
           </button>
         </div>
       </div>

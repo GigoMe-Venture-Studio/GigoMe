@@ -286,6 +286,10 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   aren't counted (they have no "last looked" time; that would need a
   migration). Nothing at 0, "9+" above 9 (`badgeText()`), gold like "New",
   hidden from screen readers while the link is named "Saved jobs, 3 new".
+  Under 768px, where it sits in the Menu panel, the closed Menu button
+  carries a gold dot (`.menu-dot`, on its corner, so the button keeps its
+  size) and is named "Menu, new saved-search matches" while there is a
+  number; no dot at 0 or while the menu is open ("Close").
   Loaded once per page load: the searches, then one HEAD count for all of
   them (`countLiveJobs()` with a PostgREST logic tree,
   `newMatchesFilter()`; if the database refuses it, each search is asked
@@ -571,7 +575,8 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   searches, "Saved jobs" above), their name (a link to `/account`, truncated when it doesn't fit)
   and "Log out"; a company account, "Dashboard", the company name (a link to
   `/account`) and "Log out". The footer shows "For employers" when logged
-  out. Under 768px the links move into a Menu panel. Don't add links for
+  out. Under 768px the links move into a Menu panel (with a dot on Menu
+  while "Saved jobs" has a number). Don't add links for
   features that don't exist yet (no "Create profile" or "Post a role").
 - Feedback: `src/components/Feedback.jsx` (`FeedbackProvider` in `App.jsx`)
   puts a fixed "Feedback" button at the bottom right of every page (under

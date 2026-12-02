@@ -81,6 +81,7 @@
   "header.accountLabel": "Your account ({name})",
   "header.studentLogin": "Student login",
   "header.menu": "Menu",
+  "header.menuNew": "Menu, new saved-search matches",
   "footer.tagline": "A student project in Milan. Free for students.",
   "footer.nav": "Footer",
   "footer.howItWorks": "How it works",
