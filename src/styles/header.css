@@ -65,3 +65,14 @@
   font-variant-numeric: tabular-nums; vertical-align: 1px;
 }
 .menu-panel .nav-badge { margin-left: var(--s2); }
+/* Phones: a dot on the closed Menu button while "Saved jobs" inside it has
+   a number (the button's name then says so). On the corner, so the button
+   keeps its size; gold with a graphite ring to stand out on white. It
+   belongs to the wrapper, not the button, so nothing spills out of the
+   button, and clicks go through it to the button. */
+.menu-btn-wrap { position: relative; display: none; flex: none; }
+@media (max-width: 767px) { .menu-btn-wrap { display: inline-flex; } }
+.menu-dot {
+  position: absolute; top: -5px; right: -5px; width: 12px; height: 12px; pointer-events: none;
+  border-radius: 50%; background: var(--warn); border: 2px solid var(--on-warn); box-sizing: border-box;
+}

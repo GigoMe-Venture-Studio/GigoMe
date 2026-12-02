@@ -21,7 +21,9 @@ import { badgeText } from '../lib/searchMatch.js';
 //   "Log out".
 // "EN | IT" (LangSwitch) sits before the buttons from 440px, and in the
 // Menu panel (the only place under 440px, where the header has no room).
-// Under 768px the links move into a Menu panel (site.css).
+// Under 768px the links move into a Menu panel (site.css); while "Saved
+// jobs" in it has a number, the closed Menu button carries a dot, named
+// "Menu, new saved-search matches".
 export default function SiteHeader() {
   const t = useT();
   const { pathname } = useLocation();
@@ -128,17 +130,23 @@ export default function SiteHeader() {
             /* It opens the student login only (employers log in on /employers). */
             <Link className={onEmployers ? 'btn btn-secondary btn-sm' : 'btn btn-primary btn-sm'} to="/login">{t('header.studentLogin')}</Link>
           )}
-          <button
-            type="button"
-            ref={menuButton}
-            className="btn btn-secondary btn-sm menu-btn"
-            id="menu-btn"
-            aria-expanded={menuOpen}
-            aria-controls="menu-panel"
-            onClick={() => setMenuOpen((open) => !open)}
-          >
-            {menuOpen ? t('common.close') : t('header.menu')}
-          </button>
+          {/* The dot sits on the button's corner, outside it: in the wrapper,
+              so nothing spills out of the button itself. */}
+          <span className="menu-btn-wrap">
+            <button
+              type="button"
+              ref={menuButton}
+              className="btn btn-secondary btn-sm menu-btn"
+              id="menu-btn"
+              aria-expanded={menuOpen}
+              aria-controls="menu-panel"
+              aria-label={badge && !menuOpen ? t('header.menuNew') : undefined}
+              onClick={() => setMenuOpen((open) => !open)}
+            >
+              {menuOpen ? t('common.close') : t('header.menu')}
+            </button>
+            {badge && !menuOpen && <span className="menu-dot" aria-hidden="true" />}
+          </span>
         </div>
       </div>
       {menuOpen && (

@@ -81,6 +81,7 @@ Header,header.accountTitle,{name}: your account,{name}: il tuo account
 Header,header.accountLabel,Your account ({name}),Il tuo account ({name})
 Header,header.studentLogin,Student login,Area studenti
 Header,header.menu,Menu,Menu
+Header,header.menuNew,"Menu, new saved-search matches","Menu, nuove offerte per le ricerche salvate"
 Footer,footer.tagline,A student project in Milan. Free for students.,Un progetto studentesco a Milano. Gratis per gli studenti.
 Footer,footer.nav,Footer,Piè di pagina
 Footer,footer.howItWorks,How it works,Come funziona
