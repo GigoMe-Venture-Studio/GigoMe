@@ -1,5 +1,5 @@
 {
- "source": "docs/legal/published/terms-and-conditions-v2.2.html",
+ "source": "docs/legal/published/terms-and-conditions-v2.3.html",
  "title": "GigoMe | Termini e condizioni",
  "toc": [
   {
@@ -165,7 +165,7 @@
    [
     "strong",
     null,
-    "Versione 2.2 | Ultimo aggiornamento: 25 novembre 2026"
+    "Versione 2.3 | Ultimo aggiornamento: 2 dicembre 2026"
    ],
    [
     "br",
@@ -877,6 +877,22 @@
    "p",
    null,
    "17.3. Gli Utenti non devono inviare contenuti che violino diritti d'autore, marchi, la privacy, la riservatezza o altri diritti di terzi."
+  ],
+  [
+   "p",
+   null,
+   "17.4. ",
+   [
+    "strong",
+    null,
+    "Logo dell'azienda."
+   ],
+   " L'Inserzionista che carica un logo o lo invia a GigoMe conferma di esserne titolare o di avere il diritto di utilizzarlo e concede al Gestore una licenza gratuita e non esclusiva per mostrarlo su GigoMe (nei propri Annunci di Lavoro e nella propria pagina aziendale) finché esiste il relativo account. L'Inserzionista può rimuovere il logo dalla propria dashboard in qualsiasi momento."
+  ],
+  [
+   "p",
+   null,
+   "17.5. Il logo deve rappresentare l'Inserzionista e non può contenere fotografie di persone, marchi di altre persone o aziende, né elementi offensivi o ingannevoli. GigoMe esamina i loghi prima che vengano mostrati e può rifiutarne o rimuoverne uno."
   ],
   [
    "h2",

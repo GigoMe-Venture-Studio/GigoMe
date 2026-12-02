@@ -78,3 +78,18 @@ test('the dashboard\'s statuses', () => {
   assert.deepEqual(logoStatuses({ logo: 'x', review_note: 'Blurry' }), ['live', 'rejected']);
   assert.deepEqual(logoStatuses(null), []);
 });
+
+test('the upload form\'s Terms line points at clause 17, which holds 17.4 and 17.5', () => {
+  const read = (f) => readFileSync(new URL('../../' + f, import.meta.url), 'utf8');
+  const text = (n) => (typeof n === 'string' ? n : n.slice(2).map(text).join(''));
+  assert.match(read('src/components/LogoPicker.jsx'), /to="\/terms#section-23"/);
+  for (const [file, lang] of [['src/legal/terms.json', 'en'], ['src/legal/terms.it.json', 'it']]) {
+    const body = JSON.parse(read(file)).body;
+    const at = body.findIndex((b) => b[1] && b[1].id === 'section-23');
+    const next = body.findIndex((b, i) => i > at && /^h[23]$/.test(b[0]));
+    assert.match(text(body[at]), /^17\. /, file + ': #section-23 is clause 17');
+    const clause = body.slice(at, next).map(text);
+    assert.ok(clause.some((s) => s.startsWith('17.4. ')) && clause.some((s) => s.startsWith('17.5. ')), file + ': 17.4 and 17.5 are in it');
+    assert.match(JSON.parse(read('src/i18n/' + lang + '.json'))['logo.terms'], /17\.4 .* 17\.5 /);
+  }
+});

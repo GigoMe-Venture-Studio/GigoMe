@@ -1,5 +1,5 @@
 {
- "source": "docs/legal/published/terms-and-conditions-v2.2.html",
+ "source": "docs/legal/published/terms-and-conditions-v2.3.html",
  "title": "GigoMe | Terms and Conditions",
  "toc": [
   {
@@ -165,7 +165,7 @@
    [
     "strong",
     null,
-    "Version 2.2 | Last updated: 25 November 2026"
+    "Version 2.3 | Last updated: 2 December 2026"
    ],
    [
     "br",
@@ -877,6 +877,22 @@
    "p",
    null,
    "17.3. Users must not submit content that violates copyright, trademarks, privacy, confidentiality or other third-party rights."
+  ],
+  [
+   "p",
+   null,
+   "17.4. ",
+   [
+    "strong",
+    null,
+    "Company logo."
+   ],
+   " An Advertiser that uploads a logo or sends one to GigoMe confirms that it owns the logo or may use it, and grants the Operator a free, non-exclusive licence to display it on GigoMe (its Job Listings and its company page) while its account exists. The Advertiser may remove the logo from its dashboard at any time."
+  ],
+  [
+   "p",
+   null,
+   "17.5. A logo must represent the Advertiser: no photographs of people, no other persons' or companies' brands, and nothing offensive or misleading. GigoMe reviews logos before they are displayed and may refuse or remove one."
   ],
   [
    "h2",

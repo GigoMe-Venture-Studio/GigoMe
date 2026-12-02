@@ -1141,6 +1141,7 @@ Dettagli pratici:
 /safety,safety.more,See also <link>How GigoMe works</link>.,Vedi anche <link>Come funziona GigoMe</link>.
 /employers/setup and /dashboard (company logo),logo.title,Logo,Logo
 /employers/setup and /dashboard (company logo),logo.hint,"Your logo, not a photo of a person.","Il tuo logo, non la foto di una persona."
+/employers/setup and /dashboard (company logo),logo.terms,"By sending a logo you confirm that you own it or may use it, and you accept clauses 17.4 and 17.5 of the <link>Terms</link>.",Inviando un logo confermi che è tuo o che puoi usarlo e accetti i punti 17.4 e 17.5 dei <link>Termini</link>.
 /employers/setup and /dashboard (company logo),logo.choose,Choose an image,Scegli un'immagine
 /employers/setup and /dashboard (company logo),logo.chooseAnother,Choose another image,Scegli un'altra immagine
 /employers/setup and /dashboard (company logo),logo.types,"PNG, JPG or WebP, up to 10 MB. Your device turns it into a small square before saving it, without the photo's details.","PNG, JPG o WebP, fino a 10 MB. Il tuo dispositivo lo trasforma in un piccolo quadrato prima di salvarlo, senza i dati della foto."

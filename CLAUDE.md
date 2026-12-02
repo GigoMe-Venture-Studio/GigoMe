@@ -149,9 +149,9 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   and job) and, as clearly, what it can't (Terms 15.2 and 19): never call
   employers "verified" or jobs "safe" (checked in `info-pages.test.js`).
   Links to Terms clauses use the Terms page's anchors, which count every
-  heading (clause 8 = `#section-11`, 15 = `#section-21`, 19 =
-  `#section-26`). The residence-permit tip is a link to an official source
-  only, never advice. Every on-site job page (not remote) ends its "How to
+  heading (clause 8 = `#section-11`, 15 = `#section-21`, 17 =
+  `#section-23`, 19 = `#section-26`). The residence-permit tip is a link
+  to an official source only, never advice. Every on-site job page (not remote) ends its "How to
   apply" box with "Meeting an employer in person? Read our safety tips."
   (`.apply-safety`, under Apply, so it never pushes it down).
 - Descriptions (jobs and companies) go through `src/components/JobText.jsx`
@@ -213,7 +213,11 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   from the spec; Safari can't make WebP from a canvas), else the browser's
   own WebP (falling quality), else fewer colours, else "too much detail".
   Only the pixels are sent (base64), no file name or metadata. "Your logo,
-  not a photo of a person." is always under the picker. The dashboard
+  not a photo of a person." is always under the picker; on the setup and
+  the dashboard (`terms`, not /admin) also "By sending a logo you confirm
+  that you own it or may use it, and you accept clauses 17.4 and 17.5 of
+  the Terms.", "Terms" opening `/terms#section-23` (clause 17) in a new
+  tab (checked in `tests/unit/logos.test.mjs`). The dashboard
   shows "Live", "In review" (with "Cancel it") and "Not approved" with the
   reviewer's note (`logoStatuses()`), and "Remove logo" (asks first; no
   review). Owners: `set_my_company_logo(logo|null)`,

@@ -115,7 +115,7 @@ export default function CompanyForm({ initial, defaultEmail = '', submitLabel, b
       {withLogo && (
         <div className="field logo-field" role="group" aria-labelledby="company-logo-label">
           <span id="company-logo-label">{t('logo.title')} <span className="field-optional">{t('companyForm.optional')}</span></span>
-          <LogoPicker onChange={setLogo} disabled={busy} />
+          <LogoPicker onChange={setLogo} disabled={busy} terms />
         </div>
       )}
       <label className="field">
