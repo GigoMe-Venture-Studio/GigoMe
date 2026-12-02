@@ -8,6 +8,7 @@ import { CONTACT_EMAIL } from '../lib/contact.js';
 import { fetchAreas } from '../lib/areas.js';
 import { distanceLabel, inBounds, inLimits, mapParam, metresBetween, readMapParam } from '../lib/geo.js';
 import { useSavedJobs } from '../lib/saved.js';
+import { useNewMatches } from '../lib/newMatches.js';
 import { useT } from '../lib/useLang.js';
 import { labelMap } from '../lib/i18n.js';
 import { saveSearch, searchParamsText, searchSummary } from '../lib/student.js';
@@ -151,6 +152,7 @@ function JobBoard() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
   const { canSave } = useSavedJobs(); // students only
+  const savedSearches = useNewMatches(canSave);
 
   // ---- The map: where it looks, and searching the area it shows.
   const desktop = useMedia(DESKTOP);
@@ -416,7 +418,10 @@ function JobBoard() {
         </p>
       )}
 
-      {canSave && filtered && <SaveSearch key={searchParamsText(filters)} filters={filters} areas={areas} />}
+      {canSave && filtered && (
+        <SaveSearch key={searchParamsText(filters)} filters={filters} areas={areas}
+          hint={savedSearches.loaded && !savedSearches.isSaved(filters)} />
+      )}
 
       {(view === 'map' || you) && (
         <div className="locate-row">
@@ -548,8 +553,11 @@ function NoMatch({ filters, onClear }) {
 }
 
 // "Save this search": students keep the current filters under a name, on
-// /saved. Only they can see it; nothing is emailed.
-function SaveSearch({ filters, areas }) {
+// /saved. Only they can see it; nothing is emailed. hint: these filters
+// aren't one of their saved searches yet, so the button is part of the line
+// "Save this search to see new matches in Saved jobs." (the number on
+// "Saved jobs" in the header counts them, newMatches.js).
+function SaveSearch({ filters, areas, hint }) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState('');
@@ -562,11 +570,14 @@ function SaveSearch({ filters, areas }) {
     );
   }
   if (!open) {
+    const button = (words) => (
+      <button type="button" className="btn-link" onClick={() => { setName(searchSummary(filters, areas).slice(0, 60)); setOpen(true); }}>
+        {words}
+      </button>
+    );
     return (
-      <p className="save-search-open">
-        <button type="button" className="btn-link" onClick={() => { setName(searchSummary(filters, areas).slice(0, 60)); setOpen(true); }}>
-          {t('jobs.saveSearch')}
-        </button>
+      <p className={hint ? 'save-search-open save-search-hint-line' : 'save-search-open'}>
+        {hint ? t('jobs.saveSearchHint', { button }) : button(t('jobs.saveSearch'))}
       </p>
     );
   }

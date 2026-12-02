@@ -279,6 +279,26 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   `my_opened_jobs()`, labelled exactly "You opened the application on
   <date>": never "applied" anywhere. All in the app only: nothing is
   emailed.
+  The number on "Saved jobs" (header and phone menu, students only;
+  `src/lib/newMatches.js`, `src/lib/searchMatch.js`, no imports,
+  unit-tested): live jobs matching any saved search and published after
+  that search's `last_seen_at`, each job counted once; followed companies
+  aren't counted (they have no "last looked" time; that would need a
+  migration). Nothing at 0, "9+" above 9 (`badgeText()`), gold like "New",
+  hidden from screen readers while the link is named "Saved jobs, 3 new".
+  Loaded once per page load: the searches, then one HEAD count for all of
+  them (`countLiveJobs()` with a PostgREST logic tree,
+  `newMatchesFilter()`; if the database refuses it, each search is asked
+  as /saved asks it). Again after leaving /saved (once the searches opened
+  there are marked seen: `afterSeen()`) and after a search is saved or
+  deleted (`refreshNewMatches()`). Visiting /saved alone doesn't clear it:
+  opening a search does. Nothing is stored in the browser. `searchConditions()`
+  must match `filtered()` in `jobs.js` (a unit test fails when `filtered()`
+  reads a filter it doesn't handle). On `/jobs`, filters a student hasn't
+  saved yet (`searchKey()`: order and sort don't matter) turn "Save this
+  search" into "Save this search to see new matches in Saved jobs."
+  (`jobs.saveSearchHint`, the first words the button). Checked in
+  `notifications.test.js`.
 - Paid part-time jobs and gigs only: no internships and nothing unpaid
   anywhere (job types gig, part-time, other; pay per hour, month or
   project). GigoMe is for all university students in Milan, not only
@@ -547,7 +567,8 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   studenti" in Italian; the button opens `/login`, the student login only,
   and on `/employers` it is outlined like Menu instead of purple, so "Log in
   or register your company" is the purple one there); a
-  student, "Saved jobs", their name (a link to `/account`, truncated when it doesn't fit)
+  student, "Saved jobs" (with the number of new jobs for their saved
+  searches, "Saved jobs" above), their name (a link to `/account`, truncated when it doesn't fit)
   and "Log out"; a company account, "Dashboard", the company name (a link to
   `/account`) and "Log out". The footer shows "For employers" when logged
   out. Under 768px the links move into a Menu panel. Don't add links for

@@ -72,6 +72,8 @@ Everywhere,langSwitch.it,Italiano,Italiano
 Header,header.forEmployers,For employers,Per le aziende
 Header,header.dashboard,Dashboard,Dashboard
 Header,header.savedJobs,Saved jobs,Offerte salvate
+Header,header.savedJobsNew_one,"Saved jobs, {count} new","Offerte salvate, {count} nuova"
+Header,header.savedJobsNew_other,"Saved jobs, {count} new","Offerte salvate, {count} nuove"
 Header,header.mainNav,Main,Principale
 Header,header.mobileNav,Mobile,Menu mobile
 Header,header.jobs,Jobs,Offerte
@@ -238,6 +240,7 @@ Job lists and job pages (labels),area.elsewhere,Elsewhere in Milan,Altrove a Mil
 /jobs,jobs.clearKeyword,Clear the keyword,Cancella la parola chiave
 /jobs,jobs.searchSaved,Search saved. Find it on <link>Saved jobs</link>.,Ricerca salvata. La trovi in <link>Offerte salvate</link>.
 /jobs,jobs.saveSearch,Save this search,Salva questa ricerca
+/jobs,jobs.saveSearchHint,<button>Save this search</button> to see new matches in Saved jobs.,<button>Salva questa ricerca</button> per vedere le nuove offerte corrispondenti in Offerte salvate.
 /jobs,jobs.searchNameRequired,Give the search a name.,Dai un nome alla ricerca.
 /jobs,jobs.searchName,Name this search,Nome della ricerca
 /jobs,jobs.saving,Saving…,Salvataggio…

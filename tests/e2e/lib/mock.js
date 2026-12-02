@@ -81,6 +81,48 @@ function sortByOrder(rows, order) {
   });
 }
 
+// A PostgREST logic tree, as the "Saved jobs" badge sends it (src/lib/
+// searchMatch.js): or=(and(<cond>,...),...), conditions field.op.value with
+// eq, gt, gte, lte, in, ov, is and ilike "*x*", values quoted, {a,b} or (a,b).
+// Anything else is refused, as PostgREST would. Returns row => boolean.
+function logicTree(text) {
+  let i = 0;
+  const peek = (str) => text.startsWith(str, i);
+  const expect = (str) => { if (!peek(str)) throw new Error('logic tree: expected ' + str + ' at ' + i + ' in ' + text); i += str.length; };
+  function value() {
+    if (peek('"')) { const end = text.indexOf('"', i + 1); const v = text.slice(i + 1, end); i = end + 1; return v; }
+    if (peek('{') || peek('(')) { const close = peek('{') ? '}' : ')'; const end = text.indexOf(close, i); const v = text.slice(i, end + 1); i = end + 1; return v; }
+    const m = text.slice(i).match(/^[^,)]*/)[0]; i += m.length; return m;
+  }
+  function node() {
+    for (const op of ['and', 'or']) {
+      if (peek(op + '(')) { i += op.length; const kids = group(); return op === 'and' ? (r) => kids.every((k) => k(r)) : (r) => kids.some((k) => k(r)); }
+    }
+    const m = text.slice(i).match(/^(\w+)\.(eq|gt|gte|lte|in|ov|is|ilike)\./);
+    if (!m) throw new Error('logic tree: unexpected condition at ' + i + ' in ' + text);
+    i += m[0].length; const [, col, op] = m; const v = value();
+    const list = (x) => x.slice(1, -1).split(',');
+    const num = (x) => (/_at$/.test(col) ? new Date(x).getTime() : Number(x));
+    if (op === 'eq') return (r) => String(r[col]) === v;
+    if (op === 'gt') return (r) => r[col] != null && num(r[col]) > num(v);
+    if (op === 'gte') return (r) => r[col] != null && num(r[col]) >= num(v);
+    if (op === 'lte') return (r) => r[col] != null && num(r[col]) <= num(v);
+    if (op === 'in') { if (!v.startsWith('(')) throw new Error('logic tree: in needs (a,b)'); return (r) => list(v).includes(String(r[col])); }
+    if (op === 'ov') { if (!v.startsWith('{')) throw new Error('logic tree: ov needs {a,b}'); return (r) => (r[col] || []).some((x) => list(v).includes(x)); }
+    if (op === 'is') { if (v !== 'null') throw new Error('logic tree: is ' + v); return (r) => r[col] == null; }
+    const kw = v.match(/^\*(.*)\*$/); if (!kw) throw new Error('logic tree: ilike ' + v);
+    return (r) => String(r[col] || '').toLowerCase().includes(kw[1].toLowerCase());
+  }
+  function group() {
+    expect('('); const kids = [node()];
+    while (peek(',')) { i++; kids.push(node()); }
+    expect(')'); return kids;
+  }
+  const kids = group();
+  if (i !== text.length) throw new Error('logic tree: left over ' + text.slice(i));
+  return (r) => kids.some((k) => k(r));
+}
+
 function apply(url, rows) {
   const p = url.searchParams; let out = rows.slice();
   const f = (k, fn) => { for (const v of p.getAll(k)) out = out.filter((r) => fn(v, r)); };
@@ -103,6 +145,7 @@ function apply(url, rows) {
     if (pm) { out = out.filter((r) => r.pay_hourly == null || r.pay_hourly >= Number(pm[1])); continue; }
     // or=(title.ilike."*kw*",description.ilike."*kw*")
     const m = v.match(/^\(title\.ilike\."\*(.*)\*",description\.ilike\."\*(.*)\*"\)$/);
+    if (!m && v.startsWith('(and(')) { const keep = logicTree(v); out = out.filter(keep); continue; }
     if (!m) throw new Error('unexpected or filter: ' + v);
     const kw = m[1].toLowerCase();
     out = out.filter((r) => r.title.toLowerCase().includes(kw) || (r.description || '').toLowerCase().includes(kw));
@@ -125,6 +168,8 @@ async function mock(ctx, opts = {}) {
     if (path === '/rest/v1/jobs') {
       log.jobs.push(url.search);
       if (opts.jobsFail) return j(500, { message: 'boom' });
+      // opts.logicTreeFail: as if the database didn't take the badge's combined question.
+      if (opts.logicTreeFail && url.searchParams.getAll('or').some((v) => v.startsWith('(and('))) return j(400, { code: 'PGRST100', message: '"failed to parse logic tree"' });
       // opts.jobs: other real jobs instead of JOBS.
       let rows; try { rows = apply(url, opts.noJobs ? [] : (opts.jobs || JOBS).concat(opts.examples ? EXAMPLE_JOBS : [])); } catch (e) { log.badQuery = e.message; return j(400, { message: e.message }); }
       if (method === 'HEAD') { log.counts = (log.counts || []).concat(url.search); return r.fulfill({ status: 200, headers: { 'content-range': `*/${rows.length}`, 'access-control-allow-origin': '*', 'access-control-expose-headers': 'content-range' }, body: '' }); }

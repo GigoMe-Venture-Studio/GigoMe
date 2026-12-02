@@ -6,13 +6,17 @@ import LogOutButton from './LogOutButton.jsx';
 import { fetchMyCompany } from '../lib/employer.js';
 import LangSwitch from './LangSwitch.jsx';
 import { useT } from '../lib/useLang.js';
+import { useNewMatches } from '../lib/newMatches.js';
+import { badgeText } from '../lib/searchMatch.js';
 
 // The site header on every page: the GigoMe logo (the G alone on narrow
 // phones), Jobs, then
 //   logged out: "For employers" and "Student login" (on /employers in the
 //   outline style, like Menu: there the only purple button is the one to
 //   the employer login);
-//   student: "Saved jobs", their name (a link to /account) and "Log out";
+//   student: "Saved jobs" (with the number of new jobs for their saved
+//   searches, newMatches.js: none at 0, "9+" above 9), their name (a link
+//   to /account) and "Log out";
 //   company account: "Dashboard", the company name (a link to /account) and
 //   "Log out".
 // "EN | IT" (LangSwitch) sits before the buttons from 440px, and in the
@@ -23,7 +27,7 @@ export default function SiteHeader() {
   const { pathname } = useLocation();
   const { session, loading } = useSession();
   const userId = session ? session.user.id : null;
-  const [who, setWho] = useState({ name: '', company: '', isCompany: false });
+  const [who, setWho] = useState({ name: '', company: '', isCompany: false, isStudent: false });
   const [menuOpen, setMenuOpen] = useState(false);
   const [error, setError] = useState('');
   const menuButton = useRef(null);
@@ -39,7 +43,7 @@ export default function SiteHeader() {
 
   useEffect(() => {
     if (!userId) {
-      setWho({ name: '', company: '', isCompany: false });
+      setWho({ name: '', company: '', isCompany: false, isStudent: false });
       return undefined;
     }
     let active = true;
@@ -47,7 +51,7 @@ export default function SiteHeader() {
       const p = await fetchProfile(userId);
       const isCompany = Boolean(p && p.account_type === 'company');
       const company = isCompany ? await fetchMyCompany(userId, { withEmail: false }) : null;
-      if (active) setWho({ name: (p && p.full_name) || '', company: (company && company.name) || '', isCompany });
+      if (active) setWho({ name: (p && p.full_name) || '', company: (company && company.name) || '', isCompany, isStudent: Boolean(p && p.account_type === 'student') });
     })().catch(() => {});
     return () => {
       active = false;
@@ -74,13 +78,23 @@ export default function SiteHeader() {
   const onEmployers = pathname === '/employers';
   const dashboardCurrent = pathname === '/dashboard' || pathname.startsWith('/dashboard/');
   const savedCurrent = pathname === '/saved';
+  const { count: newCount } = useNewMatches(who.isStudent);
+  const badge = who.isStudent ? badgeText(newCount) : '';
   const label = (who.isCompany && who.company) || who.name || (session ? session.user.email : '');
   // Logged out: "For employers". Company accounts: "Dashboard".
   const extra = !session
     ? loading ? null : { to: '/employers', text: t('header.forEmployers'), current: employersCurrent }
     : who.isCompany
       ? { to: '/dashboard', text: t('header.dashboard'), current: dashboardCurrent }
-      : { to: '/saved', text: t('header.savedJobs'), current: savedCurrent };
+      : { to: '/saved', text: t('header.savedJobs'), current: savedCurrent, badge };
+  // "Saved jobs, 3 new" for screen readers; the badge itself is hidden from them.
+  const extraLabel = extra && extra.badge ? t('header.savedJobsNew', { count: newCount }) : undefined;
+  const extraContent = extra && (
+    <>
+      {extra.text}
+      {extra.badge && <span className="nav-badge" aria-hidden="true">{extra.badge}</span>}
+    </>
+  );
 
   return (
     <header className="site-header">
@@ -93,7 +107,7 @@ export default function SiteHeader() {
         </Link>
         <nav className="main-nav" aria-label={t('header.mainNav')}>
           <Link to="/jobs" aria-current={jobsCurrent ? 'page' : undefined}>{t('header.jobs')}</Link>
-          {extra && <Link to={extra.to} aria-current={extra.current ? 'page' : undefined}>{extra.text}</Link>}
+          {extra && <Link to={extra.to} aria-label={extraLabel} aria-current={extra.current ? 'page' : undefined}>{extraContent}</Link>}
         </nav>
         <div className="header-actions">
           <LangSwitch className="header-lang" />
@@ -131,8 +145,8 @@ export default function SiteHeader() {
         <nav className="menu-panel" id="menu-panel" aria-label={t('header.mobileNav')}>
           <Link to="/jobs" aria-current={jobsCurrent ? 'page' : undefined} onClick={() => setMenuOpen(false)}>{t('header.jobs')}</Link>
           {extra && (
-            <Link to={extra.to} aria-current={extra.current ? 'page' : undefined} onClick={() => setMenuOpen(false)}>
-              {extra.text}
+            <Link to={extra.to} aria-label={extraLabel} aria-current={extra.current ? 'page' : undefined} onClick={() => setMenuOpen(false)}>
+              {extraContent}
             </Link>
           )}
           <LangSwitch className="menu-lang" />
