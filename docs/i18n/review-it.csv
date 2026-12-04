@@ -1050,8 +1050,8 @@ Dettagli pratici:
 /saved,student.save.limit,You can save up to {max} searches. Delete one on Saved jobs first.,Puoi salvare fino a {max} ricerche. Prima eliminane una su Offerte salvate.
 /saved,student.save.failed,We couldn't save this search. Try again.,Non siamo riusciti a salvare questa ricerca. Riprova.
 /saved,student.opened,You opened the application on {date},Hai aperto la candidatura il {date}
-/ (home page),home.title,Part-time jobs and gigs for students in Milan.,Lavori part-time e lavoretti per studenti a Milano.
-/ (home page),home.lead,"For all university students in Milan, whether or not you speak Italian. Free for students, always.","Per tutti gli studenti universitari di Milano, che tu parli italiano o no. Sempre gratis per gli studenti."
+/ (home page),home.title,<line>Your time.</line> <line>Your opportunities.</line>,<line>Il tuo tempo.</line> <line>Le tue opportunità.</line>
+/ (home page),home.lead,Connecting students with flexible work in Milan.,Colleghiamo gli studenti con lavori flessibili a Milano.
 / (home page),home.newestTitle,Newest jobs,Offerte più recenti
 / (home page),home.howTitle,How it works,Come funziona
 / (home page),home.forStudents,For students,Per gli studenti

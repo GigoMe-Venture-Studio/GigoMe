@@ -411,10 +411,11 @@ export default function CodeLogin({ audience = 'student', next = '', loggedIn })
           {busy ? t('codeLogin.checking') : t('password.logIn')}
         </button>
         <div className="login-code-option">
-          <p className="auth-small">{t('password.codeHint', { code: digitCode })}</p>
+          <p className="login-or">{t('common.or')}</p>
           <button type="button" className="btn btn-secondary" onClick={() => onSendCode('')} disabled={busy || waitingForCaptcha}>
             {t('password.codeInstead')}
           </button>
+          <p className="auth-small">{t('password.codeHint', { code: digitCode })}</p>
         </div>
       </form>
     </div>
