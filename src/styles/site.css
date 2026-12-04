@@ -170,7 +170,18 @@ svg.icon{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;str
 @media (max-width:359px){ .hero{padding-top:var(--s6)} }
 .hero h1,.hero-lead{max-width:720px}
 .hero h1{font-size:clamp(2.25rem,5vw,3.5rem);font-weight:700;letter-spacing:-0.02em;line-height:1.08;text-wrap:balance}
+.hero-line{display:block}
+/* Decoration (Home.jsx): a lavender ring cut off at the right edge of the
+   screen and a navy dot, as in the email banner. Above the search form, clear
+   of the headline; none on phones. */
+.hero-band{position:relative}
+.hero-deco{display:none}
+.hero-deco-ring{fill:none;stroke:#A8A2E6;stroke-width:30}
+.hero-deco-dot{fill:var(--graphite)}
+@media (min-width:768px){ .hero-deco{display:block;position:absolute;top:var(--s5);right:0;width:180px;height:166px;pointer-events:none} }
+@media (min-width:1200px){ .hero-deco{width:260px;height:240px} }
 .hero-lead{font-size:18px;color:var(--muted);margin-top:var(--s4);max-width:60ch}
+.hero-note{color:var(--muted);margin-top:var(--s2);max-width:720px}
 .hero-search{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s3);margin-top:var(--s5);max-width:1000px}
 .hero-search .input,.hero-search .select{height:48px}
 .hero-search .q{flex:2 1 240px}

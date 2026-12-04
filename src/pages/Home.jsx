@@ -21,11 +21,19 @@ export default function Home() {
   return (
     <main>
       <DeletedNotice />
-      <section className="wrap hero" aria-labelledby="home-title">
-        <h1 id="home-title">{t('home.title')}</h1>
-        <p className="hero-lead">{t('home.lead')}</p>
-        <HeroSearch />
-      </section>
+      <div className="hero-band">
+        {/* Decoration only: a ring cut off at the right edge and a dot. */}
+        <svg className="hero-deco" viewBox="0 0 260 240" aria-hidden="true" focusable="false">
+          <circle className="hero-deco-ring" cx="240" cy="110" r="86" />
+          <circle className="hero-deco-dot" cx="118" cy="190" r="14" />
+        </svg>
+        <section className="wrap hero" aria-labelledby="home-title">
+          <h1 id="home-title">{t('home.title', { line: (s) => <span className="hero-line">{s}</span> })}</h1>
+          <p className="hero-lead">{t('home.subline')}</p>
+          <p className="hero-note">{t('home.lead')}</p>
+          <HeroSearch />
+        </section>
+      </div>
 
       <section className="wrap home-newest" aria-labelledby="newest-title">
         <div className="newest-head">

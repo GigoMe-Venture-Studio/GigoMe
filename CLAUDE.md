@@ -311,8 +311,8 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   in the home page search and on /jobs), never the definition of the
   platform, and the employer pitch ("Reach university students in Milan")
   doesn't mention language skills. The tagline is "Part-time jobs and gigs
-  for students in Milan." (home page headline, titles, meta and the share
-  image). An older job
+  for students in Milan." (titles, meta and the share image; the home page
+  headline is "Your time. Your opportunities."). An older job
   with `internship` or `unpaid_curricular` shows no type and "Pay not
   listed", and the job form starts both fields empty so the owner chooses
   again.
