@@ -29,7 +29,8 @@ export default function Home() {
         </svg>
         <section className="wrap hero" aria-labelledby="home-title">
           <h1 id="home-title">{t('home.title', { line: (s) => <span className="hero-line">{s}</span> })}</h1>
-          <p className="hero-lead">{t('home.lead')}</p>
+          <p className="hero-lead">{t('home.subline')}</p>
+          <p className="hero-note">{t('home.lead')}</p>
           <HeroSearch />
         </section>
       </div>
