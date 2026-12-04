@@ -49,8 +49,22 @@ test('the body: Italian, English, or both, the same words as the three versions'
   assert.deepEqual(lines(b.both), lines(block('### English and Italian: HTML')));
   for (const [name, part] of Object.entries({ it: b.it, en: b.en, both: b.both })) {
     assert.equal(part.split('{{ .Token }}').length - 1, 1, `the code once in the ${name} version`);
+    assert.ok(part.includes('<p style="margin: 0;">GigoMe</p>'), `signed GigoMe in the ${name} version`);
   }
-  assert.ok(b.after.includes('<p style="margin: 0;">GigoMe</p>'), 'signed GigoMe in every version');
+});
+
+test('the footer: the site\'s slogan in the email\'s language, after the code', () => {
+  const read = (lang) => JSON.parse(readFileSync(new URL(`../../src/i18n/${lang}.json`, import.meta.url), 'utf8'));
+  const slogan = (j) => `${j['home.title'].replace(/<\/?line>/g, '')}<br>${j['home.subline']}</p>`;
+  const en = slogan(read('en')), it = slogan(read('it'));
+  const b = branches(body);
+  assert.ok(b.it.includes(it) && !b.it.includes(en), 'Italian');
+  assert.ok(b.en.includes(en) && !b.en.includes(it), 'English');
+  assert.ok(b.both.includes(en) && b.both.includes(it), 'both');
+  for (const [name, part] of Object.entries({ it: b.it, en: b.en, both: b.both })) {
+    const at = Math.min(...[en, it].map((x) => part.indexOf(x)).filter((i) => i >= 0));
+    assert.ok(part.indexOf('{{ .Token }}') < at && part.indexOf('<p style="margin: 0;">GigoMe</p>') < at, `the ${name} version: code, then GigoMe, then the slogan`);
+  }
 });
 
 test('no links or images in the email (docs/email/login-code.md, "Rules")', () => {

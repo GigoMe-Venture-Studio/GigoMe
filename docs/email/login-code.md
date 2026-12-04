@@ -28,6 +28,9 @@ When you change it, change it here first, then paste it again.
 - The code in the subject (it shows in phone notifications) and in large
   type in the body.
 - One line on why they got it; never promise anything the site doesn't do.
+- The footer, under "GigoMe", is the site's slogan in the email's language:
+  `home.title` and `home.subline` from `src/i18n/en.json` / `it.json`, word
+  for word (the Italian as approved), as text, never an image.
 
 ## The template to paste (English, Italian or both)
 
@@ -66,11 +69,15 @@ metadata, so nothing else may ever read it.
   <p style="margin: 0 0 16px; font-size: 32px; font-weight: bold; letter-spacing: 6px;">{{ .Token }}</p>
   <p style="margin: 0 0 12px;">Inseriscilo nella pagina di GigoMe in cui l'hai richiesto. Funziona una sola volta e per un tempo limitato.</p>
   <p style="margin: 0 0 12px;">Hai ricevuto questa email perché qualcuno ha chiesto di accedere a GigoMe con questo indirizzo. Se la richiesta non è partita da te, puoi ignorarla: nessuno può accedere senza questo codice. GigoMe non ti chiederà mai di condividerlo.</p>
+  <p style="margin: 0;">GigoMe</p>
+  <p style="margin: 4px 0 0; font-size: 14px; color: #5f6478;">Il tuo tempo. Le tue opportunità.<br>Colleghiamo gli studenti con lavori flessibili a Milano.</p>
 {{ else if eq $lang "en" }}
   <p style="margin: 0 0 12px;">Your GigoMe login code is:</p>
   <p style="margin: 0 0 16px; font-size: 32px; font-weight: bold; letter-spacing: 6px;">{{ .Token }}</p>
   <p style="margin: 0 0 12px;">Type it on the GigoMe page where you asked for it. It works once, for a limited time.</p>
   <p style="margin: 0 0 12px;">You received this email because someone asked to log in to GigoMe with this address. If it wasn't you, you can ignore it: nobody can log in without this code. GigoMe will never ask you to share it.</p>
+  <p style="margin: 0;">GigoMe</p>
+  <p style="margin: 4px 0 0; font-size: 14px; color: #5f6478;">Your time. Your opportunities.<br>Connecting students with flexible work in Milan.</p>
 {{ else }}
   <p style="margin: 0 0 12px;">Your GigoMe login code is:<br>Il tuo codice di accesso a GigoMe è:</p>
   <p style="margin: 0 0 16px; font-size: 32px; font-weight: bold; letter-spacing: 6px;">{{ .Token }}</p>
@@ -79,8 +86,10 @@ metadata, so nothing else may ever read it.
   <hr style="margin: 20px 0; border: 0; border-top: 1px solid #dcdde8;">
   <p style="margin: 0 0 12px;" lang="it">Inseriscilo nella pagina di GigoMe in cui l'hai richiesto. Funziona una sola volta e per un tempo limitato.</p>
   <p style="margin: 0 0 12px;" lang="it">Hai ricevuto questa email perché qualcuno ha chiesto di accedere a GigoMe con questo indirizzo. Se la richiesta non è partita da te, puoi ignorarla: nessuno può accedere senza questo codice. GigoMe non ti chiederà mai di condividerlo.</p>
-{{ end }}
   <p style="margin: 0;">GigoMe</p>
+  <p style="margin: 4px 0 0; font-size: 14px; color: #5f6478;">Your time. Your opportunities.<br>Connecting students with flexible work in Milan.</p>
+  <p style="margin: 4px 0 0; font-size: 14px; color: #5f6478;" lang="it">Il tuo tempo. Le tue opportunità.<br>Colleghiamo gli studenti con lavori flessibili a Milano.</p>
+{{ end }}
 </div>
 ```
 
@@ -107,6 +116,7 @@ was first written here: no errors, the code in every subject and body.
   <p style="margin: 0 0 12px;">Type it on the GigoMe page where you asked for it. It works once, for a limited time.</p>
   <p style="margin: 0 0 12px;">You received this email because someone asked to log in to GigoMe with this address. If it wasn't you, you can ignore it: nobody can log in without this code. GigoMe will never ask you to share it.</p>
   <p style="margin: 0;">GigoMe</p>
+  <p style="margin: 4px 0 0; font-size: 14px; color: #5f6478;">Your time. Your opportunities.<br>Connecting students with flexible work in Milan.</p>
 </div>
 ```
 
@@ -122,6 +132,8 @@ Type it on the GigoMe page where you asked for it. It works once, for a limited 
 You received this email because someone asked to log in to GigoMe with this address. If it wasn't you, you can ignore it: nobody can log in without this code. GigoMe will never ask you to share it.
 
 GigoMe
+Your time. Your opportunities.
+Connecting students with flexible work in Milan.
 ```
 
 The Italian and the combined English and Italian versions (approved with
@@ -144,6 +156,7 @@ the code in the subject and in large type.
   <p style="margin: 0 0 12px;">Inseriscilo nella pagina di GigoMe in cui l'hai richiesto. Funziona una sola volta e per un tempo limitato.</p>
   <p style="margin: 0 0 12px;">Hai ricevuto questa email perché qualcuno ha chiesto di accedere a GigoMe con questo indirizzo. Se la richiesta non è partita da te, puoi ignorarla: nessuno può accedere senza questo codice. GigoMe non ti chiederà mai di condividerlo.</p>
   <p style="margin: 0;">GigoMe</p>
+  <p style="margin: 4px 0 0; font-size: 14px; color: #5f6478;">Il tuo tempo. Le tue opportunità.<br>Colleghiamo gli studenti con lavori flessibili a Milano.</p>
 </div>
 ```
 
@@ -159,6 +172,8 @@ Inseriscilo nella pagina di GigoMe in cui l'hai richiesto. Funziona una sola vol
 Hai ricevuto questa email perché qualcuno ha chiesto di accedere a GigoMe con questo indirizzo. Se la richiesta non è partita da te, puoi ignorarla: nessuno può accedere senza questo codice. GigoMe non ti chiederà mai di condividerlo.
 
 GigoMe
+Il tuo tempo. Le tue opportunità.
+Colleghiamo gli studenti con lavori flessibili a Milano.
 ```
 
 ### English and Italian: subject
@@ -182,6 +197,8 @@ characters with a 6-digit code.
   <p style="margin: 0 0 12px;" lang="it">Inseriscilo nella pagina di GigoMe in cui l'hai richiesto. Funziona una sola volta e per un tempo limitato.</p>
   <p style="margin: 0 0 12px;" lang="it">Hai ricevuto questa email perché qualcuno ha chiesto di accedere a GigoMe con questo indirizzo. Se la richiesta non è partita da te, puoi ignorarla: nessuno può accedere senza questo codice. GigoMe non ti chiederà mai di condividerlo.</p>
   <p style="margin: 0;">GigoMe</p>
+  <p style="margin: 4px 0 0; font-size: 14px; color: #5f6478;">Your time. Your opportunities.<br>Connecting students with flexible work in Milan.</p>
+  <p style="margin: 4px 0 0; font-size: 14px; color: #5f6478;" lang="it">Il tuo tempo. Le tue opportunità.<br>Colleghiamo gli studenti con lavori flessibili a Milano.</p>
 </div>
 ```
 
@@ -204,6 +221,10 @@ Inseriscilo nella pagina di GigoMe in cui l'hai richiesto. Funziona una sola vol
 Hai ricevuto questa email perché qualcuno ha chiesto di accedere a GigoMe con questo indirizzo. Se la richiesta non è partita da te, puoi ignorarla: nessuno può accedere senza questo codice. GigoMe non ti chiederà mai di condividerlo.
 
 GigoMe
+Your time. Your opportunities.
+Connecting students with flexible work in Milan.
+Il tuo tempo. Le tue opportunità.
+Colleghiamo gli studenti con lavori flessibili a Milano.
 ```
 
 Points for the reviewers: "Se la richiesta non è partita da te" is used
