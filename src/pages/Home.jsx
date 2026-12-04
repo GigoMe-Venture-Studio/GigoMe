@@ -22,10 +22,10 @@ export default function Home() {
     <main>
       <DeletedNotice />
       <div className="hero-band">
-        {/* Decoration only: a ring cut off at the right edge and a dot. */}
-        <svg className="hero-deco" viewBox="0 0 260 240" aria-hidden="true" focusable="false">
-          <circle className="hero-deco-ring" cx="240" cy="110" r="86" />
-          <circle className="hero-deco-dot" cx="118" cy="190" r="14" />
+        {/* Decoration only: a quarter ring rising from the bottom-right corner, and a dot. */}
+        <svg className="hero-deco" viewBox="0 0 150 150" aria-hidden="true" focusable="false">
+          <circle className="hero-deco-ring" cx="150" cy="150" r="96" />
+          <circle className="hero-deco-dot" cx="58" cy="58" r="12" />
         </svg>
         <section className="wrap hero" aria-labelledby="home-title">
           <h1 id="home-title">{t('home.title', { line: (s) => <span className="hero-line">{s}</span> })}</h1>
