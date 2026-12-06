@@ -80,7 +80,7 @@ async function downloadJson(p, click) {
     ok(m.title === 'Nebbia Coffee Bar: jobs in Milan | GigoMe' && m.ld.length === 0, 'company page: title, no job data left over: ' + JSON.stringify(m.title));
     await p.goto(E + '/employers'); await p.waitForTimeout(300); m = await meta();
     ok(m.title === 'Reach university students in Milan | GigoMe', 'employers: title');
-    ok(m.desc.startsWith('Post paid part-time jobs and gigs') && (await p.innerText('.employers-intro .lead')).includes("We don't list internships or unpaid roles."), 'employers: paid part-time jobs and gigs only, said up front');
+    ok(m.desc.startsWith('Post paid part-time jobs and gigs') && (await p.innerText('.employers-hero .lead')).includes("We don't list internships or unpaid roles."), 'employers: paid part-time jobs and gigs only, said up front');
     for (const path of ['/', '/jobs']) {
       await p.goto(E + path); await p.waitForTimeout(400); m = await meta();
       const words = (await p.innerText('body')) + ' ' + m.title + ' ' + m.desc;

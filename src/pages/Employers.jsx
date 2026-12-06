@@ -1,6 +1,8 @@
 import { useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import PageShell from '../components/PageShell.jsx';
+import HeroArt from '../components/HeroArt.jsx';
+import RouteSteps from '../components/RouteSteps.jsx';
 import ConfigError from '../components/ConfigError.jsx';
 import CodeLogin from '../components/CodeLogin.jsx';
 import { supabase } from '../lib/supabase.js';
@@ -22,19 +24,20 @@ export default function Employers() {
   const login = useRef(null);
   return (
     <PageShell className="employers-main">
-      <div className="employers">
-        <section className="employers-intro" aria-labelledby="employers-title">
+      <div className="page-head employers-hero">
+        <div className="employers-hero-text">
           <h1 id="employers-title">{t('employers.title')}</h1>
           <p className="lead">{t('employers.lead')}</p>
           {supabase && <JumpToLogin target={login} />}
-          <h2>{t('employers.freeTitle')}</h2>
+        </div>
+        <HeroArt />
+      </div>
+      <div className="employers">
+        <section className="employers-intro" aria-labelledby="employers-title">
+          <h2 className="employers-first">{t('employers.freeTitle')}</h2>
           <p>{t('employers.freeText')}</p>
           <h2>{t('employers.reviewTitle')}</h2>
-          <ol className="employers-steps">
-            <li>{t('employers.step1')}</li>
-            <li>{t('employers.step2')}</li>
-            <li>{t('employers.step3')}</li>
-          </ol>
+          <RouteSteps className="employers-steps" steps={[t('employers.step1'), t('employers.step2'), t('employers.step3')]} />
           <p className="muted">
             {t('employers.questions', { email: <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> })}
           </p>

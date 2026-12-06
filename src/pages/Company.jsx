@@ -81,7 +81,7 @@ function CompanyPage() {
   const site = websiteHref(company.website);
   return (
     <article className="company-page">
-      <div className="company-title-row">
+      <div className="company-title-row page-head">
         <div className="company-ident">
           <CompanyLogo name={company.name} logo={logo} large />
           <h1 className="page-title">{company.name}</h1>

@@ -77,8 +77,10 @@ function SavedPage() {
 
   return (
     <>
-      <h1 className="page-title">{t('header.savedJobs')}</h1>
-      <p className="muted jobs-lead">{t('saved.lead')}</p>
+      <div className="page-head">
+        <h1 className="page-title">{t('header.savedJobs')}</h1>
+        <p className="muted jobs-lead">{t('saved.lead')}</p>
+      </div>
       {state.status === 'loading' && <p className="muted saved-loading">{t('saved.loading')}</p>}
       {state.status === 'error' && <p className="err" role="alert">{t('saved.error')}</p>}
       {state.status === 'ready' && rows.length === 0 && (

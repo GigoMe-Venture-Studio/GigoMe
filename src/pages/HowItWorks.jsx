@@ -18,9 +18,11 @@ export default function HowItWorks() {
   return (
     <PageShell className="info-main">
       <article className="info">
-        <h1>{t('how.title')}</h1>
-        <p className="lead">{t('how.lead')}</p>
-        <p className="info-aside">{t('how.aside', { link: to('/safety') })}</p>
+        <div className="page-head">
+          <h1>{t('how.title')}</h1>
+          <p className="lead">{t('how.lead')}</p>
+          <p className="info-aside">{t('how.aside', { link: to('/safety') })}</p>
+        </div>
 
         <section aria-labelledby="students-title">
           <h2 id="students-title">{t('how.studentsTitle')}</h2>

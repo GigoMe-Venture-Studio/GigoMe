@@ -55,7 +55,7 @@ test('the body: Italian, English, or both, the same words as the three versions'
 
 test('the footer: the site\'s slogan in the email\'s language, after the code', () => {
   const read = (lang) => JSON.parse(readFileSync(new URL(`../../src/i18n/${lang}.json`, import.meta.url), 'utf8'));
-  const slogan = (j) => `${j['home.title'].replace(/<\/?line>/g, '')}<br>${j['home.subline']}</p>`;
+  const slogan = (j) => `${j['home.title'].replace(/<\/?(line|accent)>/g, '')}<br>${j['home.subline']}</p>`;
   const en = slogan(read('en')), it = slogan(read('it'));
   const b = branches(body);
   assert.ok(b.it.includes(it) && !b.it.includes(en), 'Italian');

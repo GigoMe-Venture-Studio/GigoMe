@@ -49,7 +49,7 @@ export default function JobView({ job, apply, preview = false }) {
   // from 900px "How to apply" is the right-hand column (site.css).
   return (
     <article className="detail">
-      <div className="detail-head">
+      <div className="detail-head page-head">
         {/* The company's logo or monogram, as on the job cards: beside the title and
             company (phones: beside the company, under the title). */}
         <div className="detail-ident">

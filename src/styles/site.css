@@ -4,28 +4,45 @@
 
 /* ==========================================================================
    Tokens
-   Palette: graphite, slate, mist, cloud, white + purple (the logo's #A46BD6:
-   action, selection, focus, verified) + gold (pending and "new" only) +
-   error (form errors only).
-   No other colours anywhere.
+   Palette (every colour the site uses; tests/unit/contrast.test.mjs checks
+   each text and background pair, tests/unit/design-rules.test.mjs that no
+   colour is written outside this block):
+     plum    #49326A  header bar, footer, the hero's accent word, route lines
+                      and stops, secondary buttons
+     purple  #845AB4  primary buttons (white text, 5.1:1), link underlines,
+                      checkboxes, focus ring, the pin, selected states
+     lilac   #CCBADE  the hero's area circle, selected chips, "No Italian
+                      needed" (graphite text, 9.3:1)
+     tint    #FAF4FE  hero and band backgrounds (= paper)
+     graphite, slate, mist, white: text, secondary text, hairlines, cards
+     gold    "New" and pending only;  error: form errors only
+   The logo files keep their own, lighter purple: never in the CSS.
    ========================================================================== */
 :root{
-  --graphite:#1D1B2E; --slate:#5F6478; --mist:#DCDDE8; --cloud:#F6F6FA; --white:#FFFFFF;
-  --purple:#A46BD6; --gold:#FFD700; --error:#B42318;
+  --graphite:#1D1B2E; --slate:#5F6478; --mist:#DCDDE8; --white:#FFFFFF;
+  --plum:#49326A; --purple:#845AB4; --lilac:#CCBADE; --tint:#FAF4FE;
+  --gold:#FFD700; --error:#B42318;
+  /* The map's blue "You are here" dot (jobs.css): a map convention, not a brand colour. */
+  --you-blue:#2F6FED; --you-halo:rgba(47,111,237,.2);
 
   --ink:var(--graphite);          /* text, headings */
-  --muted:var(--slate);           /* secondary text: 5.9:1 on white, 5.4:1 on paper */
+  --muted:var(--slate);           /* secondary text: 5.9:1 on white, 5.4:1 on tint */
   --placeholder:var(--slate);
   --line:var(--mist);             /* hairlines, borders */
   --control:var(--slate);         /* form control borders: 5.9:1, visible field edges */
-  --paper:var(--cloud);           /* second surface */
-  --accent:var(--purple);         /* primary buttons, selection, focus, verified mark: 3.7:1 on white */
-  --on-accent:var(--graphite);    /* white on purple is 3.7:1, so text on purple is graphite (4.5:1) */
+  --paper:var(--tint);            /* second surface: hero, bands */
+  --accent:var(--purple);         /* primary buttons, selection, focus */
+  --on-accent:var(--white);       /* white on purple: 5.1:1 */
   --warn:var(--gold);  --on-warn:var(--graphite);
 
   --font:'Schibsted Grotesk Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --r-sm:6px; --r-md:8px;
-  --float:0 4px 16px rgba(29,27,46,.12);
+  --font-display:'Poppins', 'Schibsted Grotesk Variable', system-ui, sans-serif;
+  /* Type scale, 1.25 */
+  --t-small:14px; --t-body:16px; --t-h3:20px; --t-section:25px; --t-page:31px; --t-page-lg:39px;
+  --t-hero:clamp(39px, 6vw, 61px);
+  --r-sm:6px; --r-md:12px; --r-pill:999px;
+  --float:0 8px 24px rgba(29,27,46,.14);
+  --backdrop:rgba(29,27,46,.35);
   --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px; --s7:48px; --s8:64px; --s9:96px;
   --maxw:1120px; --gutter:24px;
 }
@@ -41,7 +58,8 @@ body{margin:0;background:var(--white);color:var(--ink);font-family:var(--font);f
 .noscript{padding:16px;font-family:system-ui,sans-serif}
 h1,h2,h3,p,ul,ol,dl,dd{margin:0}
 ul,ol{padding:0}
-h1,h2,h3{line-height:1.2;letter-spacing:-0.01em}
+h1,h2,h3{font-family:var(--font-display);font-weight:600;line-height:1.2;letter-spacing:0}
+h3{font-size:var(--t-h3)}
 svg{display:block;flex:none}
 svg:not([fill]){fill:var(--ink)}
 a{color:var(--ink);text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:1.5px;text-underline-offset:3px;transition:text-decoration-color .15s}
@@ -63,85 +81,128 @@ svg.icon{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;str
 .page{display:none}
 .page.active{display:block}
 .page-main{padding-top:var(--s6);padding-bottom:var(--s8)}
-.page-title{font-size:32px;font-weight:700}
-.section-title{font-size:20px;font-weight:600}
+.page-title{font-size:var(--t-page);font-weight:700;line-height:1.15}
+@media (min-width:768px){ .page-title{font-size:var(--t-page-lg)} }
+.section-title{font-size:var(--t-section);font-weight:600}
+/* A page's title and lead in a full-width tint band: .page-head on the block
+   that holds them (/jobs, job pages, company pages, /saved, /how-it-works,
+   /safety). The band is drawn behind it, edge to edge and up to the header
+   (which covers the rest). The sides are an outline, which never makes the
+   page scroll sideways; clip-path cuts it to the band's height. */
+.page-head{position:relative;isolation:isolate;padding-bottom:var(--s5);margin-bottom:var(--s5)}
+@media (max-width:599px){ .page-head{padding-bottom:var(--s4);margin-bottom:var(--s3)} }
+@media (min-width:768px) and (max-width:1023px){ .page-head{margin-bottom:var(--s4)} }
+@media (min-width:1024px){ .page-head{padding-bottom:var(--s6)} }
+.page-head::before{content:"";position:absolute;z-index:-1;top:-160px;bottom:0;left:0;right:0;background:var(--paper);outline:100vmax solid var(--paper);clip-path:inset(0 -100vmax)}
 
 /* ==========================================================================
    Components
    ========================================================================== */
 
-/* header */
-.site-header{background:var(--white);border-bottom:1px solid var(--line);position:relative;z-index:20}
-.site-header .wrap{height:64px;display:flex;align-items:center;gap:var(--s5)}
-.wordmark{font-size:20px;font-weight:700;letter-spacing:-0.02em;color:var(--ink);text-decoration:none}
+/* header: the logo on the page background, then a plum bar with rounded
+   ends holding the links, EN | IT and the login (a white pill). Phones: the
+   logo, then a compact plum pill around "Student login" and Menu. */
+.site-header{background:var(--white);position:relative;z-index:20}
+.site-header .wrap{height:76px;display:flex;align-items:center;gap:var(--s5)}
+.header-bar{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:var(--s4);height:52px;padding:0 var(--s2) 0 var(--s5);border-radius:var(--r-pill);background:var(--plum);color:var(--white)}
+.wordmark{font-family:var(--font-display);font-size:20px;font-weight:700;color:var(--ink);text-decoration:none}
 .main-nav{display:flex;gap:var(--s2)}
-.main-nav a,.menu-panel a{color:var(--ink);text-decoration:none;font-weight:500;padding:var(--s2) var(--s3);border-radius:var(--r-sm);transition:background-color .15s}
-.main-nav a:hover,.menu-panel a:hover{background:var(--paper)}
-.main-nav a[aria-current=page]{font-weight:600;text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:6px}
-.header-actions{margin-left:auto;display:flex;align-items:center;gap:var(--s2)}
+.main-nav a,.menu-panel a{color:var(--ink);text-decoration:none;font-weight:500;padding:var(--s2) var(--s3);border-radius:var(--r-sm);transition:background-color .15s,color .15s}
+.main-nav a{color:var(--white);font-family:var(--font-display);font-size:16px;text-decoration:underline;text-decoration-color:transparent;text-decoration-thickness:2px;text-underline-offset:8px;transition:text-decoration-color .15s}
+.main-nav a:hover{text-decoration-color:var(--lilac)}
+.menu-panel a:hover{background:var(--paper)}
+.main-nav a[aria-current=page]{text-decoration-color:var(--lilac)}
+.header-actions{margin-left:auto;display:flex;align-items:center;gap:var(--s3)}
 .header-actions .menu-btn{display:none}
 .menu-panel{position:absolute;top:100%;left:0;right:0;background:var(--white);border-bottom:1px solid var(--line);padding:var(--s2) var(--gutter) var(--s4)}
 .menu-panel a{display:flex;align-items:center;min-height:48px}
+/* The two pills on the bar: the login button and, on phones, Menu. */
+.header-bar .btn-pill{height:36px;padding:0 var(--s4);border-radius:var(--r-pill);border:0;background:var(--white);color:var(--graphite);font-size:15px}
+.header-bar .btn-pill:hover{background:var(--lilac);color:var(--graphite)}
+.header-bar .btn-pill-quiet{background:none;color:var(--white);border:1.5px solid var(--white)}
+.header-bar .btn-pill-quiet:hover{background:var(--lilac);border-color:var(--lilac);color:var(--graphite)}
+.header-bar .btn-tertiary{color:var(--white);text-decoration-color:var(--lilac)}
+.header-bar .btn-tertiary:hover{text-decoration-color:var(--white)}
 @media (max-width:767px){
+  .site-header .wrap{height:64px}
+  .header-bar{flex:0 1 auto;margin-left:auto;height:48px;padding:0 var(--s1) 0 var(--s1);gap:var(--s1)}
   .main-nav,.header-actions .signin{display:none}
   .header-actions .menu-btn{display:inline-flex}
+  .header-actions{gap:var(--s1)}
+  .header-bar .btn-pill{height:32px;padding:0 var(--s3);font-size:14px}
 }
+@media (max-width:399px){ .header-bar .btn-pill{padding:0 var(--s2)} }
 @media (min-width:768px){ .menu-panel{display:none!important} }
 
-/* footer */
-.site-footer{background:var(--paper);border-top:1px solid var(--line)}
-.site-footer .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s3) var(--s5);padding-top:var(--s5);padding-bottom:var(--s5);font-size:14px}
-.site-footer .brand{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--s3)}
-.site-footer .brand .wordmark{font-size:16px}
-.site-footer nav{display:flex;flex-wrap:wrap;gap:var(--s2) var(--s5)}
-.site-footer .footer-help{flex:1 1 auto}
+/* footer: plum, white text, white links with a lilac underline. A wider
+   block with the wordmark, the tagline and the contact line, then the links
+   and the social icons in narrower columns (from 768px). */
+.site-footer{background:var(--plum);color:var(--white)}
+.site-footer .wrap{display:grid;grid-template-columns:1fr;gap:var(--s5);padding-top:var(--s7);padding-bottom:var(--s6);font-size:var(--t-small)}
+@media (min-width:768px){ .site-footer .wrap{grid-template-columns:minmax(0,5fr) minmax(0,3fr) auto;column-gap:var(--s7);align-items:start} }
+.site-footer a,.site-footer .footer-link-btn{color:var(--white);text-decoration-color:var(--lilac)}
+.site-footer a:hover,.site-footer .footer-link-btn:hover{text-decoration-color:var(--white)}
+.site-footer a:focus-visible,.site-footer button:focus-visible{outline:2px solid var(--white);outline-offset:2px}
+.site-footer .brand{display:flex;flex-direction:column;align-items:flex-start;gap:var(--s2)}
+.site-footer .brand .wordmark{font-size:20px;color:var(--white);text-decoration:none}
+.site-footer .brand .muted{color:var(--white)}
+.site-footer nav{display:flex;flex-direction:column;align-items:flex-start;gap:var(--s2)}
+.site-footer .footer-help{margin-top:var(--s2)}
 /* LinkedIn and Instagram (SiteFooter.jsx): our own inline icons, 44px tap
    areas; the icons line up with the text around them. */
-.footer-social{display:flex;gap:var(--s1);margin:calc(-1 * var(--s3)) calc(-1 * var(--s3));list-style:none}
-.footer-social-link{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;color:var(--ink);transition:background-color .15s}
-.footer-social-link:hover{background:var(--mist)}
-.footer-social-link:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.footer-social{display:flex;gap:var(--s1);margin:calc(-1 * var(--s3));list-style:none}
+.footer-social-link{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;color:var(--white);transition:background-color .15s,color .15s}
+.footer-social-link:hover{background:var(--lilac);color:var(--graphite)}
 .footer-social-icon{width:20px;height:20px;stroke-width:1.75}
 
-/* buttons */
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--s2);height:40px;padding:0 var(--s4);border:1px solid transparent;border-radius:var(--r-sm);font-size:16px;font-weight:600;line-height:1;white-space:nowrap;text-decoration:none;background:none;transition:background-color .15s,color .15s,border-color .15s}
+/* buttons: one primary per view (purple, white text), secondary (white
+   with a plum border). Hover and focus change colour or border only. */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--s2);height:44px;padding:0 var(--s5);border:1.5px solid transparent;border-radius:var(--r-sm);font-family:var(--font-display);font-size:16px;font-weight:600;line-height:1;white-space:nowrap;text-decoration:none;background:none;transition:background-color .15s,color .15s,border-color .15s}
+@media (max-width:599px){ .btn{padding:0 var(--s4)} }
+.btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .btn-primary{background:var(--accent);color:var(--on-accent)}
-.btn-primary:hover{background:var(--ink);color:var(--white)}
+.btn-primary:hover{background:var(--plum);color:var(--white)}
 .btn-primary:disabled{background:var(--paper);color:var(--muted);cursor:default}
-.btn-secondary{background:var(--white);color:var(--ink);border-color:var(--ink)}
+.btn-secondary{background:var(--white);color:var(--plum);border-color:var(--plum)}
 .btn-secondary:hover{background:var(--paper)}
 .btn-tertiary{color:var(--ink);padding:0 var(--s1);text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:1.5px;text-underline-offset:3px}
 .btn-tertiary:hover{text-decoration-color:var(--ink)}
-.btn-sm{height:32px;padding:0 var(--s3);font-size:14px}
+.btn-sm{height:36px;padding:0 var(--s3);font-size:14px}
 .btn-lg{height:48px;padding:0 var(--s5)}
 
 /* form controls */
 .field{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600;min-width:0}
-.input,.select{width:100%;height:40px;padding:0 var(--s3);border:1px solid var(--control);border-radius:var(--r-sm);background:var(--white);font-size:16px;font-weight:400;transition:border-color .15s}
+.input,.select{width:100%;height:44px;padding:0 var(--s3);border:1px solid var(--control);border-radius:var(--r-sm);background:var(--white);font-size:16px;font-weight:400;transition:border-color .15s}
 .input::placeholder{color:var(--placeholder);opacity:1}
-.input:focus-visible,.select:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-color:var(--ink)}
+.input:focus-visible,.select:focus-visible{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
 /* Date fields: Chromium focuses a part of the field, so :focus-visible never
    matches the input itself. */
-.input[type=date]:focus,.input[type=date]:focus-within{outline:2px solid var(--accent);outline-offset:2px;border-color:var(--ink)}
+.input[type=date]:focus,.input[type=date]:focus-within{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
 .check{display:flex;align-items:center;gap:var(--s2);min-height:32px;font-size:16px;font-weight:400;cursor:pointer}
 .check input{width:16px;height:16px;margin:0;flex:none}
 
 /* tags, marks, chips
-   One tag style everywhere (job cards and job pages): white with a hairline.
-   Only "New" (gold) and "No Italian needed" (purple tint, jobs.css) stand
+   One tag style everywhere (job cards and job pages): tint with graphite
+   text. Only "New" (gold) and "No Italian needed" (lilac, jobs.css) stand
    out; the dashed "Example" tag is in examples.css. */
-.tag{display:inline-flex;align-items:center;height:22px;padding:0 var(--s2);border:1px solid var(--line);border-radius:var(--r-sm);font-size:12px;font-weight:600;white-space:nowrap;background:var(--white);color:var(--ink)}
+.tag{display:inline-flex;align-items:center;height:24px;padding:0 var(--s2);border:1px solid var(--tint);border-radius:var(--r-sm);font-size:13px;font-weight:600;white-space:nowrap;background:var(--tint);color:var(--ink)}
 .tags{display:flex;flex-wrap:wrap;gap:var(--s2)}
+/* On a tint band (job pages) neutral tags are white, so they keep their shape. */
+.page-head .tag:not(.tag-new):not(.tag-italian-none):not(.tag-example){background:var(--white);border-color:var(--line)}
 
 /* role list (jobs, home): JobCard.jsx. The company's monogram on the left;
    title, the company on its own line, then the tags and the facts; the pay,
    the most prominent text, on the right (phones: under the company). */
-.role-list{list-style:none;border-top:1px solid var(--line)}
-.role-row{display:grid;grid-template-columns:40px minmax(0,1fr) auto;grid-template-areas:"mono head pay" "mono info info";column-gap:var(--s4);align-items:start;padding:var(--s3);border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none;transition:background-color .15s}
-.role-row:hover{background:var(--paper)}
+/* Each card (li.job-card) is white with a mist hairline and 12px corners,
+   no shadow; the edge turns plum on hover, nothing moves. */
+.role-list{list-style:none;display:flex;flex-direction:column;gap:var(--s3)}
+.role-list > li{background:var(--white);border:1px solid var(--line);border-radius:var(--r-md);transition:border-color .15s}
+.role-list > li:hover{border-color:var(--plum)}
+.role-row{display:grid;grid-template-columns:40px minmax(0,1fr) auto;grid-template-areas:"mono head pay" "mono info info";column-gap:var(--s4);align-items:start;padding:var(--s4);border-radius:var(--r-md);color:var(--ink);text-decoration:none}
+.role-row:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .role-mono{grid-area:mono}
 .role-head{grid-area:head;display:flex;flex-direction:column;align-items:flex-start;min-width:0}
-.role-title{font-size:16px;font-weight:600;line-height:1.35}
+.role-title{font-family:var(--font-display);font-size:17px;font-weight:600;line-height:1.3}
 .role-co-line{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1) var(--s2);margin-top:2px}
 .role-co{font-size:14px;line-height:1.35;color:var(--muted)}
 .role-info{grid-area:info;display:flex;flex-wrap:wrap;align-items:center;gap:6px var(--s3);margin-top:var(--s2)}
@@ -149,11 +210,11 @@ svg.icon{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;str
 .role-meta{font-size:14px;line-height:1.35;color:var(--muted);display:flex;flex-wrap:wrap;align-items:center;gap:0 var(--s2)}
 .role-meta .sep{color:var(--muted)}
 .role-pay{grid-area:pay;text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:2px}
-.role-pay .pay{font-size:18px;font-weight:700;line-height:1.2;white-space:nowrap}
+.role-pay .pay{font-family:var(--font-display);font-size:18px;font-weight:700;line-height:1.2;white-space:nowrap;color:var(--plum)}
 .role-pay .pay-none{font-size:14px;font-weight:500;color:var(--muted)}
 .role-pay .posted{font-size:13px;line-height:1.35;color:var(--muted);white-space:nowrap}
 @media (max-width:599px){
-  .role-row{grid-template-columns:36px minmax(0,1fr);grid-template-areas:"mono head" "pay pay" "info info";column-gap:var(--s3);padding-left:0;padding-right:0}
+  .role-row{grid-template-columns:36px minmax(0,1fr);grid-template-areas:"mono head" "pay pay" "info info";column-gap:var(--s3);padding:var(--s3)}
   .role-info{display:block}
   .role-meta{margin-top:6px}
   .role-pay{flex-direction:row;flex-wrap:wrap;align-items:baseline;column-gap:var(--s3);margin-top:var(--s2);text-align:left}
@@ -163,38 +224,9 @@ svg.icon{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;str
 /* ==========================================================================
    Pages
    ========================================================================== */
-/* ---- Home ---- */
-.hero{padding-top:var(--s8);padding-bottom:var(--s7)}
-/* Under 360px a little less space above the headline, so the search form ends
-   above the Feedback button and it is fully visible at first load (320x568). */
-@media (max-width:359px){ .hero{padding-top:var(--s6)} }
-.hero h1,.hero-lead{max-width:720px}
-.hero h1{font-size:clamp(2.25rem,5vw,3.5rem);font-weight:700;letter-spacing:-0.02em;line-height:1.08;text-wrap:balance}
-.hero-line{display:block}
-/* Decoration (Home.jsx), as in the email banner: a lavender ring whose centre
-   is the hero's bottom-right corner, so only its upper-left quarter shows, and
-   a navy dot just outside it at its upper left. Clear of the text and the
-   search form; none under 1200px, where the search form reaches that corner. */
-.hero-band{position:relative}
-.hero-deco{display:none}
-.hero-deco-ring{fill:none;stroke:#A8A2E6;stroke-width:28}
-.hero-deco-dot{fill:var(--graphite)}
-@media (min-width:1200px){ .hero-deco{display:block;position:absolute;right:0;bottom:0;width:150px;height:150px;pointer-events:none} }
-.hero-lead{font-size:18px;color:var(--muted);margin-top:var(--s4);max-width:60ch}
-.hero-note{color:var(--muted);margin-top:var(--s2);max-width:720px}
-.hero-search{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s3);margin-top:var(--s5);max-width:1000px}
-.hero-search .input,.hero-search .select{height:48px}
-.hero-search .q{flex:2 1 240px}
-.hero-search .area{flex:1 1 160px}
-.hero-search .check{flex:none}
+/* ---- Home ---- (hero, search card, illustration, "How it works": home.css) */
 .newest-head{display:flex;align-items:baseline;justify-content:space-between;gap:var(--s3);margin-bottom:var(--s3)}
 .see-all{display:inline-block;margin-top:var(--s4);font-weight:600}
-.how{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s6);padding-top:var(--s7);padding-bottom:var(--s7);border-top:1px solid var(--line)}
-.how h3{font-size:16px;font-weight:600;margin-bottom:var(--s3)}
-.how ol{padding-left:1.25em;color:var(--ink)}
-.how li + li{margin-top:var(--s2)}
-.how-head{grid-column:1 / -1}
-@media (max-width:767px){ .how{grid-template-columns:1fr;gap:var(--s5)} }
 
 /* ---- Jobs ---- */
 .filters{position:sticky;top:var(--s4)}
@@ -226,7 +258,7 @@ svg.icon{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;str
 .prose-role p,.prose-role ul{margin-top:var(--s3)}
 .prose-role ul{padding-left:1.25em}
 .prose-role li + li{margin-top:var(--s1)}
-.apply{position:sticky;top:var(--s5);background:var(--paper);border-radius:var(--r-md);padding:var(--s5)}
+.apply{position:sticky;top:var(--s5);background:var(--white);border:1px solid var(--line);border-radius:var(--r-md);padding:var(--s5)}
 .apply .btn{width:100%}
 .apply .btn + .btn{margin-top:var(--s2)}
 .apply .apply-note{font-size:14px;color:var(--muted);margin-top:var(--s3)}

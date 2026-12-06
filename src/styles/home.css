@@ -1,7 +1,75 @@
-/* Home page. Mobile first;
-   the hero and "How it works" come from site.css. */
+/* Home page, mobile first. The /employers hero reuses .hero-art. */
 
-.home-newest { padding-bottom: var(--s7); }
+/* Hero: on the tint, left-aligned; from 1024px text and search on the left
+   (7 parts), the illustration on the right (5). */
+.hero-band { background: var(--paper); }
+.hero { display: grid; grid-template-columns: minmax(0, 1fr); padding-top: var(--s7); padding-bottom: var(--s8); }
+@media (max-width: 359px) { .hero { padding-bottom: var(--s7); } }
+@media (min-width: 1024px) {
+  .hero { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); column-gap: var(--s7); align-items: center; padding-top: var(--s8); padding-bottom: 80px; }
+}
+.hero h1 { font-size: var(--t-hero); font-weight: 700; line-height: 1.05; color: var(--graphite); }
+.hero-line { display: block; }
+.hero-accent { color: var(--plum); }
+.hero-lead { font-size: 18px; color: var(--muted); margin-top: var(--s5); max-width: 60ch; }
+.hero-note { color: var(--muted); margin-top: var(--s2); max-width: 60ch; }
+
+/* The search: a white card, keyword and area on the first row, "No Italian
+   needed" and "Search jobs" on the second (phones: one column). */
+.hero-search {
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s3);
+  margin-top: var(--s6); padding: var(--s5); max-width: 640px;
+  background: var(--white); border-radius: var(--r-md); box-shadow: var(--float);
+}
+.hero-search .input, .hero-search .select { height: 48px; }
+.hero-search .check { min-height: 44px; }
+/* Phones: a tighter card and a button that leaves the bottom-right corner
+   free, so the Feedback button never covers a control on the first screen. */
+@media (max-width: 599px) {
+  .hero { padding-top: var(--s5); }
+  .hero-search { margin-top: var(--s5); padding: var(--s4); }
+  .hero-search .btn { justify-self: start; }
+}
+@media (max-width: 399px) {
+  .hero { padding-top: var(--s4); }
+  .hero-lead { margin-top: var(--s4); }
+  .hero-search { margin-top: var(--s4); }
+}
+@media (min-width: 600px) {
+  .hero-search { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: center; }
+  .hero-search .q { grid-column: 1; }
+  .hero-search .check { grid-column: 1; }
+  .hero-search .btn { grid-column: 2; }
+}
+
+/* The illustration: only from 1024px. */
+.hero-art { display: none; }
+@media (min-width: 1024px) { .hero-art { display: block; width: 100%; max-width: 480px; height: auto; justify-self: end; overflow: hidden; } }
+.hero-art-area { fill: var(--lilac); }
+.hero-art-line { fill: none; stroke: var(--plum); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
+.hero-art-stop { fill: var(--white); stroke: var(--plum); stroke-width: 5; }
+.hero-art-pin { fill: var(--purple); }
+.hero-art-pin-hole { fill: var(--white); }
+
+/* A band in the tint, with more room than the job list. */
+.band { background: var(--paper); }
+.how { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s6); padding-top: var(--s8); padding-bottom: 80px; }
+@media (min-width: 768px) { .how { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); column-gap: var(--s8); } }
+.how h3 { margin-bottom: var(--s4); }
+.how-head { grid-column: 1 / -1; }
+
+/* Steps in order: a plum route line through numbered stops (RouteSteps.jsx). */
+.route-steps { list-style: none; }
+.route-step { position: relative; display: grid; grid-template-columns: 32px minmax(0, 1fr); column-gap: var(--s4); padding-bottom: var(--s5); }
+.route-step:last-child { padding-bottom: 0; }
+.route-step:not(:last-child)::before { content: ""; position: absolute; left: 14px; top: 32px; bottom: 0; width: 4px; border-radius: 2px; background: var(--plum); }
+.route-stop {
+  display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%;
+  background: var(--plum); color: var(--white); font-family: var(--font-display); font-weight: 600; font-size: 15px; text-align: center;
+}
+.route-text { padding-top: 4px; }
+
+.home-newest { padding-top: var(--s6); padding-bottom: var(--s6); }
 .home-newest .newest-head { margin-bottom: var(--s3); }
 .home-jobs-note { padding: var(--s4) 0; }
 .how p { color: var(--ink); }

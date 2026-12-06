@@ -29,7 +29,7 @@ import { mapParam } from '../lib/geo.js';
 //
 // Example listings get a graphite marker that always says "Example", drawn
 // under real jobs' markers, and their cards carry the example badge.
-const ACCENT = '#A46BD6'; // --accent in site.css (the logo's purple)
+const ACCENT = '#845AB4'; // --purple in site.css (map styles take colours, not CSS variables)
 const INK = '#1D1B2E';
 const PAY_ZOOM = 13;
 

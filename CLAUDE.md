@@ -9,9 +9,12 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
 - `npm install`, then `npm run dev` (local server), `npm run build` (writes
   `dist/`), `npm run preview` or `npx wrangler dev` (serves `dist/`, the second
   the way Cloudflare does).
-- `index.html`: page shell only (`<head>`, `#root`). The font (Schibsted
-  Grotesk) is self-hosted: `@fontsource-variable/schibsted-grotesk`, imported
-  in `src/main.jsx` and bundled into `/assets/`. Don't load fonts or other
+- `index.html`: page shell only (`<head>`, `#root`). The fonts (Schibsted
+  Grotesk for body text, tags, inputs and long texts; Poppins 500, 600 and
+  700 for h1 to h3, the header nav, buttons and pay) are self-hosted:
+  `@fontsource-variable/schibsted-grotesk` and `@fontsource/poppins`
+  (latin subsets only), imported in `src/main.jsx` and bundled into
+  `/assets/`. Don't load fonts or other
   files from third-party servers (no Google Fonts): each one is another
   service visitors' browsers talk to (HANDOVER.md, section 7b).
 - `src/main.jsx`, `src/App.jsx`: entry point and router. Routes: `/` (home),
@@ -165,14 +168,14 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
 - Badges on job cards and job pages: "New" (`isNew()`: published in the last
   3 days, gold), the category, and the metro badge (`metroLabel()`: only for
   an exact location within 1000 m of a station, at 80 m a minute walking; a
-  tag on cards). One tag style (`.tag` in site.css: white with a hairline);
-  only "New" (gold) and "No Italian needed" (`.tag-italian-none`: a 20% tint
-  of the purple with a purple edge) stand out, and the dashed "Example" tag
+  tag on cards). One tag style (`.tag` in site.css: tint with graphite
+  text, 6px corners; white on a tint band); only "New" (gold) and "No
+  Italian needed" (`.tag-italian-none`: lilac, graphite text) stand out, and the dashed "Example" tag
   (examples.css). Checked in `cards.test.js`.
 - Job cards (`JobCard.jsx`, `.role-row` in site.css, a grid): the company's
   monogram, the title, the company on its own line under it (with the
   "Example" tag after it), the pay at the right (on phones right under the
-  company) as the most prominent text (18px bold; "Pay not listed" muted,
+  company) as the most prominent text (Poppins 600 18px plum; "Pay not listed" muted,
   `.pay-none`) with "Posted ...", then the tags and type · category · place
   · hours on one line when they fit (desktop), the facts on the next line
   when not.
@@ -574,14 +577,18 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   switch (from 440px; under 440px only in the Menu panel), Jobs
   (`/jobs`), then: logged out, "For employers" and "Student login" ("Area
   studenti" in Italian; the button opens `/login`, the student login only,
-  and on `/employers` it is outlined like Menu instead of purple, so "Log in
-  or register your company" is the purple one there); a
+  a white pill on the plum bar, and on `/employers` outlined like Menu, so
+  "Log in or register your company" is the filled one there); a
   student, "Saved jobs" (with the number of new jobs for their saved
   searches, "Saved jobs" above), their name (a link to `/account`, truncated when it doesn't fit)
   and "Log out"; a company account, "Dashboard", the company name (a link to
   `/account`) and "Log out". The footer shows "For employers" when logged
-  out. Under 768px the links move into a Menu panel (with a dot on Menu
-  while "Saved jobs" has a number). Don't add links for
+  out. From 768px the logo sits on the page background and everything else
+  in a plum bar with rounded ends (`.header-bar`: links in white Poppins,
+  EN | IT with a lilac underline on the active one, the login as a white
+  pill). Under 768px the bar is a compact plum pill holding "Student login"
+  and Menu, and the header stays 64px tall; the links move into a Menu
+  panel (with a dot on Menu while "Saved jobs" has a number). Don't add links for
   features that don't exist yet (no "Create profile" or "Post a role").
 - Feedback: `src/components/Feedback.jsx` (`FeedbackProvider` in `App.jsx`)
   puts a fixed "Feedback" button at the bottom right of every page (under
@@ -594,9 +601,14 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   overlap a button, link or field (`KEEP_CLEAR`, except the footer's "Give
   feedback", which opens the same panel), so it never covers "Apply" or
   "Search jobs" on a phone: keep that working when adding pages.
-- `src/pages/Home.jsx`: hero (headline, keyword + "No Italian needed" search
-  that opens `/jobs` with those filters), the 5 newest live jobs (cards
-  without Save buttons), "Map of current jobs" (`HomeMap`), "How it works".
+- `src/pages/Home.jsx`: hero on the tint (two-tone headline: "Your" / "Il
+  tuo", "Le tue" in plum through `<accent>` inside `home.title`'s `<line>`s,
+  the only heading with a coloured word; the search as a white card with
+  `--float`; from 1024px a 7/5 split with `HeroArt`), keyword + "No Italian
+  needed" search that opens `/jobs` with those filters, the 5 newest live jobs (cards
+  without Save buttons), "Map of current jobs" (`HomeMap`), "How it works"
+  (a tint band: the student steps as `RouteSteps`, the employer block
+  beside them from 768px).
   The map section only appears once the newest jobs are shown (none: no
   map), and nothing for it (its jobs from `fetchMapJobs()`, `JobsMap`,
   MapLibre, tiles, the metro file) is downloaded until it is on the screen,
@@ -616,8 +628,42 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
 - `src/styles/site.css`: tokens, base styles and shared components; page
   styles live next to it (`auth.css`, `header.css`, `jobs.css`, `examples.css`, `monogram.css`, `logos.css`, `home.css`, `feedback.css`,
   `account.css`, `employer.css`, `admin.css`, `error.css`, `signup.css`, `info.css`).
-  No CSS framework. The accent is the logo's purple `#A46BD6` (`--purple`,
-  `--accent`): text on it is graphite (4.5:1), never white. No inline
+  No CSS framework. Palette (tokens in site.css, nothing outside them):
+  `--plum` #49326A (header bar, footer, the home hero's accent word, route
+  lines and stops, secondary buttons), `--purple` #845AB4 (`--accent`:
+  primary buttons with white text, 5.1:1; link underlines, checkboxes,
+  focus ring, the pin, selected states), `--lilac` #CCBADE (the hero's area
+  circle, selected chips, "No Italian needed"), `--tint` #FAF4FE (=
+  `--paper`: hero and bands), graphite, slate, mist, white, gold ("New",
+  pending), error. The logo's own purple stays in the logo files only.
+  Radii: `--r-sm` 6px (inputs, buttons, tags), `--r-md` 12px (cards,
+  panels, dialogs, the search card), `--r-pill` only the header bar and its
+  pills. One shadow, `--float` (hero search card, dialogs, map popups).
+  Type scale 1.25 (`--t-small` 14, body 16, `--t-h3` 20, `--t-section` 25,
+  `--t-page` 31 / 39 from 768px, `--t-hero` clamp(39px, 6vw, 61px)),
+  sentence case, left-aligned. Page titles sit in a full-width tint band:
+  `.page-head` on the block holding the title and lead (/jobs, job pages,
+  company pages, /saved, /how-it-works, /safety). Job cards are white with
+  a mist hairline and 12px corners; the edge turns plum on hover, nothing
+  moves. `src/components/RouteSteps.jsx`: steps that happen in order as a
+  plum route with numbered stops (home "How it works", /employers' review
+  steps); only for a real sequence. `src/components/HeroArt.jsx`: the one
+  illustration (home and /employers heroes, from 1024px): a lilac area
+  circle, a plum metro line with three stops and a purple pin.
+  Design rules, checked by `tests/unit/design-rules.test.mjs` (file and
+  line of each break): no `gradient(`, `backdrop-filter`, uppercase,
+  `@keyframes`, movement on hover, font families other than the two
+  tokens, colours outside the token block, box shadows other than
+  `var(--float)`, banned fonts (Inter, Roboto, Geist, Space Grotesk,
+  Instrument Serif, Fraunces, Syne), or →, › and » in the translations.
+  Named exceptions in the test, each with its reason: the monogram tints
+  (`monogram.test.mjs` checks them as palette mixes), the "You are here"
+  dot's halo, the no-JavaScript message; map styles in JS (`JobsMap.jsx`,
+  `map.js`, the metro colours) take literal colours. Also no centred
+  heroes or body text, no rows of identical icon cards, no stats banners,
+  no cards in cards, no coloured stripes on card edges, no emoji, no new
+  dialogs, no fade-in or hover lift. `tests/unit/contrast.test.mjs` checks
+  every text and background pair at 4.5:1 or more. No inline
   `style` attributes in `index.html` (the CSP has no 'unsafe-inline').
   `.tap-44` (site.css) gives a small text button a 44px-tall tap area
   without changing the layout ("Clear filters", "Use a different email",

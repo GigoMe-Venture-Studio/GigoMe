@@ -257,7 +257,7 @@ function JobBoard() {
 
   return (
     <>
-      <div className="jobs-head">
+      <div className="jobs-head page-head">
         <h1 className="page-title">{t('jobs.title')}</h1>
         <p className="muted jobs-lead">{t('jobs.lead')}</p>
       </div>

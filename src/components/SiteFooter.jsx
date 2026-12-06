@@ -19,6 +19,9 @@ export default function SiteFooter() {
         <div className="brand">
           <Link className="wordmark" to="/">GigoMe</Link>
           <span className="muted">{t('footer.tagline')}</span>
+          <p className="footer-help">
+            {t('footer.help')} <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
+          </p>
         </div>
         <nav aria-label={t('footer.nav')}>
           {!session && !loading && <Link to="/employers">{t('header.forEmployers')}</Link>}
@@ -28,9 +31,6 @@ export default function SiteFooter() {
           <Link to="/terms">{t('footer.terms')}</Link>
           <button type="button" className="footer-link-btn" onClick={openFeedback}>{t('footer.feedback')}</button>
         </nav>
-        <p className="footer-help">
-          {t('footer.help')} <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
-        </p>
         <ul className="footer-social">
           {SOCIAL_LINKS.map(({ key, url }) => (
             <li key={key}>

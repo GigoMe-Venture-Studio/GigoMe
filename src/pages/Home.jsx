@@ -1,6 +1,8 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import JobCard from '../components/JobCard.jsx';
+import HeroArt from '../components/HeroArt.jsx';
+import RouteSteps from '../components/RouteSteps.jsx';
 import { SectionErrorBoundary } from '../components/ErrorBoundary.jsx';
 import { supabase } from '../lib/supabase.js';
 import { CONTACT_EMAIL } from '../lib/contact.js';
@@ -12,6 +14,12 @@ import { useT } from '../lib/useLang.js';
 // into view: see HomeMap.
 const JobsMap = lazy(() => import('../components/JobsMap.jsx'));
 
+// The headline's accent word ("Your" / "Il tuo", "Le tue"): plum, inside a
+// <line> of home.title. The home hero is the only heading with one.
+function withAccent(s) {
+  return s.split(/<accent>(.*?)<\/accent>/).map((part, i) => (i % 2 ? <span key={i} className="hero-accent">{part}</span> : part));
+}
+
 export default function Home() {
   // The map waits until the newest jobs are on the page: before that it would
   // sit right under the hero, near enough to start loading on its own.
@@ -22,16 +30,14 @@ export default function Home() {
     <main>
       <DeletedNotice />
       <div className="hero-band">
-        {/* Decoration only: a quarter ring rising from the bottom-right corner, and a dot. */}
-        <svg className="hero-deco" viewBox="0 0 150 150" aria-hidden="true" focusable="false">
-          <circle className="hero-deco-ring" cx="150" cy="150" r="96" />
-          <circle className="hero-deco-dot" cx="58" cy="58" r="12" />
-        </svg>
         <section className="wrap hero" aria-labelledby="home-title">
-          <h1 id="home-title">{t('home.title', { line: (s) => <span className="hero-line">{s}</span> })}</h1>
-          <p className="hero-lead">{t('home.subline')}</p>
-          <p className="hero-note">{t('home.lead')}</p>
-          <HeroSearch />
+          <div className="hero-text">
+            <h1 id="home-title">{t('home.title', { line: (s) => <span className="hero-line">{withAccent(s)}</span> })}</h1>
+            <p className="hero-lead">{t('home.subline')}</p>
+            <p className="hero-note">{t('home.lead')}</p>
+            <HeroSearch />
+          </div>
+          <HeroArt />
         </section>
       </div>
 
@@ -44,25 +50,29 @@ export default function Home() {
 
       {newestShown && <HomeMap />}
 
-      <section className="wrap how" aria-labelledby="how-title">
-        <h2 className="section-title how-head" id="how-title">{t('home.howTitle')}</h2>
-        <div>
-          <h3>{t('home.forStudents')}</h3>
-          <ol>
-            <li>{t('home.step1', { link: (s) => <Link to="/jobs">{s}</Link> })}</li>
-            <li>{t('home.step2')}</li>
-            <li>{t('home.step3')}</li>
-          </ol>
-        </div>
-        <div>
-          <h3>{t('home.forEmployers')}</h3>
-          <p>{t('home.employers', { link: (s) => <Link to="/employers">{s}</Link> })}</p>
-          <p className="how-questions">{t('home.questions', { email })}</p>
-          <p className="how-more">
-            <Link to="/how-it-works">{t('home.moreHow')}</Link> · <Link to="/safety">{t('home.safety')}</Link>
-          </p>
-        </div>
-      </section>
+      <div className="band how-band">
+        <section className="wrap how" aria-labelledby="how-title">
+          <h2 className="section-title how-head" id="how-title">{t('home.howTitle')}</h2>
+          <div className="how-students">
+            <h3>{t('home.forStudents')}</h3>
+            <RouteSteps
+              steps={[
+                t('home.step1', { link: (s) => <Link to="/jobs">{s}</Link> }),
+                t('home.step2'),
+                t('home.step3'),
+              ]}
+            />
+          </div>
+          <div className="how-employers">
+            <h3>{t('home.forEmployers')}</h3>
+            <p>{t('home.employers', { link: (s) => <Link to="/employers">{s}</Link> })}</p>
+            <p className="how-questions">{t('home.questions', { email })}</p>
+            <p className="how-more">
+              <Link to="/how-it-works">{t('home.moreHow')}</Link> · <Link to="/safety">{t('home.safety')}</Link>
+            </p>
+          </div>
+        </section>
+      </div>
     </main>
   );
 }
