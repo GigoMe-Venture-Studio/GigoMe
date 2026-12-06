@@ -573,6 +573,11 @@ team's legal person first.
 What would be lost, the options with cost and privacy, and the
 recommendation for the test phase and for launch: `docs/BACKUPS.md`.
 
+A one-off copy of every table, the schema `snapshot_20261206`, was taken
+inside the database on 6 December 2026 (SUPABASE.md, "Snapshot of 6
+December 2026", with how to restore a table). It is not a backup: it lives
+in the same project, and it must be dropped within 7 days.
+
 The Supabase free plan makes **no backups**. If a bad migration, a mistaken
 delete in the Table Editor or a problem at Supabase destroys data, it's gone:
 every account, company and job. Paying for Supabase's Pro plan adds daily

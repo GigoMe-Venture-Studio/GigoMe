@@ -76,11 +76,11 @@ Nobody is ever downgraded automatically: removing a domain changes no one.
 | `profiles` | One row per user: account type, how a student account was verified (`university_email` or `self_declared`), university (or the name typed under "Other") and when a self-declared student answered, name, degree level, graduation year, and which version of the Terms they accepted ("I'm 18 or older and I accept the Terms") and when | Each user sees only their own; admins see all | Users edit only their name, degree level and graduation year. A self-declared student's university is written once by `declare_student()`. The Terms acceptance is written only by `accept_terms()`, with the database's time |
 | `admins` | The user IDs of admins | Nobody through the website or API | Only the team, in the dashboard |
 | `companies` | Employers: name, website, description, contact email, a status (pending, approved or rejected), when the owner accepted the terms (set by the database on creation), `is_example` (a made-up company for testers, see "Example listings" below), and its logo: the approved one (`logo`), one waiting for review (`logo_pending`, with when it was sent and the reviewer's note on the last one not approved), see "Company logos" below | Everyone sees approved companies, with their approved logo; owners see their own; admins see all. The contact email only reaches the owner and admins, through `get_company_contact_email`; a logo waiting for review only reaches them through `my_company_logo` / `admin_pending_logos` | Company accounts create one company and edit its details. Only admins change the status. Only the SQL Editor sets `is_example`. Logos change only through the logo functions (owners send one for review or remove theirs; admins review and set them) |
-| `jobs` | Job listings: title, description, type (gig, part-time, other; no internships), location, remote, hours per week (1 to 40), pay (per hour, per month or per project, always paid; an amount or a range; an hourly equivalent worked out by the database; an optional pay note), Italian level, when it happens (weekday mornings, afternoons, evenings, weekends, flexible), languages used at work (optional), start date, expiry date, status (draft, pending, published, closed, changes requested, rejected), the reviewer's note, who reviewed it and when, when it was closed or rejected (`ended_at`, set by the database, not readable through the API), and `is_example` (a made-up job for testers) | Everyone sees published, unexpired jobs of approved companies; owners see their own (with the reviewer's note); admins see all. Who reviewed a job is not readable through the API | Owners create and edit their own jobs, but can only set draft, pending or closed, and submit (pending) only once their company is approved. Only admins publish, request changes or reject |
+| `jobs` | Job listings: title, description, type (gig, part-time, other; no internships), location, remote, hours per week (1 to 40), pay (per hour, per month or per project, always paid; an amount or a range; an hourly equivalent worked out by the database; an optional pay note), Italian level, when it happens (weekday mornings, afternoons, evenings, weekends, flexible), languages used at work (optional), start date, expiry date, status (draft, pending, published, closed, changes requested, rejected), the reviewer's note, who reviewed it and when, when it was closed or rejected (`ended_at`, set by the database, not readable through the API), and `is_example` (a made-up job for testers); how often it happens (`frequency`: `one_off` or `recurring`, optional for now, readable like the rest of the job) | Everyone sees published, unexpired jobs of approved companies; owners see their own (with the reviewer's note); admins see all. Who reviewed a job is not readable through the API | Owners create and edit their own jobs, but can only set draft, pending or closed, and submit (pending) only once their company is approved. Only admins publish, request changes or reject |
 | `areas` | Milan areas for location search and the map: name and an approximate centre (see the list below). "Elsewhere in Milan" has no centre | Everyone, including logged-out visitors | Only the team, in the dashboard |
 | `metro_stations` | Milan's M1–M5 metro stations: name, lines, coordinates, from the City of Milan's open data (see "Metro stations" below) | Everyone | Only the team: a data migration made by `scripts/fetch-metro-stations.mjs`, or the dashboard |
 | `saved_jobs` | Jobs a student saved to come back to: who, which job, when | Only the student who saved them | That student only (save a live job, remove). Deleted with their account and with the job |
-| `saved_searches` | A student's /jobs filters under a name, and when they last opened it (for "N new since your last visit") | Only the student who saved it | That student only, up to 20. Deleted with their account. Nothing is ever emailed |
+| `saved_searches` | A student's /jobs filters under a name, and when they last opened it (for "N new since your last visit"). A student's preferences ("What you're looking for" on /account) are one saved search with `is_preferences` set: at most one per student, set only when it is saved and never changed after; only its filters (`params`) can be updated (trigger `saved_search_params_locked`), and it counts toward the 20 | Only the student who saved it | That student only, up to 20. Deleted with their account. Nothing is ever emailed |
 | `company_follows` | Which approved companies a student follows, to see their new jobs on /saved | Only the student who follows. The company sees only how many follow it (`my_company_follower_count`), never who | That student only. Deleted with their account and with the company. Nothing is ever emailed |
 | `job_contacts` | How to apply for each job: a link and/or an email address | Nobody directly | Owners, through `set_job_contact` |
 | `job_clicks` | Apply clicks: one row each time a student presses "Apply" on a job. GigoMe can't see whether they then applied, so these are never "applications" | Admins; each student sees only their own ("Jobs you opened" on /saved, through `my_opened_jobs`) | Written automatically by `reveal_job_contact` |
@@ -463,7 +463,7 @@ title and company name, until 730 days after they are resolved.
 | `my_company_follower_count()` | Company owners | How many students follow the caller's company: a number, never who. |
 | `my_feedback()`, `my_reports()` | Logged-in users | The caller's own feedback and the reports they filed (without the admin's note or who resolved them), for "Download my data". |
 | `extend_my_job(job_id)` | Company owners | "Extend by 60 days": a published job of the caller's own approved company, live or expired at most 14 days ago, is shown until 60 days from now, without a new review. Older expired jobs are refused ("Edit it and submit it again for review"). |
-| `admin_stats()` | Admins | The numbers at the top of /admin, the same definitions as `supabase/queries/kpis.sql` (example listings left out). |
+| `admin_stats()` | Admins | The numbers at the top of /admin, the same definitions as `supabase/queries/kpis.sql` (example listings left out; "students" counts only student accounts that entered their code, `auth.users.email_confirmed_at`, because a profile is created as soon as someone asks for a code). |
 | `is_admin()`, `current_account_type()` | Logged-in users | Small helpers used by the access rules. |
 
 "Download my data" on /account builds its file in the browser from these
@@ -552,6 +552,46 @@ git:
   column permissions they need. `admins` and `job_contacts` get none at all.
 - The functions that need extra power check who is calling them first, and
   can't be tricked into using someone else's tables (`search_path` is fixed).
+
+## Snapshot of 6 December 2026
+
+`20261206090000_snapshot_20261206.sql` copied every table in `public` into
+the schema `snapshot_20261206` (`create table ... as select *`), before the
+December 2026 changes. It only read the live tables. `auth.users` is not in
+it. Nobody but the `postgres` role can reach it: no usage or grants for
+`public`, `anon` or `authenticated`, RLS on every copy with no policies, and
+it is never added to the API's exposed schemas (Project Settings > API). The
+copies have no keys, triggers or foreign keys, so they never block a delete.
+
+**It must be dropped within 7 days**: deleted accounts live on in it until
+then. The drop is its own migration (`drop schema snapshot_20261206
+cascade`), merged by the owner.
+
+To restore one table, in the SQL Editor (here `jobs`; match on the table's
+primary key):
+
+```sql
+begin;
+-- 1. Compare first.
+select (select count(*) from public.jobs) as live, (select count(*) from snapshot_20261206.jobs) as snapshot;
+-- 2. The columns both have, without generated ones (pay_hourly).
+select string_agg(quote_ident(c.column_name), ', ' order by c.ordinal_position)
+from information_schema.columns c
+where c.table_schema = 'public' and c.table_name = 'jobs' and c.is_generated = 'NEVER'
+  and exists (select 1 from information_schema.columns s
+              where s.table_schema = 'snapshot_20261206' and s.table_name = 'jobs' and s.column_name = c.column_name);
+-- 3. Put back the rows that are missing, with the list from step 2 in both places.
+insert into public.jobs (<columns>)
+select <columns> from snapshot_20261206.jobs s
+where not exists (select 1 from public.jobs t where t.id = s.id);
+-- 4. Check the numbers, then commit (or rollback).
+commit;
+```
+
+Triggers run on the insert and may rewrite some values (for example
+`terms_accepted_at` becomes now()). Restore parents before children
+(`companies` before `jobs`, `jobs` before `job_contacts`). A row whose user
+was deleted from `auth.users` can't come back.
 
 ## Checking it
 

@@ -24,6 +24,9 @@ create table if not exists auth.users (
   raw_user_meta_data jsonb
 );
 alter table auth.users add column if not exists raw_user_meta_data jsonb;
+-- Set when the user enters their email code (admin_stats and kpis.sql count
+-- only students who did).
+alter table auth.users add column if not exists email_confirmed_at timestamptz;
 -- Where Supabase keeps the bcrypt hash of a password. Only for the old
 -- my_has_password() migration to apply (dropped later): unlike this stand-in,
 -- hosted Supabase fills it with a random password for every account made by
@@ -52,3 +55,5 @@ grant usage on schema auth to supa;
 grant select, insert, update, delete, trigger, references on auth.users, auth.sessions, auth.identities to supa;
 grant execute on all functions in schema auth to supa;
 alter schema public owner to supa;
+-- Supabase's postgres can create schemas (the snapshot of 6 December 2026).
+do $$ begin execute format('grant create on database %I to supa', current_database()); end $$;

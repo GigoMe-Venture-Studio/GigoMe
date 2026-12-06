@@ -128,4 +128,15 @@ mistake 'Company logos: only admins list, approve, reject or set logos' \
   "$(break_function 'public.admin_review_logo(uuid,boolean,text)' 'if not public.is_admin() then' 'if false then')"
 mistake 'Company logos: at most 10 logo changes a day per company' \
   "$(break_function 'public.my_logo_company_for_change()' 'perform public.limit_per_day(' 'perform pg_catalog.num_nulls(')"
+# December 2026: the snapshot, the preferences row, admin_stats.
+mistake "Snapshot: anon and authenticated can't use the schema snapshot_20261206 or read any copy in it" \
+  'grant select on table snapshot_20261206.profiles to authenticated'
+mistake 'Snapshot: RLS is on for every copy, with no policies' \
+  'alter table snapshot_20261206.jobs disable row level security'
+mistake "Preferences: the filters of any other saved search can't be changed, not even in the dashboard" \
+  'drop trigger saved_search_params_locked on public.saved_searches'
+mistake 'Preferences: a student saves one preferences row, never a second' \
+  'drop index public.saved_searches_one_preferences_idx'
+mistake 'admin_stats counts only students who entered their code (the test students never did)' \
+  "$(break_function 'public.admin_stats()' 'and u.email_confirmed_at is not null' '')"
 echo "All checks passed (except Automatic RLS, which only exists on Supabase); nothing left behind."
