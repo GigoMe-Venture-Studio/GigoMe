@@ -4272,9 +4272,8 @@ begin
     end;
 
     -- ----------------------------------------------------------------------
-    -- December 2026 (20261206090000, 20261206090100): the snapshot schema,
-    -- jobs.frequency, the preferences saved search, admin_stats() counting
-    -- only students who entered their code.
+    -- December 2026 (20261206090100): jobs.frequency, the preferences saved
+    -- search, admin_stats() counting only students who entered their code.
     -- ----------------------------------------------------------------------
     declare
       v_pf_plain uuid;
@@ -4282,44 +4281,6 @@ begin
       v_b text;
       v_c text;
     begin
-      -- The snapshot: out of reach of the API, every copy locked.
-      select string_agg(x, ', ' order by x) into v_text from (
-        select r || ':schema ' || p from unnest(array['public', 'anon', 'authenticated']) r, unnest(array['USAGE', 'CREATE']) p
-        where to_regnamespace('snapshot_20261206') is not null
-          and (case when r = 'public' then exists (
-                 select 1 from pg_namespace n, aclexplode(n.nspacl) a
-                 where n.nspname = 'snapshot_20261206' and a.grantee = 0 and a.privilege_type = p)
-               else has_schema_privilege(r, 'snapshot_20261206', p) end)
-        union all
-        select r || ':' || c.relname || ' ' || p
-        from pg_class c join pg_namespace n on n.oid = c.relnamespace,
-             unnest(array['anon', 'authenticated']) r,
-             unnest(array['SELECT', 'INSERT', 'UPDATE', 'DELETE', 'TRUNCATE', 'REFERENCES', 'TRIGGER']) p
-        where n.nspname = 'snapshot_20261206' and c.relkind = 'r'
-          and (has_table_privilege(r, c.oid, p)
-               or (p in ('SELECT', 'INSERT', 'UPDATE', 'REFERENCES') and has_any_column_privilege(r, c.oid, p)))
-        union all
-        select 'public:' || c.relname
-        from pg_class c join pg_namespace n on n.oid = c.relnamespace, aclexplode(c.relacl) a
-        where n.nspname = 'snapshot_20261206' and a.grantee = 0
-      ) s(x);
-      results := pg_temp.res(results, 'Snapshot: anon and authenticated can''t use the schema snapshot_20261206 or read any copy in it',
-                             'none', coalesce(v_text, 'none'), v_text is null);
-
-      select string_agg(c.relname, ', ' order by c.relname) into v_text
-      from pg_class c join pg_namespace n on n.oid = c.relnamespace
-      where n.nspname = 'snapshot_20261206' and c.relkind = 'r'
-        and (not c.relrowsecurity or exists (select 1 from pg_policy pol where pol.polrelid = c.oid));
-      results := pg_temp.res(results, 'Snapshot: RLS is on for every copy, with no policies', 'all',
-                             coalesce('not: ' || v_text, 'all'), v_text is null);
-
-      select string_agg(c.relname, ', ' order by c.relname) into v_text
-      from pg_class c join pg_namespace n on n.oid = c.relnamespace
-      where n.nspname = 'public' and c.relkind in ('r', 'p')
-        and to_regclass('snapshot_20261206.' || quote_ident(c.relname)) is null;
-      results := pg_temp.res(results, 'Snapshot: every table in public has a copy', 'all',
-                             coalesce('missing: ' || v_text, 'all'), v_text is null);
-
       -- jobs.frequency
       select string_agg(r || ' ' || p, '; ' order by r, p) into v_text from (
         select r, p from unnest(array['anon', 'authenticated']) r, unnest(array['SELECT', 'INSERT', 'UPDATE']) p

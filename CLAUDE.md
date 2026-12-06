@@ -954,10 +954,8 @@ Schema rules
 - `admin_stats()` and `kpis.sql` count as students only student accounts
   that entered their code (`auth.users.email_confirmed_at` set): a profile
   is created as soon as someone asks for a code.
-- `snapshot_20261206`: a one-off copy of every public table (migration
-  `20261206090000`), locked (no usage or grants, RLS with no policies),
-  never exposed through the API, dropped within 7 days by its own migration
-  (SUPABASE.md, "Snapshot of 6 December 2026").
+- `snapshot_20261206`: a one-off copy of every public table, taken on 6
+  December 2026 and dropped by `20261206230000_drop_snapshot_20261206.sql`.
 - Students read their own `job_clicks` rows (and nobody else's);
   `my_opened_jobs()` returns them per job with title, company and whether
   it's still live.
