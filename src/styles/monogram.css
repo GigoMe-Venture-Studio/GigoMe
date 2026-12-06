@@ -8,9 +8,9 @@
   font: 700 17px/1 var(--font); letter-spacing: 0; text-transform: none;
   user-select: none;
 }
-.monogram-purple-20 { background: #EDE1F7; color: #1D1B2E; } /* purple 20% */
-.monogram-purple-40 { background: #DBC4EF; color: #1D1B2E; } /* purple 40% */
-.monogram-purple-60 { background: #C8A6E6; color: #1D1B2E; } /* purple 60% */
+.monogram-purple-20 { background: #E6DEF0; color: #1D1B2E; } /* purple 20% */
+.monogram-purple-40 { background: #CEBDE1; color: #1D1B2E; } /* purple 40% */
+.monogram-purple-60 { background: #B59CD2; color: #1D1B2E; } /* purple 60% */
 .monogram-mist      { background: #DCDDE8; color: #1D1B2E; } /* mist */
 .monogram-slate-40  { background: #BFC1C9; color: #1D1B2E; } /* slate 40% */
 
@@ -26,7 +26,7 @@
    logos. */
 .company-logo {
   display: inline-flex; flex: none; width: 40px; height: 40px; overflow: hidden;
-  border: 1px solid var(--line); border-radius: var(--r-md); background: var(--white);
+  border: 1px solid var(--line); border-radius: 8px; background: var(--white);
 }
 .company-logo img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .company-logo-lg { width: 56px; height: 56px; border-radius: 10px; }

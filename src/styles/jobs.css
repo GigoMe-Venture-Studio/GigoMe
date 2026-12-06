@@ -2,7 +2,7 @@
    row and apply panel reuse .role-row, .tag, .facts, .detail and .apply from
    site.css, so jobs look like the rest of the site. */
 
-.jobs-main { padding-top: var(--s5); padding-bottom: var(--s7); }
+.jobs-main { padding-top: var(--s4); padding-bottom: var(--s7); }
 .jobs-lead { margin-top: var(--s2); }
 
 /* The keyword (from 768px also the area) with a "Filters" button next to it;
@@ -41,7 +41,7 @@
   height: 36px; padding: 0 var(--s3); border: 1px solid var(--control); border-radius: 18px;
   background: var(--white); color: var(--ink); font: 500 14px/1 var(--font); cursor: pointer;
 }
-.chip[aria-pressed=true] { background: var(--ink); border-color: var(--ink); color: var(--white); }
+.chip[aria-pressed=true] { background: var(--lilac); border-color: var(--plum); color: var(--graphite); }
 .chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* "Filters" and the panel it opens (two columns on phones, four from 768px,
@@ -79,9 +79,8 @@
 }
 
 .job-list.is-loading { opacity: 0.6; }
-/* "No Italian needed": highlighted with a tint of the purple (20%), a purple
-   edge and graphite text. */
-.tag-italian-none { background: #EDE1F7; border-color: var(--accent); }
+/* "No Italian needed": highlighted in lilac with graphite text. */
+.tag-italian-none { background: var(--lilac); border-color: var(--lilac); }
 
 .empty-state { padding: var(--s6) 0; border-top: 1px solid var(--line); }
 .empty-state > * + * { margin-top: var(--s3); }
@@ -121,10 +120,10 @@
 }
 
 /* List | Map (aria-pressed buttons) */
-.view-toggle { display: inline-flex; border: 1px solid var(--ink); border-radius: var(--r-sm); overflow: hidden; margin-left: auto; }
+.view-toggle { display: inline-flex; border: 1.5px solid var(--plum); border-radius: var(--r-sm); overflow: hidden; margin-left: auto; }
 .view-toggle button { height: 36px; padding: 0 var(--s4); border: 0; background: var(--white); font-weight: 600; font-size: 14px; color: var(--ink); }
-.view-toggle button + button { border-left: 1px solid var(--ink); }
-.view-toggle button[aria-pressed=true] { background: var(--ink); color: var(--white); }
+.view-toggle button + button { border-left: 1.5px solid var(--plum); }
+.view-toggle button[aria-pressed=true] { background: var(--purple); color: var(--white); }
 .view-toggle button:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }
 
 /* The map: on phones it replaces the list; from 900px it sits next to it and
@@ -213,7 +212,7 @@ a.save-btn { text-decoration: none; } /* logged out: a link to log in */
 .save-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .save-btn .save-icon { width: 20px; height: 20px; }
 .save-btn.is-saved .save-icon { fill: var(--accent); stroke: var(--ink); }
-.save-labelled { border-color: var(--ink); font-weight: 600; font-size: 14px; padding: 0 var(--s3); }
+.save-labelled { border: 1.5px solid var(--plum); color: var(--plum); font-weight: 600; font-size: 14px; padding: 0 var(--s3); }
 .save-err { display: block; margin-top: var(--s1); }
 .detail-title-row { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--s3); }
 .detail-actions { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--s2); }
@@ -221,7 +220,7 @@ a.save-btn { text-decoration: none; } /* logged out: a link to log in */
 .share-wrap { display: inline-flex; flex-direction: column; align-items: flex-end; gap: var(--s1); }
 .share-btn {
   display: inline-flex; align-items: center; gap: var(--s2); height: 40px; padding: 0 var(--s3);
-  border: 1px solid var(--ink); border-radius: var(--r-sm); background: none; color: var(--ink); font-weight: 600; font-size: 14px;
+  border: 1.5px solid var(--plum); border-radius: var(--r-sm); background: none; color: var(--plum); font-weight: 600; font-size: 14px;
 }
 .share-btn:hover { background: var(--paper); }
 .share-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -254,7 +253,7 @@ a.save-btn { text-decoration: none; } /* logged out: a link to log in */
 /* ---- Map controls: "Metro" (every map), "Search as I move the map"
    (desktop), "Search this area" (phones) */
 .metro-toggle-btn { width: auto !important; padding: 0 10px !important; font: 600 13px/29px var(--font); color: var(--ink); }
-.metro-toggle-btn[aria-pressed=true] { background: var(--ink) !important; color: var(--white); }
+.metro-toggle-btn[aria-pressed=true] { background: var(--purple) !important; color: var(--white); }
 .metro-toggle-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .map-follow {
   position: absolute; left: var(--s3); top: var(--s3); z-index: 2;
@@ -284,7 +283,7 @@ a.save-btn { text-decoration: none; } /* logged out: a link to log in */
 /* Example listings' markers: examples.css. */
 
 /* "You are here": only drawn on this device. */
-.you-dot { width: 18px; height: 18px; border-radius: 50%; background: #2F6FED; border: 3px solid var(--white); box-shadow: 0 0 0 6px rgba(47,111,237,.2); }
+.you-dot { width: 18px; height: 18px; border-radius: 50%; background: var(--you-blue); border: 3px solid var(--white); box-shadow: 0 0 0 6px var(--you-halo); }
 
 /* Phones: the job card at the bottom of the map. */
 .map-sheet {
@@ -362,7 +361,8 @@ a.save-btn { text-decoration: none; } /* logged out: a link to log in */
 /* Narrow phones: count, sort and List | Map stay on one line. */
 @media (max-width: 400px) {
   .sort-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .jobs-status { column-gap: var(--s2); }
+  .jobs-status { column-gap: var(--s2); margin-top: var(--s4); }
+  .page-head + .job-filters { margin-top: var(--s4); }
   .sort-select .select { padding-left: var(--s2); padding-right: 26px; font-size: 13px; background-position: right 6px center; }
   .view-toggle button { padding: 0 var(--s3); }
 }

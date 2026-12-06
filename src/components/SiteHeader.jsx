@@ -11,9 +11,9 @@ import { badgeText } from '../lib/searchMatch.js';
 
 // The site header on every page: the GigoMe logo (the G alone on narrow
 // phones), Jobs, then
-//   logged out: "For employers" and "Student login" (on /employers in the
-//   outline style, like Menu: there the only purple button is the one to
-//   the employer login);
+//   logged out: "For employers" and "Student login" (a white pill on the
+//   plum bar; on /employers outlined, like Menu: there the only filled
+//   button is the one to the employer login);
 //   student: "Saved jobs" (with the number of new jobs for their saved
 //   searches, newMatches.js: none at 0, "9+" above 9), their name (a link
 //   to /account) and "Log out";
@@ -107,6 +107,7 @@ export default function SiteHeader() {
             <img src="/brand/header-wordmark.webp" alt="GigoMe" width="132" height="30" />
           </picture>
         </Link>
+        <div className="header-bar">
         <nav className="main-nav" aria-label={t('header.mainNav')}>
           <Link to="/jobs" aria-current={jobsCurrent ? 'page' : undefined}>{t('header.jobs')}</Link>
           {extra && <Link to={extra.to} aria-label={extraLabel} aria-current={extra.current ? 'page' : undefined}>{extraContent}</Link>}
@@ -128,7 +129,7 @@ export default function SiteHeader() {
             </>
           ) : (
             /* It opens the student login only (employers log in on /employers). */
-            <Link className={onEmployers ? 'btn btn-secondary btn-sm' : 'btn btn-primary btn-sm'} to="/login">{t('header.studentLogin')}</Link>
+            <Link className={onEmployers ? 'btn btn-pill btn-pill-quiet' : 'btn btn-pill'} to="/login">{t('header.studentLogin')}</Link>
           )}
           {/* The dot sits on the button's corner, outside it: in the wrapper,
               so nothing spills out of the button itself. */}
@@ -136,7 +137,7 @@ export default function SiteHeader() {
             <button
               type="button"
               ref={menuButton}
-              className="btn btn-secondary btn-sm menu-btn"
+              className="btn btn-pill btn-pill-quiet menu-btn"
               id="menu-btn"
               aria-expanded={menuOpen}
               aria-controls="menu-panel"
@@ -147,6 +148,7 @@ export default function SiteHeader() {
             </button>
             {badge && !menuOpen && <span className="menu-dot" aria-hidden="true" />}
           </span>
+        </div>
         </div>
       </div>
       {menuOpen && (

@@ -4,8 +4,12 @@ import { BrowserRouter } from 'react-router';
 import App from './App.jsx';
 import { AppErrorBoundary } from './components/ErrorBoundary.jsx';
 import { initLang } from './lib/i18n.js';
-// Schibsted Grotesk, served from our own site (no request to Google Fonts).
+// Schibsted Grotesk (body) and Poppins 500/600/700 (headings, nav, buttons,
+// pay), served from our own site (no request to Google Fonts).
 import '@fontsource-variable/schibsted-grotesk/wght.css';
+import '@fontsource/poppins/latin-500.css';
+import '@fontsource/poppins/latin-600.css';
+import '@fontsource/poppins/latin-700.css';
 import './styles/site.css';
 import './styles/auth.css';
 import './styles/header.css';

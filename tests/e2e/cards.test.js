@@ -10,7 +10,7 @@ const { stubMap } = require('./lib/stub.js');
 const E = 'http://127.0.0.1:4402';
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL', m); } };
-const GOLD = 'rgb(255, 215, 0)', WHITE = 'rgb(255, 255, 255)', PURPLE = 'rgb(164, 107, 214)';
+const GOLD = 'rgb(255, 215, 0)', WHITE = 'rgb(255, 255, 255)', TINT = 'rgb(250, 244, 254)', LILAC = 'rgb(204, 186, 222)';
 const LINKEDIN = 'https://www.linkedin.com/company/gigome/', INSTAGRAM = 'https://www.instagram.com/gigome_milan/';
 
 // Everything a check needs from the cards on the page.
@@ -65,10 +65,10 @@ const readCards = (p) => p.$$eval('.job-list > .job-card', (cards) => {
     const all = cards.flatMap((c) => c.tags);
     const plain = all.filter((t) => !/tag-(new|italian-none|example)/.test(t.cls));
     const look = (t) => [t.bg, t.border, t.color, t.size, t.weight, t.height].join();
-    ok(plain.length > 10 && new Set(plain.map(look)).size === 1 && plain[0].bg === WHITE, w + ': every other tag looks the same, on white: ' + [...new Set(plain.map(look))].join(' | '));
+    ok(plain.length > 10 && new Set(plain.map(look)).size === 1 && plain[0].bg === TINT, w + ': every other tag looks the same, on the tint: ' + [...new Set(plain.map(look))].join(' | '));
     const isNew = all.filter((t) => /tag-new/.test(t.cls)), noIt = all.filter((t) => /tag-italian-none/.test(t.cls));
     ok(isNew.length > 0 && isNew.every((t) => t.bg === GOLD && t.size === plain[0].size && t.height === plain[0].height), w + ': "New" in gold, same size');
-    ok(noIt.length > 0 && noIt.every((t) => t.bg !== WHITE && t.border === PURPLE && t.size === plain[0].size && t.height === plain[0].height), w + ': "No Italian needed" in a purple tint, same size');
+    ok(noIt.length > 0 && noIt.every((t) => t.bg === LILAC && t.size === plain[0].size && t.height === plain[0].height), w + ': "No Italian needed" in lilac, same size');
     ok(cards.filter((c) => c.tags.some((t) => /tag-metro/.test(t.cls))).map((c) => c.title).join() === 'Weekend barista,English tutor,Evening waiter or waitress', w + ': the metro station is a tag on the 3 cards near one');
     ok(await p.$eval('body', (e) => e.scrollWidth <= innerWidth), w + ': no sideways scroll');
     ok(errs.length === 0, w + ': no page errors: ' + errs.join('; '));

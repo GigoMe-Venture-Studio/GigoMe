@@ -4,7 +4,7 @@
 //     alone below) and Menu, with nothing pushed off screen;
 //   * on /employers only, that button is outlined like Menu, so the purple
 //     button a company sees is the one to its own login; every other page
-//     keeps it purple;
+//     keeps it a filled white pill on the plum header bar;
 //   * /employers, while the login is below the pitch (under 900px), has
 //     "Log in or register your company" / "Accedi o registra la tua azienda"
 //     under the lead, on the first screen: it scrolls to the login and puts
@@ -36,6 +36,8 @@ const purple = (p, onScreen) => p.evaluate((only) => {
     return !only || (r.bottom > 0 && r.top < innerHeight);
   }).map((e) => ({ text: e.textContent.trim(), inLogin: Boolean(e.closest('.employers-login')), header: Boolean(e.closest('.site-header')) }));
 }, onScreen);
+// The header's login button is filled white (the redesign's pill on the plum bar).
+const filledWhite = (p) => p.evaluate((s) => getComputedStyle(document.querySelector(s)).backgroundColor === 'rgb(255, 255, 255)', HEADER_BTN);
 const path = (p) => { const u = new URL(p.url()); return u.pathname + u.search + u.hash; };
 
 (async () => {
@@ -71,13 +73,13 @@ const path = (p) => { const u = new URL(p.url()); return u.pathname + u.search +
     await ctx.close();
   }
 
-  // ---- the header button: outlined like Menu on /employers, purple everywhere else
+  // ---- the header button: outlined like Menu on /employers, a filled white pill everywhere else
   for (const lang of ['it', 'en']) for (const [w, h, opts] of [[390, 844, phone(390, 844)], [1280, 900, { viewport: { width: 1280, height: 900 } }]]) {
     const ctx = await b.newContext(opts); await mock(ctx); const p = await ctx.newPage();
     const at = `${lang} ${w}px`;
     await p.goto(`${E}/employers?hl=${lang}`); await p.waitForSelector('.employers-login input[name=email]'); await p.waitForTimeout(300);
     const look = (sel) => p.evaluate((s) => { const cs = getComputedStyle(document.querySelector(s)); return [cs.backgroundColor, cs.color, cs.borderTopColor, cs.borderTopWidth, cs.height].join(' '); }, sel);
-    ok(await p.locator(HEADER_BTN).getAttribute('class') === 'btn btn-secondary btn-sm', `${at} /employers: the header button has Menu's classes: ${await p.locator(HEADER_BTN).getAttribute('class')}`);
+    ok(await p.locator(HEADER_BTN).getAttribute('class') === 'btn btn-pill btn-pill-quiet', `${at} /employers: the header button has Menu's classes: ${await p.locator(HEADER_BTN).getAttribute('class')}`);
     ok(await look(HEADER_BTN) === await look('#menu-btn'), `${at} /employers: and looks like Menu: ${await look(HEADER_BTN)} / ${await look('#menu-btn')}`);
     if (w === 390) {
       const seen = await purple(p, true);
@@ -91,13 +93,13 @@ const path = (p) => { const u = new URL(p.url()); return u.pathname + u.search +
     // Every other page keeps it purple, including after leaving /employers in the app.
     for (const pg of ['/', '/jobs', '/how-it-works']) {
       await p.goto(E + pg); await p.waitForSelector(HEADER_BTN); await p.waitForTimeout(200);
-      ok(await p.locator(HEADER_BTN).getAttribute('class') === 'btn btn-primary btn-sm' && (await purple(p, false)).some((x) => x.header && x.text === L[lang]['header.studentLogin']), `${at} ${pg}: the header button stays purple`);
+      ok(await p.locator(HEADER_BTN).getAttribute('class') === 'btn btn-pill' && await filledWhite(p), `${at} ${pg}: the header button stays a filled white pill`);
     }
     await p.goto(`${E}/employers`); await p.waitForSelector('.employers-login input[name=email]'); await p.waitForTimeout(200);
     if (w === 1280) await p.click('.main-nav a[href="/jobs"]');
     else { await p.click('#menu-btn'); await p.click('.menu-panel a[href="/jobs"]'); }
     await p.waitForURL('**/jobs'); await p.waitForTimeout(200);
-    ok(await p.locator(HEADER_BTN).getAttribute('class') === 'btn btn-primary btn-sm', `${at}: from /employers to /jobs in the app, purple again`);
+    ok(await p.locator(HEADER_BTN).getAttribute('class') === 'btn btn-pill' && await filledWhite(p), `${at}: from /employers to /jobs in the app, filled again`);
     await ctx.close();
   }
 
@@ -111,7 +113,7 @@ const path = (p) => { const u = new URL(p.url()); return u.pathname + u.search +
     ok(await jump.count() === 1 && (await jump.textContent()).trim() === L[lang]['employers.jumpToLogin'], `${at}: "${L[lang]['employers.jumpToLogin']}" on /employers`);
     const j = await box(p, '.employers-jump button');
     ok(j && j.visible && j.top >= 0 && j.bottom <= h, `${at}: the button is on the first screen: ${JSON.stringify(j)}`);
-    ok(j.top > (await box(p, '.employers-intro .lead')).bottom && j.bottom < (await box(p, '.employers-intro h2')).top, `${at}: right under the lead, before the rest of the pitch`);
+    ok(j.top > (await box(p, '.employers-hero .lead')).bottom && j.bottom < (await box(p, '.employers-intro h2')).top, `${at}: right under the lead, before the rest of the pitch`);
     ok((await box(p, '.employers-login input[name=email]')).top > h, `${at}: before it's pressed, the login is below the first screen`);
     const before = path(p);
     await jump.click(); await p.waitForTimeout(1200);

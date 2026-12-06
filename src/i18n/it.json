@@ -1035,7 +1035,7 @@
   "student.save.limit": "Puoi salvare fino a {max} ricerche. Prima eliminane una su Offerte salvate.",
   "student.save.failed": "Non siamo riusciti a salvare questa ricerca. Riprova.",
   "student.opened": "Hai aperto la candidatura il {date}",
-  "home.title": "<line>Il tuo tempo.</line> <line>Le tue opportunità.</line>",
+  "home.title": "<line><accent>Il tuo</accent> tempo.</line> <line><accent>Le tue</accent> opportunità.</line>",
   "home.subline": "Colleghiamo gli studenti con lavori flessibili a Milano.",
   "home.lead": "Per tutti gli studenti universitari di Milano, che tu parli italiano o no. Sempre gratis per gli studenti.",
   "home.newestTitle": "Offerte più recenti",

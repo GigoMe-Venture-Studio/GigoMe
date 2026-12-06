@@ -22,8 +22,10 @@ export default function Safety() {
   return (
     <PageShell className="info-main">
       <article className="info">
-        <h1>{t('safety.title')}</h1>
-        <p className="lead">{t('safety.lead')}</p>
+        <div className="page-head">
+          <h1>{t('safety.title')}</h1>
+          <p className="lead">{t('safety.lead')}</p>
+        </div>
 
         <section aria-labelledby="checks-title">
           <h2 id="checks-title">{t('safety.checksTitle')}</h2>

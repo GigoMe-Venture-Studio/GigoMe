@@ -4,13 +4,19 @@
 /* /employers: the pitch next to the login on wide screens */
 .employers-main { padding-top: var(--s5); padding-bottom: var(--s7); }
 .employers { display: grid; gap: var(--s7); }
-.employers-intro h1 { font-size: 28px; font-weight: 700; line-height: 1.2; }
-.employers-intro .lead { margin-top: var(--s3); color: var(--muted); }
-.employers-intro h2 { margin-top: var(--s5); font-size: 20px; font-weight: 600; }
-.employers-intro h2 + p, .employers-intro h2 + ol { margin-top: var(--s2); }
+.employers-hero { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; padding-bottom: var(--s6); margin-bottom: var(--s6); }
+.employers-hero h1 { font-size: var(--t-page); font-weight: 700; line-height: 1.1; }
+.employers-hero .lead { margin-top: var(--s3); color: var(--muted); max-width: 60ch; }
+@media (min-width: 768px) { .employers-hero h1 { font-size: var(--t-page-lg); } }
+@media (min-width: 1024px) {
+  .employers-hero { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); column-gap: var(--s7); padding-bottom: var(--s5); }
+  .employers-hero h1 { font-size: var(--t-hero); line-height: 1.05; }
+  .employers-hero .hero-art { max-height: 280px; }
+}
+.employers-intro h2 { margin-top: var(--s5); font-size: var(--t-h3); }
+.employers-intro h2.employers-first { margin-top: 0; }
+.employers-intro h2 + p, .employers-intro h2 + ol { margin-top: var(--s3); }
 .employers-intro > p.muted { margin-top: var(--s5); }
-.employers-steps { padding-left: var(--s5); }
-.employers-steps li + li { margin-top: var(--s2); }
 .employers-login .auth-card { margin: 0; }
 /* "Log in or register your company" (JumpToLogin in Employers.jsx): only
    while the login is below the pitch. The login is focused after the jump:
@@ -23,7 +29,6 @@
 @media (min-width: 900px) {
   .employers-main { padding-top: var(--s7); padding-bottom: var(--s8); }
   .employers { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: var(--s8); align-items: start; }
-  .employers-intro h1 { font-size: 36px; }
   .employers-login { padding: var(--s5); border: 1px solid var(--line); border-radius: var(--r-md); }
   .employers-jump { display: none; }
 }
@@ -38,6 +43,7 @@
 .textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-color: var(--ink); }
 .form-buttons { display: flex; flex-direction: column; gap: var(--s3); }
 .auth-form .form-buttons .btn { width: 100%; }
+.form-buttons .btn { white-space: normal; height: auto; min-height: 44px; padding-top: 10px; padding-bottom: 10px; line-height: 1.25; text-align: center; } /* long Italian labels wrap on narrow phones */
 .form-group { margin: 0; padding: 0; border: 0; min-width: 0; }
 .form-group > * + * { margin-top: var(--s4); }
 .form-group legend { padding: 0; margin-bottom: var(--s4); font-size: 20px; font-weight: 600; }
@@ -96,7 +102,7 @@
 .status-rejected { background: var(--ink); color: var(--white); }
 .status-draft, .status-closed, .status-expired { color: var(--muted); }
 
-.review-note { margin-top: var(--s3); padding: var(--s3) var(--s4); border-left: 3px solid var(--ink); background: var(--paper); border-radius: 0 var(--r-sm) var(--r-sm) 0; }
+.review-note { margin-top: var(--s3); padding: var(--s3) var(--s4); border: 1px solid var(--line); background: var(--paper); border-radius: var(--r-md); }
 .review-note-label { font-size: 14px; font-weight: 600; }
 
 /* Job form */
