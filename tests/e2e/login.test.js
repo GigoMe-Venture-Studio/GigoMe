@@ -1,4 +1,4 @@
-const { OUT } = require('./lib/browser.js');
+const { OUT, CODE_DIALOG } = require('./lib/browser.js');
 const { chromium, devices } = require('./lib/browser.js');
 const ENV = 'http://127.0.0.1:4302', NOENV = 'http://127.0.0.1:4301', SB = 'https://testproj.supabase.co';
 const SHOTS = require('./lib/browser.js').OUT + '/';
@@ -198,13 +198,26 @@ async function mockSupabase(ctx, opts = {}) {
   { const { ctx, p, log } = await newPage();
     await p.clock.install();
     await p.goto(ENV + '/login'); await p.waitForTimeout(300);
+    // "Check your Junk folder" (the shared handler that closes it is removed here)
+    await p.removeLocatorHandler(p.locator(CODE_DIALOG));
     await p.fill('input[name=email]', 'late@studbocconi.it'); await p.click('text=Email me a code instead'); await p.waitForTimeout(400);
+    const dlg = p.locator(CODE_DIALOG);
+    ok(await dlg.isVisible() && (await dlg.locator('p').first().innerText()) === 'Check your Junk folder'
+       && (await dlg.locator('p').nth(1).innerText()) === "We've sent a 6-digit code to late@studbocconi.it. Emails from new senders often end up in Junk (Outlook and university email) or Spam (Gmail). Look for an email from GigoMe with the code in the subject line, and mark it as 'Not junk'."
+       && await dlg.locator('button').count() === 1
+       && await p.evaluate(() => document.activeElement && document.activeElement.textContent === "OK, I'll check"), 'code sent: "Check your Junk folder" opens, one button, focused');
+    ok((await txt(p, '#code-hint')).includes("Can't find it?"), 'the line under the code field stays');
+    await p.keyboard.press('Escape'); await p.waitForTimeout(100);
+    ok(!(await dlg.count()) && await p.evaluate(() => document.activeElement && document.activeElement.name === 'code'), 'Esc closes it; the code field has the focus');
     await p.clock.fastForward(30_000); await p.waitForTimeout(100);
     ok(await p.locator('text=/Send a new code/').isDisabled(), 'resend still disabled after 30 seconds');
     await p.clock.fastForward(31_000); await p.waitForTimeout(200);
     const rb = p.locator('text=/Send a new code/');
     ok(!(await rb.isDisabled()) && (await rb.textContent()).trim() === 'Send a new code', 'resend enabled after 60 seconds');
     await rb.click(); await p.waitForTimeout(300);
+    ok(await dlg.isVisible(), 'a resend opens it again');
+    await p.keyboard.press('Enter'); await p.waitForTimeout(100);
+    ok(!(await dlg.count()), '"OK, I\'ll check" closes it');
     ok(log.otp.length === 2 && (await txt(p, '[role=status]')).includes('Only the newest code works') && await p.locator('text=/Send a new code/').isDisabled(), 'resend sends a new code and restarts the timer');
     await p.clock.fastForward(61 * 60_000); await p.waitForTimeout(100);
     await p.fill('input[name=code]', '000000'); await p.waitForTimeout(400);

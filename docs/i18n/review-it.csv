@@ -413,6 +413,9 @@ Job descriptions,description.headingDetails,Practical details,Dettagli pratici
 /login and the employer login (and passwords),codeLogin.checkEmail,Check your email,Controlla la tua email
 /login and the employer login (and passwords),codeLogin.sentTo,We sent a {code} code to {email}.,Abbiamo inviato un codice {code} a {email}.
 /login and the employer login (and passwords),codeLogin.yourCode,Your code,Il tuo codice
+/login and the employer login (and passwords),codeLogin.junkTitle,Check your Junk folder,Controlla la cartella Posta indesiderata
+/login and the employer login (and passwords),codeLogin.junkText,"We've sent a 6-digit code to {email}. Emails from new senders often end up in Junk (Outlook and university email) or Spam (Gmail). Look for an email from GigoMe with the code in the subject line, and mark it as 'Not junk'.",Abbiamo inviato un codice di 6 cifre a {email}. Le email dei nuovi mittenti finiscono spesso in Posta indesiderata (Outlook ed email universitaria) o in Spam (Gmail). Cerca un'email di GigoMe con il codice nell'oggetto e segnala che non è posta indesiderata.
+/login and the employer login (and passwords),codeLogin.junkOk,"OK, I'll check","OK, controllo"
 /login and the employer login (and passwords),codeLogin.codeHint,"It can take a minute to arrive. Can't find it? Check your Junk or Spam folder and mark it as 'Not junk', so the next one arrives in your inbox.","Può volerci un minuto. Non lo trovi? Controlla la cartella Posta indesiderata o Spam e segna l'email come ""Non è posta indesiderata"", così il prossimo codice arriverà nella posta in arrivo."
 /login and the employer login (and passwords),codeLogin.logIn,Log in,Accedi
 /login and the employer login (and passwords),codeLogin.resendWait,Send a new code ({s}s),Invia un nuovo codice ({s}s)

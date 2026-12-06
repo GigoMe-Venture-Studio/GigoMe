@@ -367,7 +367,12 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   to the other login: "Hiring? Use the employer login" (students) and
   "Looking for work? Student login" (employers). The code step says "Can't
   find it? Check your Junk or Spam folder and mark it as 'Not junk', so the
-  next one arrives in your inbox."
+  next one arrives in your inbox." Each code sent (sign-up, "Email me a code
+  instead", "Forgot your password?", resends; both logins) also opens
+  "Check your Junk folder" (`CodeSentDialog` in `CodeLogin.jsx`, a native
+  `<dialog>` like "Log out?", one button "OK, I'll check", focused; Esc
+  closes it). The browser tests close it automatically
+  (`tests/e2e/lib/browser.js`, `CODE_DIALOG`); `login.test.js` checks it.
 - Passwords: the email code is needed once, at sign-up. The login form is
   email and password first ("Log in", `logInWithPassword()` in
   `src/lib/password.js`), with "Show password", "Forgot your password?" and,

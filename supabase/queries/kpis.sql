@@ -14,6 +14,8 @@
 --     user_id is empty); their clicks still count in "Apply clicks".
 --   * Students registered = student accounts that entered their code
 --     (auth.users.email_confirmed_at is set), as admin_stats() counts them.
+--   * Started sign-up, never entered the code = accounts whose code was
+--     asked for but never entered, students and employers separately.
 --   * Test and admin accounts are counted like everyone else.
 --   * Example listings (is_example: supabase/seed/examples.sql) are left
 --     out: example companies, their jobs and any clicks on them. admin_stats()
@@ -48,6 +50,14 @@ from (
   select 1 as section, 'Students registered' as metric, '' as detail,
          (select count(*) from public.profiles p join auth.users u on u.id = p.id
           where p.account_type = 'student' and u.email_confirmed_at is not null) as value
+  union all
+  -- Asked for a code but never entered it (a profile is created when the
+  -- code is asked for): students and employers separately, to see whether
+  -- the "Check your Junk folder" dialog helps.
+  select 1, 'Started sign-up, never entered the code', case p.account_type when 'student' then 'Students' else 'Employers' end, count(*)
+  from public.profiles p join auth.users u on u.id = p.id
+  where u.email_confirmed_at is null
+  group by p.account_type
   union all
   select 2, 'Students per university', u.name, count(p.id)
   from public.universities u

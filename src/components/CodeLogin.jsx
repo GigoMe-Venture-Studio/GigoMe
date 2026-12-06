@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import LogOutButton from './LogOutButton.jsx';
 import { Link, useNavigate } from 'react-router';
 import { useSession } from '../lib/useSession.js';
@@ -79,6 +79,8 @@ export default function CodeLogin({ audience = 'student', next = '', loggedIn })
   const employer = audience === 'employer';
 
   const [step, setStep] = useState(pending ? 'code' : 'email');
+  // Each code sent (resends too) opens "Check your Junk folder" once.
+  const [codesSent, setCodesSent] = useState(0);
   const [email, setEmail] = useState(pending ? pending.email : '');
   const [password, setPasswordValue] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -205,6 +207,7 @@ export default function CodeLogin({ audience = 'student', next = '', loggedIn })
       setSentAt(now);
       setCode('');
       setStep('code');
+      setCodesSent((n) => n + 1);
       writePending(audience, { email: value, sentAt: now, intent: nextIntent });
     } finally {
       setBusy(false);
@@ -279,6 +282,7 @@ export default function CodeLogin({ audience = 'student', next = '', loggedIn })
     setCode('');
     writePending(audience, { email, sentAt: now, intent });
     setInfo(t('codeLogin.newCodeSent'));
+    setCodesSent((n) => n + 1);
   }
 
   function onDifferentEmail() {
@@ -293,8 +297,13 @@ export default function CodeLogin({ audience = 'student', next = '', loggedIn })
   // "6-digit", kept on one line.
   const digitCode = <span className="nowrap">{t('codeLogin.digitCode', { n: CODE_LENGTH })}</span>;
 
+  // Second child in both branches, so it stays mounted when the step changes
+  // and opens after the code field has the focus (closing returns it there).
+  const junkDialog = <CodeSentDialog email={email} openKey={codesSent} />;
+
   if (step === 'code') {
     return (
+      <>
       <CodeStep
         email={email}
         digitCode={digitCode}
@@ -310,10 +319,13 @@ export default function CodeLogin({ audience = 'student', next = '', loggedIn })
         captcha={<CaptchaCheck props={captchaProps} failed={captchaFailed} waiting={waitingForCaptcha} />}
         waitingForCaptcha={waitingForCaptcha}
       />
+      {junkDialog}
+      </>
     );
   }
 
   return (
+    <>
     <div className="auth-card">
       <h1>{employer ? t('codeLogin.titleEmployer') : t('codeLogin.titleStudent')}</h1>
       <p className="lead">{t(employer ? 'codeLogin.leadEmployer' : 'codeLogin.leadStudent')}</p>
@@ -419,6 +431,37 @@ export default function CodeLogin({ audience = 'student', next = '', loggedIn })
         </div>
       </form>
     </div>
+    {junkDialog}
+    </>
+  );
+}
+
+// "Check your Junk folder", right after each code is sent (CLAUDE.md, the
+// login): codes from a new sender often land in Junk or Spam. Built like the
+// "Log out?" dialog (native <dialog>): one button, focused; Esc closes it.
+function CodeSentDialog({ email, openKey }) {
+  const dialog = useRef(null);
+  const ok = useRef(null);
+  const id = useId();
+  const t = useT();
+
+  useEffect(() => {
+    const d = dialog.current;
+    if (!openKey || !d || d.open || typeof d.showModal !== 'function') return;
+    d.showModal();
+    if (ok.current) ok.current.focus();
+  }, [openKey]);
+
+  return (
+    <dialog ref={dialog} className="logout-dialog code-sent-dialog" aria-labelledby={id + 't'} aria-describedby={id + 'd'}>
+      <p className="logout-title" id={id + 't'}>{t('codeLogin.junkTitle')}</p>
+      <p className="logout-text" id={id + 'd'}>{t('codeLogin.junkText', { email })}</p>
+      <div className="logout-buttons">
+        <button type="button" ref={ok} className="btn btn-primary" onClick={() => dialog.current.close()}>
+          {t('codeLogin.junkOk')}
+        </button>
+      </div>
+    </dialog>
   );
 }
 
