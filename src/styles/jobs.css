@@ -118,6 +118,12 @@
   .jobs-board { padding-top: var(--s5); }
   .jobs-board .jobs-status { margin: var(--s4) 0 var(--s2); }
 }
+/* 768 to 1023px: the tint band takes room too; tighter, so two jobs fit
+   on an 800x600 screen in Italian. */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .jobs-board { padding-top: var(--s4); }
+  .page-head + .job-filters { margin-top: var(--s4); }
+}
 
 /* List | Map (aria-pressed buttons) */
 .view-toggle { display: inline-flex; border: 1.5px solid var(--plum); border-radius: var(--r-sm); overflow: hidden; margin-left: auto; }

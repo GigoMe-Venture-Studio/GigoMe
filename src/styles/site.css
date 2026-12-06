@@ -91,7 +91,8 @@ svg.icon{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;str
    page scroll sideways; clip-path cuts it to the band's height. */
 .page-head{position:relative;isolation:isolate;padding-bottom:var(--s5);margin-bottom:var(--s5)}
 @media (max-width:599px){ .page-head{padding-bottom:var(--s4);margin-bottom:var(--s3)} }
-@media (min-width:768px){ .page-head{padding-bottom:var(--s6)} }
+@media (min-width:768px) and (max-width:1023px){ .page-head{margin-bottom:var(--s4)} }
+@media (min-width:1024px){ .page-head{padding-bottom:var(--s6)} }
 .page-head::before{content:"";position:absolute;z-index:-1;top:-160px;bottom:0;left:0;right:0;background:var(--paper);outline:100vmax solid var(--paper);clip-path:inset(0 -100vmax)}
 
 /* ==========================================================================
