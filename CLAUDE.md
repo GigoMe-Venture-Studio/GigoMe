@@ -944,7 +944,20 @@ Schema rules
   saved searches (trigger `saved_searches_limit`); `last_seen_at` is always
   the database's now() (trigger `saved_search_seen_now`). Only approved
   companies can be followed. Companies never see who follows them, only
-  `my_company_follower_count()` on their dashboard.
+  `my_company_follower_count()` on their dashboard. A student's
+  preferences are one saved search with `is_preferences` (at most one per
+  student, unique partial index; set only on insert, never changed after;
+  only that row's `params` can be updated: trigger
+  `saved_search_params_locked`, everyone included).
+- `jobs.frequency` (`one_off`, `recurring`, nullable): readable like the
+  rest of a job, written by owners (same column grants as `schedule`).
+- `admin_stats()` and `kpis.sql` count as students only student accounts
+  that entered their code (`auth.users.email_confirmed_at` set): a profile
+  is created as soon as someone asks for a code.
+- `snapshot_20261206`: a one-off copy of every public table (migration
+  `20261206090000`), locked (no usage or grants, RLS with no policies),
+  never exposed through the API, dropped within 7 days by its own migration
+  (SUPABASE.md, "Snapshot of 6 December 2026").
 - Students read their own `job_clicks` rows (and nobody else's);
   `my_opened_jobs()` returns them per job with title, company and whether
   it's still live.

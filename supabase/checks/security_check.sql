@@ -2106,10 +2106,12 @@ begin
       select 'authenticated:INSERT ' || c from unnest(array['id', 'user_id', 'created_at', 'last_seen_at']) c
       where has_column_privilege('authenticated', 'public.saved_searches', c, 'INSERT')
       union all
-      select 'authenticated:UPDATE ' || c from unnest(array['id', 'user_id', 'params', 'created_at']) c
+      select 'authenticated:UPDATE ' || c from unnest(array['id', 'user_id', 'created_at', 'is_preferences']) c
       where has_column_privilege('authenticated', 'public.saved_searches', c, 'UPDATE')
     ) s(x);
-    results := pg_temp.res(results, 'saved_searches: nothing for anon; logged-in users insert only name and params, update only name and last seen', 'none', coalesce(v_err, 'none'), v_err is null);
+    -- params became updatable in 20261206090100, for the preferences row only
+    -- (trigger saved_search_params_locked, checked further down).
+    results := pg_temp.res(results, 'saved_searches: nothing for anon; logged-in users insert only name, params and is_preferences, update only name, params and last seen', 'none', coalesce(v_err, 'none'), v_err is null);
 
     begin
       perform set_config('request.jwt.claims', jsonb_build_object('sub', v_student, 'role', 'authenticated')::text, true);
@@ -2943,7 +2945,8 @@ begin
     exception when others then v_err := 'error: ' || sqlerrm;
     end;
     -- Example listings (supabase/seed/examples.sql) are left out, as in kpis.sql.
-    select (select count(*) from public.profiles where account_type = 'student') || ','
+    select (select count(*) from public.profiles p join auth.users u on u.id = p.id
+             where p.account_type = 'student' and u.email_confirmed_at is not null) || ','
            || (select count(*) from public.jobs j join public.companies c on c.id = j.company_id
                where j.status = 'published' and j.expires_at > now() and c.status = 'approved'
                  and not j.is_example and not c.is_example)
@@ -4266,6 +4269,119 @@ begin
       results := pg_temp.res(results, 'Company logos: deleting the account deletes the company with its logos; the log keeps the decisions without it',
                              '0 companies, 0 with its logos, log: 0 about it, ' || v_n || ' kept without it', v_s,
                              v_s = '0 companies, 0 with its logos, log: 0 about it, ' || v_n || ' kept without it');
+    end;
+
+    -- ----------------------------------------------------------------------
+    -- December 2026 (20261206090000, 20261206090100): the snapshot schema,
+    -- jobs.frequency, the preferences saved search, admin_stats() counting
+    -- only students who entered their code.
+    -- ----------------------------------------------------------------------
+    declare
+      v_pf_plain uuid;
+      v_a text;
+      v_b text;
+      v_c text;
+    begin
+      -- The snapshot: out of reach of the API, every copy locked.
+      select string_agg(x, ', ' order by x) into v_text from (
+        select r || ':schema ' || p from unnest(array['public', 'anon', 'authenticated']) r, unnest(array['USAGE', 'CREATE']) p
+        where to_regnamespace('snapshot_20261206') is not null
+          and (case when r = 'public' then exists (
+                 select 1 from pg_namespace n, aclexplode(n.nspacl) a
+                 where n.nspname = 'snapshot_20261206' and a.grantee = 0 and a.privilege_type = p)
+               else has_schema_privilege(r, 'snapshot_20261206', p) end)
+        union all
+        select r || ':' || c.relname || ' ' || p
+        from pg_class c join pg_namespace n on n.oid = c.relnamespace,
+             unnest(array['anon', 'authenticated']) r,
+             unnest(array['SELECT', 'INSERT', 'UPDATE', 'DELETE', 'TRUNCATE', 'REFERENCES', 'TRIGGER']) p
+        where n.nspname = 'snapshot_20261206' and c.relkind = 'r'
+          and (has_table_privilege(r, c.oid, p)
+               or (p in ('SELECT', 'INSERT', 'UPDATE', 'REFERENCES') and has_any_column_privilege(r, c.oid, p)))
+        union all
+        select 'public:' || c.relname
+        from pg_class c join pg_namespace n on n.oid = c.relnamespace, aclexplode(c.relacl) a
+        where n.nspname = 'snapshot_20261206' and a.grantee = 0
+      ) s(x);
+      results := pg_temp.res(results, 'Snapshot: anon and authenticated can''t use the schema snapshot_20261206 or read any copy in it',
+                             'none', coalesce(v_text, 'none'), v_text is null);
+
+      select string_agg(c.relname, ', ' order by c.relname) into v_text
+      from pg_class c join pg_namespace n on n.oid = c.relnamespace
+      where n.nspname = 'snapshot_20261206' and c.relkind = 'r'
+        and (not c.relrowsecurity or exists (select 1 from pg_policy pol where pol.polrelid = c.oid));
+      results := pg_temp.res(results, 'Snapshot: RLS is on for every copy, with no policies', 'all',
+                             coalesce('not: ' || v_text, 'all'), v_text is null);
+
+      select string_agg(c.relname, ', ' order by c.relname) into v_text
+      from pg_class c join pg_namespace n on n.oid = c.relnamespace
+      where n.nspname = 'public' and c.relkind in ('r', 'p')
+        and to_regclass('snapshot_20261206.' || quote_ident(c.relname)) is null;
+      results := pg_temp.res(results, 'Snapshot: every table in public has a copy', 'all',
+                             coalesce('missing: ' || v_text, 'all'), v_text is null);
+
+      -- jobs.frequency
+      select string_agg(r || ' ' || p, '; ' order by r, p) into v_text from (
+        select r, p from unnest(array['anon', 'authenticated']) r, unnest(array['SELECT', 'INSERT', 'UPDATE']) p
+        where has_column_privilege(r, 'public.jobs', 'frequency', p)
+      ) x;
+      results := pg_temp.res(results, 'Frequency: everyone reads it, only logged-in users (owners, by policy) write it',
+                             'anon SELECT; authenticated INSERT; authenticated SELECT; authenticated UPDATE', coalesce(v_text, 'none'),
+                             v_text = 'anon SELECT; authenticated INSERT; authenticated SELECT; authenticated UPDATE');
+
+      begin
+        update public.jobs set frequency = 'weekly' where id = v_job_draft;
+        v_err := 'updated';
+      exception when others then v_err := 'error: ' || sqlerrm;
+      end;
+      results := pg_temp.res(results, 'Frequency: a value other than one_off or recurring is refused', 'error', v_err, v_err like 'error:%');
+
+      v_text := pg_temp.lg(null, 'select ''read, '' || count(*) filter (where frequency is not null) || '' set'' from public.jobs where title like ''Check%''');
+      results := pg_temp.res(results, 'Frequency: anon reads it on the jobs it can see; existing jobs keep it empty', 'read, 0 set', v_text, v_text = 'read, 0 set');
+
+      -- The preferences saved search
+      v_a := pg_temp.lg(v_student, 'insert into public.saved_searches (name, params, is_preferences) values (''Check preferences'', ''area=3'', true) returning ''saved''');
+      v_b := pg_temp.lg(v_student, 'insert into public.saved_searches (name, params, is_preferences) values (''Check preferences 2'', ''area=4'', true) returning ''saved''');
+      results := pg_temp.res(results, 'Preferences: a student saves one preferences row, never a second', 'saved, error',
+                             v_a || ', ' || v_b, v_a = 'saved' and v_b like 'error:%');
+
+      v_a := pg_temp.lg(v_student, 'update public.saved_searches set params = ''area=4&when=weekends'' where is_preferences returning params');
+      results := pg_temp.res(results, 'Preferences: the student updates the filters of their preferences row', 'area=4&when=weekends', v_a, v_a = 'area=4&when=weekends');
+
+      insert into public.saved_searches (user_id, name, params) values (v_student, 'Check plain search', 'q=barista') returning id into v_pf_plain;
+      v_a := pg_temp.lg(v_student, format('update public.saved_searches set params = ''q=waiter'' where id = %L returning params', v_pf_plain));
+      begin
+        update public.saved_searches set params = 'q=waiter' where id = v_pf_plain;
+        v_b := 'updated';
+      exception when others then v_b := 'error: ' || sqlerrm;
+      end;
+      select params into v_c from public.saved_searches where id = v_pf_plain;
+      results := pg_temp.res(results, 'Preferences: the filters of any other saved search can''t be changed, not even in the dashboard', 'error, error, q=barista',
+                             v_a || ', ' || v_b || ', ' || v_c, v_a like 'error:%' and v_b like 'error:%' and v_c = 'q=barista');
+
+      v_a := pg_temp.lg(v_student, format('update public.saved_searches set is_preferences = true where id = %L returning ''changed''', v_pf_plain));
+      begin
+        update public.saved_searches set is_preferences = false where user_id = v_student and is_preferences;
+        v_b := 'changed';
+      exception when others then v_b := 'error: ' || sqlerrm;
+      end;
+      select count(*)::text into v_c from public.saved_searches where user_id = v_student and is_preferences;
+      results := pg_temp.res(results, 'Preferences: is_preferences never changes after insert, not even in the dashboard', 'error, error, 1 preferences row',
+                             v_a || ', ' || v_b || ', ' || v_c || ' preferences row', v_a like 'error:%' and v_b like 'error:%' and v_c = '1');
+
+      v_a := pg_temp.lg(v_company, 'insert into public.saved_searches (name, params, is_preferences) values (''Check company prefs'', ''area=3'', true) returning ''saved''');
+      v_b := pg_temp.lg(v_lookalike, 'select count(*)::text from public.saved_searches where is_preferences');
+      results := pg_temp.res(results, 'Preferences: a company account can''t save any; nobody else sees a student''s', 'error, 0',
+                             v_a || ', ' || v_b, v_a like 'error:%' and v_b = '0');
+
+      -- admin_stats(): students who never entered their code are left out.
+      v_a := pg_temp.lg(v_other, 'select students::text from public.admin_stats()');
+      select count(*)::text into v_b from public.profiles p join auth.users u on u.id = p.id
+      where p.account_type = 'student' and u.email_confirmed_at is not null;
+      select count(*)::text into v_c from public.profiles p join auth.users u on u.id = p.id
+      where p.account_type = 'student' and u.email_confirmed_at is null;
+      results := pg_temp.res(results, 'admin_stats counts only students who entered their code (the test students never did)',
+                             v_b || ', leaving out ' || v_c, v_a || ', leaving out ' || v_c, v_a = v_b and v_c::int > 0);
     end;
 
     -- ----------------------------------------------------------------------
