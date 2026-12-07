@@ -149,7 +149,7 @@ function timeoutSignal(ms) {
 export async function fetchJobs(filters, { limit = 200, timeoutMs = JOBS_TIMEOUT_MS } = {}) {
   // The company's id lets each card ask for its logo (companyLogos.js): the
   // list itself carries no logos.
-  let query = filtered(liveJobs(LIST_COLUMNS + ', companies!inner(id, name, status, is_example)'), filters).abortSignal(timeoutSignal(timeoutMs));
+  let query = filtered(liveJobs(LIST_COLUMNS + ', companies!inner(id, name, status, is_example, advertiser_type)'), filters).abortSignal(timeoutSignal(timeoutMs));
   // Real listings always before example ones (false sorts first), whatever
   // the order below; asked of the database so a limit (the home page's 5)
   // takes real listings first. Pages that re-sort use realFirst().
@@ -188,7 +188,7 @@ export async function countLiveJobs(orFilter, { timeoutMs = JOBS_TIMEOUT_MS } = 
 // The home page's map: live jobs with an exact location, real listings first,
 // newest first. Asked only once the map is about to scroll into view.
 export async function fetchMapJobs({ limit = 200, timeoutMs = JOBS_TIMEOUT_MS } = {}) {
-  const { data, error } = await liveJobs(LIST_COLUMNS + ', companies!inner(name, status, is_example)')
+  const { data, error } = await liveJobs(LIST_COLUMNS + ', companies!inner(name, status, is_example, advertiser_type)')
     .eq('remote', false)
     .eq('show_exact_location', true)
     .not('latitude', 'is', null)
@@ -264,7 +264,7 @@ export async function fetchJob(id) {
   if (!UUID.test(id || '')) return null;
   // The job page also needs the station's position, for its small map.
   const columns = LIST_COLUMNS.replace('metro_stations(name, lines)', 'metro_stations(name, lines, latitude, longitude)');
-  const { data, error } = await liveJobs(columns + ', description, expires_at, companies!inner(id, name, website, description, status, is_example)')
+  const { data, error } = await liveJobs(columns + ', description, expires_at, companies!inner(id, name, website, description, status, is_example, advertiser_type)')
     .eq('id', id)
     .maybeSingle();
   if (error) throw error;
@@ -310,6 +310,11 @@ export function metroLabel(job) {
 // (example.jobRest: " listing, not a real job").
 export const exampleJobLabel = () => t('example.tag') + t('example.jobRest');
 export const exampleCompanyLabel = () => t('example.tag') + t('example.companyRest');
+// A private person or family (companies.advertiser_type 'private', migration
+// 20261207130000), not a business: a job (through its company) or a company.
+// Their listings carry the "Private" tag (PrivateTag.jsx).
+export const isPrivatePoster = (x) =>
+  Boolean(x && (x.advertiser_type === 'private' || (x.companies && x.companies.advertiser_type === 'private')));
 export const isExample = (job) => Boolean(job && (job.is_example || (job.companies && job.companies.is_example)));
 // The made-up application link and email the Apply demo shows for an
 // example job. Always under .example, a domain reserved so it can never
@@ -438,7 +443,7 @@ export async function fetchCompany(id) {
   if (!UUID.test(id || '')) return null;
   const { data, error } = await supabase
     .from('companies')
-    .select('id, name, website, description, status, is_example')
+    .select('id, name, website, description, status, is_example, advertiser_type')
     .eq('id', id)
     .eq('status', 'approved')
     .maybeSingle();

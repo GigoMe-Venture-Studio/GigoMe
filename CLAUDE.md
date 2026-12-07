@@ -635,6 +635,32 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   status, so it is never submitted without a contact; a published job is
   edited in one update that sends it back to `pending`. Contact email is read
   only through `get_company_contact_email()`. Styles in `employer.css`.
+- Private posters (a private person or family, e.g. a parent looking for a
+  tutor; `companies.advertiser_type` `private`, else `business`; migration
+  `20261207130000`, SUPABASE.md "Private advertisers"): `/employers/setup`
+  starts with "Who's posting?" (`AdvertiserChoice.jsx`: "A business or
+  organisation" / "A private person or family", each with its line; no
+  default; Continue, then the form with "Posting as: ... Change"). Private:
+  the name field is "Name shown on your listings" with the hint (first
+  name and area), no website, no logo (`CompanyForm` `advertiserType`;
+  the dashboard has no Logo card for them and shows "Who's posting",
+  changeable in the edit form only while pending: `chooseType`). Everything
+  else, review included, is the same. Their job form: no category picker
+  (always `tutoring_education`, one line says so), no place field, pin or
+  "Only show the area" (area only; the database drops them too: trigger
+  `job_area_only_private`), and "Don't include your child's name, age,
+  school or your address." under the description. `isPrivatePoster()`
+  (`jobs.js`, a job or a company) decides the "Private" tag
+  (`PrivateTag.jsx`, the neutral `.tag`, "Privato" in Italian, screen
+  readers hear "Private: a private person, not a business") right after
+  the name on job cards, job pages, company pages and /admin's companies
+  and jobs waiting; business listings get none. Private job pages add one
+  line above "How to apply" (`.private-safety`, link to /safety). /employers
+  has "Parents and private people can post too" after "Free to list jobs",
+  with "Sign up as a private person" (logged out: brings the login into
+  view). Every query that shows a job's or company's name reads
+  `advertiser_type`. Checked in `private.test.js`; the other suites go
+  through the first step with `chooseWho()` (`tests/e2e/lib/emock.js`).
 - Moderation: `src/pages/Admin.jsx` (`/admin`, logic in `src/lib/admin.js`,
   styles in `admin.css`). Only admins (`is_admin()`); everyone else, logged
   out included, gets the 404 page, and the database refuses them anyway.
@@ -1018,6 +1044,15 @@ Schema rules
   Nothing ever downgrades an account automatically.
 - `universities` is read-only for `anon` and `authenticated` (no write grants,
   no write policies). It is changed only in the dashboard.
+- `companies.advertiser_type` (`business` default, `private`): read like
+  the name, insert and update grants for `authenticated` like the other
+  company columns; owners change it only while the company is pending
+  (trigger `companies_advertiser_type_locked`, admins and the dashboard
+  excepted). A private advertiser's jobs keep only the area: trigger
+  `job_area_only_private` (fires before `job_location_privacy` by name, on
+  every insert and update) empties `location`, the pin and the nearest
+  station. Both have rows in the security check and deliberate mistakes in
+  `run-check.sh`.
 - Company accounts create and edit their own company (one per account) but
   never its `status`. Creating it requires `terms_accepted_at` (the owner
   ticked the Terms box); a trigger replaces whatever time is sent with

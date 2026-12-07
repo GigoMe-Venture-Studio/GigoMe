@@ -2,6 +2,7 @@ import JobText from './JobText.jsx';
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import ExampleTag from './ExampleTag.jsx';
+import PrivateTag from './PrivateTag.jsx';
 import CompanyLogo from './CompanyLogo.jsx';
 import { useCompanyLogo } from '../lib/companyLogos.js';
 import ReportJob from './ReportJob.jsx';
@@ -17,6 +18,7 @@ import {
   hoursLabel,
   isExample,
   isNew,
+  isPrivatePoster,
   languageLabels,
   metroLabel,
   payLabel,
@@ -44,6 +46,9 @@ export default function JobView({ job, apply, preview = false }) {
   // owners read their own company's logo).
   const logo = useCompanyLogo(company.id);
   const site = websiteHref(company.website);
+  // A private person or family: the "Private" tag next to their name and a
+  // safety line above "How to apply".
+  const priv = isPrivatePoster(job);
   const companyName = preview ? <span>{company.name}</span> : <Link to={`/companies/${company.id}`}>{company.name}</Link>;
   // Three parts, in this order: the head (title to facts), "How to apply",
   // then the rest. On phones they stack, so "Apply" is on the first screen;
@@ -76,7 +81,7 @@ export default function JobView({ job, apply, preview = false }) {
               )}
             </div>
           </div>
-          <p className="detail-co">{companyName}</p>
+          <p className="detail-co">{companyName}{priv && <> <PrivateTag /></>}</p>
         </div>
         <div className="tags">
           {isExample(job) && <ExampleTag />}
@@ -107,6 +112,11 @@ export default function JobView({ job, apply, preview = false }) {
         </dl>
       </div>
       <aside className="detail-apply" aria-label={t('jobPage.howToApply')}>
+        {priv && (
+          <p className="private-safety">
+            {t('jobPage.privateSafety', { link: (s) => (preview ? <span className="link-like">{s}</span> : <Link to="/safety">{s}</Link>) })}
+          </p>
+        )}
         <div className="apply">
           {apply}
           {/* On-site jobs only, at the bottom of the box: it never pushes "Apply" down. */}

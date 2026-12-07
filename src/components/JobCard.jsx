@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
 import ExampleTag from './ExampleTag.jsx';
+import PrivateTag from './PrivateTag.jsx';
 import CompanyLogo from './CompanyLogo.jsx';
 import SaveButton from './SaveButton.jsx';
 import {
@@ -10,6 +11,7 @@ import {
   hoursLabel,
   isExample,
   isNew,
+  isPrivatePoster,
   metroLabel,
   payLabel,
   placeLabel,
@@ -30,7 +32,8 @@ import { useT } from '../lib/useLang.js';
 // there is none) with when it was posted, the tags, then type, category,
 // place and hours. On phones the pay comes right under the company.
 // An example listing (made up for testers) has a small "Example" tag right
-// after the company, before the other tags.
+// after the company, before the other tags; a private poster's (a private
+// person or family) a "Private" tag in the same place.
 export default function JobCard({ job, distance = null, save = true }) {
   const t = useT();
   const metro = metroLabel(job);
@@ -38,6 +41,7 @@ export default function JobCard({ job, distance = null, save = true }) {
   // "One-off, Sat 13 Dec" or "Recurring", with the schedule tags so it wraps with them.
   const freq = frequencyTag(job);
   const example = isExample(job);
+  const priv = isPrivatePoster(job);
   const company = job.companies ? job.companies.name : '';
   const pay = payLabel(job);
   const logo = useCompanyLogo(job.companies && job.companies.id);
@@ -47,9 +51,10 @@ export default function JobCard({ job, distance = null, save = true }) {
         <CompanyLogo name={company} logo={logo} className="role-mono" />
         <div className="role-head">
           <span className="role-title">{job.title}</span>
-          {(company || example) && (
+          {(company || example || priv) && (
             <span className="role-co-line">
               {company && <span className="role-co">{company}</span>}
+              {priv && <PrivateTag />}
               {example && <ExampleTag />}
             </span>
           )}

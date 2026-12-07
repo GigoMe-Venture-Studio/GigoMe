@@ -52,7 +52,8 @@ function DashboardPage() {
       <h1 className="page-title">{company.name}</h1>
       {flash && <p className="home-notice dash-flash" role="status">{flash}</p>}
       <CompanySection company={company} onSaved={account.setCompany} />
-      <LogoSection company={company} />
+      {/* No logo for a private person or family (only their name and area). */}
+      {company.advertiser_type !== 'private' && <LogoSection company={company} />}
       <JobsSection company={company} />
     </div>
   );
@@ -69,6 +70,9 @@ function CompanySection({ company, onSaved }) {
   const site = websiteHref(company.website);
   // Once approved, only GigoMe changes the name and website.
   const locked = company.status === 'approved';
+  // A private person or family: no website; "Who's posting?" can be changed
+  // while the company is pending (the database refuses it after).
+  const priv = company.advertiser_type === 'private';
 
   async function onSave(fields) {
     const updated = await updateCompany(company.id, fields);
@@ -86,12 +90,13 @@ function CompanySection({ company, onSaved }) {
       </div>
       <p className="dash-status-text">{COMPANY_STATUS[company.status].text}</p>
       {editing ? (
-        <CompanyForm initial={company} identityLocked={locked} submitLabel={t('dashboard.saveChanges')} onSave={onSave} onCancel={() => setEditing(false)} />
+        <CompanyForm initial={company} identityLocked={locked} chooseType={company.status === 'pending'} submitLabel={t('dashboard.saveChanges')} onSave={onSave} onCancel={() => setEditing(false)} />
       ) : (
         <>
           <dl className="dash-facts">
-            <div><dt>{t('dashboard.name')}</dt><dd>{company.name}</dd></div>
-            <div><dt>{t('dashboard.website')}</dt><dd>{site ? <a href={site} target="_blank" rel="noopener noreferrer">{websiteText(company.website)}</a> : <span className="muted">{t('dashboard.websiteNone')}</span>}</dd></div>
+            <div><dt>{t('dashboard.who')}</dt><dd>{t(`setup.who.${priv ? 'private' : 'business'}`)}</dd></div>
+            <div><dt>{priv ? t('companyForm.privateNameLabel') : t('dashboard.name')}</dt><dd>{company.name}</dd></div>
+            {!priv && <div><dt>{t('dashboard.website')}</dt><dd>{site ? <a href={site} target="_blank" rel="noopener noreferrer">{websiteText(company.website)}</a> : <span className="muted">{t('dashboard.websiteNone')}</span>}</dd></div>}
           </dl>
           {locked && (
             <p className="field-hint locked-hint">

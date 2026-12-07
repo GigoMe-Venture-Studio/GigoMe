@@ -46,7 +46,8 @@ async function emock(ctx, opts = {}) {
         if (b.status || b.owner_id) return j(403, { code: '42501', message: 'permission denied' });
         if (!b.terms_accepted_at) return j(403, { code: '42501', message: 'new row violates row-level security policy for table "companies"' });
         if (opts.companyFail) return j(500, { message: 'boom' });
-        db.company = { id: 'c1', owner_id: 'u1', status: 'pending', ...b };
+        if (b.advertiser_type && !['business', 'private'].includes(b.advertiser_type)) return j(400, { code: '23514', message: 'new row violates check constraint "companies_advertiser_type_check"' });
+        db.company = { id: 'c1', owner_id: 'u1', status: 'pending', advertiser_type: 'business', ...b };
         return single ? j(201, pick(db.company)) : j(201, [pick(db.company)]);
       }
       if (method === 'PATCH') {
@@ -54,6 +55,9 @@ async function emock(ctx, opts = {}) {
         if (b.status) return j(403, { code: '42501', message: 'permission denied' });
         if (db.company.status === 'approved' && (('name' in b && b.name !== db.company.name) || ('website' in b && b.website !== db.company.website)))
           return j(403, { code: '42501', message: 'Once a company is approved, only GigoMe can change its name and website.' });
+        // companies_advertiser_type_locked: only while pending.
+        if (db.company.status !== 'pending' && 'advertiser_type' in b && b.advertiser_type !== (db.company.advertiser_type || 'business'))
+          return j(403, { code: '42501', message: 'Who is posting can only be changed while the profile is in review. Write to hello@gigome.org to change it.' });
         Object.assign(db.company, b);
         return single ? j(200, pick(db.company)) : j(200, [pick(db.company)]);
       }
@@ -97,11 +101,13 @@ async function emock(ctx, opts = {}) {
       rows = rows.map(pick);
       return single ? (rows[0] ? j(200, rows[0]) : j(406, { code: 'PGRST116' })) : j(200, rows);
     }
+    // job_area_only_private: a private advertiser's job keeps the area only.
+    const areaOnly = (row) => { if (db.company && db.company.advertiser_type === 'private') Object.assign(row, { location: null, show_exact_location: false, latitude: null, longitude: null }); return row; };
     if (path === '/rest/v1/jobs' && method === 'POST') {
       const b = body(); log.req.push({ method, path, body: b });
       if (['review_note', 'reviewed_by', 'reviewed_at'].some((k) => k in b)) return j(403, { code: '42501', message: 'permission denied' });
       if (!(b.status === 'draft' || (b.status === 'pending' && db.company.status === 'approved'))) return rls(r);
-      const row = { id: 'j' + db.seq++, created_at: new Date().toISOString(), expires_at: new Date(Date.now() + 60 * 864e5).toISOString(), review_note: null, reviewed_at: null, ...b };
+      const row = areaOnly({ id: 'j' + db.seq++, created_at: new Date().toISOString(), expires_at: new Date(Date.now() + 60 * 864e5).toISOString(), review_note: null, reviewed_at: null, ...b });
       db.jobs.unshift(row);
       return single ? j(201, pick(row)) : j(201, [pick(row)]);
     }
@@ -112,7 +118,7 @@ async function emock(ctx, opts = {}) {
       if (!row || row.status === 'rejected') return r.fulfill({ status: 204, body: '' });
       const next = { ...row, ...b };
       if (!(['draft', 'closed'].includes(next.status) || (next.status === 'pending' && db.company.status === 'approved'))) return rls(r);
-      Object.assign(row, b);
+      areaOnly(Object.assign(row, b));
       return r.fulfill({ status: 204, body: '' });
     }
     if (path === '/rest/v1/jobs' && method === 'DELETE') {
@@ -131,4 +137,10 @@ async function employerLogin(p, base, email = 'owner@cafe.it') {
   await p.fill('input[name=email]', email); await p.click('text=Email me a code instead'); await p.waitForTimeout(300);
   await p.fill('input[name=code]', '123456'); await p.waitForTimeout(900);
 }
-module.exports = { emock, employerLogin, login, webpLogo };
+// The first step of /employers/setup: "Who's posting?" (any language).
+async function chooseWho(p, type = 'business') {
+  await p.waitForSelector('.who-step input[name=advertiser_type]');
+  await p.check(`.who-step input[name=advertiser_type][value=${type}]`);
+  await p.click('.who-step button[type=submit]'); await p.waitForSelector('input[name=company_name]');
+}
+module.exports = { emock, employerLogin, login, webpLogo, chooseWho };

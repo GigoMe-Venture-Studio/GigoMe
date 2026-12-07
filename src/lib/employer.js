@@ -5,7 +5,7 @@ import { t } from './i18n.js';
 
 // contact_email isn't readable directly: get_company_contact_email() returns it
 // to the owner (and admins).
-const COMPANY_COLUMNS = 'id, name, website, description, status';
+const COMPANY_COLUMNS = 'id, name, website, description, status, advertiser_type';
 const JOB_COLUMNS =
   'id, title, description, job_type, location, remote, hours_per_week, pay, italian_level, start_date, expires_at, ' +
   'status, created_at, review_note, reviewed_at, area_id, latitude, longitude, show_exact_location, category, schedule, languages, ' +

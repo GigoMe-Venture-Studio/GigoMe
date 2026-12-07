@@ -281,6 +281,21 @@ the `moderation_log` table).
   once, replaces any logo waiting, and is logged like the other decisions;
   "Remove logo" there takes a logo down (also for one that turns out to be
   a problem after approval).
+- **Private posters** (marked "Private" next to the name, in the
+  companies and jobs waiting): a private person or family, usually a
+  parent looking for a tutor. They post under a first name and area
+  ("Giulia, Città Studi"), with no website or logo, tutoring and education
+  jobs only, and only the area of Milan (the database drops any address or
+  pin). Before approving, check: the name is a first name and an area, not
+  a full name or a business (a business that picked "private" should be
+  rejected and told to sign up as a business, or moved by hand: change
+  `advertiser_type` in the Table Editor); the login and contact emails look
+  like the same real person; the description names no child, age, school
+  or address. For their jobs, also check the description for a child's
+  name, age or school, a street address or a phone number, and that the
+  pay is a real amount for tutoring. Students see a "Private" tag and a
+  safety line on these jobs; the Privacy Notice and Terms cover private
+  advertisers in section 13.
 - **Jobs waiting:** tick the five checklist items honestly; Publish stays off
   until all five are ticked. Request changes or reject with a note: the
   employer sees it on their dashboard.

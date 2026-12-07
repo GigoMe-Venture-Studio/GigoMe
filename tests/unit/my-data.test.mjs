@@ -18,3 +18,13 @@ test('Download my data exports every job column the employer form writes', () =>
   const missing = [...editor].filter((c) => !exported.has(c) && c !== 'pay_hourly');
   assert.deepEqual(missing, []);
 });
+
+// The company's own columns too (advertiser_type: business or private).
+test('Download my data exports every company column the dashboard reads', () => {
+  const src = (file) => readFileSync(`${REPO}/${file}`, 'utf8');
+  const listed = src('src/lib/employer.js').match(/const COMPANY_COLUMNS = '([^']*)'/)[1].split(',').map((s) => s.trim());
+  const m = src('src/lib/myData.js').match(/\.from\('companies'\)\.select\('([^']*)'\)/);
+  const exported = new Set(m[1].split(',').map((s) => s.trim()));
+  assert.deepEqual(listed.filter((c) => !exported.has(c)), []);
+  assert.ok(exported.has('advertiser_type'));
+});

@@ -5,10 +5,11 @@ import PageShell from '../components/PageShell.jsx';
 import ConfigError from '../components/ConfigError.jsx';
 import JobCard from '../components/JobCard.jsx';
 import ExampleTag from '../components/ExampleTag.jsx';
+import PrivateTag from '../components/PrivateTag.jsx';
 import CompanyLogo from '../components/CompanyLogo.jsx';
 import { useCompanyLogo } from '../lib/companyLogos.js';
 import { supabase } from '../lib/supabase.js';
-import { fetchCompany, fetchJobs, websiteHref, websiteText } from '../lib/jobs.js';
+import { fetchCompany, fetchJobs, isPrivatePoster, websiteHref, websiteText } from '../lib/jobs.js';
 import { shortText, usePageMeta } from '../lib/seo.js';
 import { useSession } from '../lib/useSession.js';
 import { useSavedJobs } from '../lib/saved.js';
@@ -85,6 +86,7 @@ function CompanyPage() {
         <div className="company-ident">
           <CompanyLogo name={company.name} logo={logo} large />
           <h1 className="page-title">{company.name}</h1>
+          {isPrivatePoster(company) && <PrivateTag />}
         </div>
         <FollowButton company={company} />
       </div>
