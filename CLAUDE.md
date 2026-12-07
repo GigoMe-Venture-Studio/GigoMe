@@ -412,11 +412,18 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   Checked in `frequency.test.js`.
 - `src/components/PageShell.jsx`: the `<main>` frame for every page except
   the home page. `src/components/SiteFooter.jsx`: the footer on every page
-  (rendered once in `App.jsx`: "For employers" when logged out, "How it
+  (rendered once in `App.jsx`: the logo, `public/brand/footer-wordmark.webp`
+  (the wordmark in white for the plum footer, 30px high, alt "GigoMe",
+  links to `/`; rebuilt from `logo-wordmark.png` by `node
+  scripts/build-footer-logo.mjs`), "For employers" when logged out, "How it
   works", "Staying safe", "Partners", the legal texts and "Give feedback", and icon
-  links to GigoMe's LinkedIn and Instagram: our own inline SVGs, named for
+  links to GigoMe's LinkedIn and Instagram: our own inline SVGs, 24px in
+  44px tap areas, named for
   screen readers (`footer.linkedin` / `footer.instagram`), a new tab with
-  `rel="noopener noreferrer"`; nothing is loaded from either site). Their
+  `rel="noopener noreferrer"`; nothing is loaded from either site). No
+  extra room under the links: at the bottom of the page the Feedback
+  button sits beside the last line, in the empty right-hand side, and
+  covers nothing (checked with the logo and icons in `cards.test.js`). Their
   addresses are set in `src/lib/social.js` only; `index.html` repeats them
   as `sameAs` in the WebSite block (`tests/unit/social.test.mjs` fails if
   the two differ).
@@ -786,7 +793,8 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   referenced from `index.html` with absolute https://gigome.org URLs, with
   `og:image:alt`; `tests/unit/share-preview.test.mjs` checks both and that
   the line matches the headline), and `brand/` (the
-  original logo JPEGs, transparent PNGs cut from them, and the header WebPs).
+  original logo JPEGs, transparent PNGs cut from them, the header WebPs and
+  the footer's white `footer-wordmark.webp`).
   Don't put the logo or other images in auth emails: they get blocked and
   hurt deliverability.
 - `wrangler.jsonc`: assets from `./dist`, `not_found_handling`
