@@ -224,7 +224,6 @@ async function ctxWith(b, opts = {}, mopts = {}, dev = desk) {
     await employerLogin(p, E); ok(!(await txt(p, 'main')).includes('follow your company'), 'pending company: no follower count');
     await ctx.close(); }
 
-  console.log(`${pass} passed, ${fail} failed`);
   // Focus follows "Report this job" and "Save this search": into the form, back
   // to the button on Cancel, onto the confirmation once sent.
   { const { ctx, p } = await ctxWith(b);
@@ -266,5 +265,6 @@ async function ctxWith(b, opts = {}, mopts = {}, dev = desk) {
     ok(await p.locator('.card-save').count() > 0, 'saved jobs failed to load: Save buttons still on /jobs: ' + await p.locator('.card-save').count());
     await ctx.close(); }
 
+  console.log(`${pass} passed, ${fail} failed`);
   await b.close();
 })();
