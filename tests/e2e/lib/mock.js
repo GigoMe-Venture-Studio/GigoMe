@@ -213,10 +213,32 @@ async function mock(ctx, opts = {}) {
     }
     // ---- saved searches, follows, opened jobs (students)
     if (path === '/rest/v1/saved_searches') {
+      // The student's preferences: one row with is_preferences (opts.preferences
+      // = its params; log.prefs, null once deleted). Requests for it
+      // (is_preferences=eq.true, or a POST with it) go to log.prefReq, not
+      // log.searchReq; it's in a GET only without an is_preferences filter.
+      if (log.prefs === undefined) log.prefs = opts.preferences != null ? { id: 'pref1', name: 'Preferences', params: opts.preferences, is_preferences: true, created_at: ago(3), last_seen_at: ago(3) } : null;
+      const isPrefs = url.searchParams.get('is_preferences');
+      const pbody = method === 'POST' || method === 'PATCH' ? req.postDataJSON() : null;
+      if (isPrefs === 'eq.true' || (method === 'POST' && pbody && pbody.is_preferences)) {
+        log.prefReq = log.prefReq || []; log.prefReq.push({ method, search: url.search, body: pbody });
+        const single = /vnd\.pgrst\.object/.test(req.headers()['accept'] || '');
+        if (opts.prefFail && (method === 'GET' || opts.prefFail === 'all')) return j(500, { message: 'boom' });
+        if (method === 'GET') { const rows = log.prefs ? [{ id: log.prefs.id, params: log.prefs.params }] : []; return single ? (rows[0] ? j(200, rows[0]) : j(406, { code: 'PGRST116' })) : j(200, rows); }
+        if (method === 'POST') {
+          if (profile.account_type !== 'student') return j(403, { code: '42501', message: 'rls' });
+          if (opts.saveLimit) return j(400, { code: '54000', message: 'Daily limit reached: you can save jobs or searches and follow companies up to 50 times a day. Try again tomorrow.' });
+          if (log.prefs) return j(409, { code: '23505', message: 'duplicate key value violates unique constraint "saved_searches_one_preferences_idx"' });
+          log.prefs = { id: 'pref' + ((log.prefReq || []).length + 1), name: pbody.name, params: pbody.params, is_preferences: true, created_at: new Date().toISOString(), last_seen_at: new Date().toISOString() };
+          return single ? j(201, { id: log.prefs.id }) : j(201, [{ id: log.prefs.id }]);
+        }
+        if (method === 'PATCH') { if (log.prefs && 'params' in pbody) log.prefs.params = pbody.params; return r.fulfill({ status: 204, body: '' }); }
+        if (method === 'DELETE') { log.prefs = null; return r.fulfill({ status: 204, body: '' }); }
+      }
       log.searches = log.searches || (opts.searches || []).map((x) => ({ ...x })); log.searchReq = log.searchReq || [];
-      const body = method === 'POST' || method === 'PATCH' ? req.postDataJSON() : null;
+      const body = pbody;
       log.searchReq.push({ method, search: url.search, body });
-      if (method === 'GET') return j(200, log.searches);
+      if (method === 'GET') return j(200, isPrefs === 'eq.false' || !log.prefs ? log.searches : [...log.searches, { ...log.prefs }]);
       if (method === 'POST') { if (opts.searchFail) return j(400, { code: 'P0001', message: opts.searchFail }); log.searches.unshift({ id: 'ss' + (log.searches.length + 1), created_at: new Date().toISOString(), last_seen_at: new Date().toISOString(), ...body }); return r.fulfill({ status: 201, body: '' }); }
       if (method === 'PATCH') { const id = url.searchParams.get('id').slice(3); const row = log.searches.find((x) => x.id === id); if (row) row.last_seen_at = new Date().toISOString(); return r.fulfill({ status: 204, body: '' }); }
       if (method === 'DELETE') { const id = url.searchParams.get('id').slice(3); log.searches = log.searches.filter((x) => x.id !== id); return r.fulfill({ status: 204, body: '' }); }

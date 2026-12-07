@@ -40,6 +40,7 @@ const PAGES = [
   [/^welcome\./, '/welcome'],
   [/^(account|myData)\./, '/account'],
   [/^profile\./, '/welcome and /account (profile fields)'],
+  [/^prefs\./, '/account, / and /jobs (student preferences)'],
   [/^signup\./, 'After signing up (confirmation)'],
   [/^termsBox\./, 'Terms checkbox'],
   [/^logout\./, 'Log out'],

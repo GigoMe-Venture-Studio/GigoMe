@@ -439,6 +439,7 @@ the free plan.
 | Email language: "en" or "it", so the login code email comes in the language the site was used in (Supabase Auth's user metadata; set when the account is made, updated after login and when a logged-in user switches; in "Download my data") | The account is deleted |
 | Saved jobs | Removed, the account is deleted, or 89 days after the job ended |
 | Saved searches: a name, the filters, when last opened | Deleted, or the account is deleted |
+| Preferences ("What you're looking for" on /account, optional): /jobs filters only (area, category, when, how often, Italian, minimum pay, languages), stored as one saved search marked `is_preferences`. Used only to show that student matching jobs first ("For you" on the home page, "Match my preferences" on /jobs); employers never see them. In "Download my data" | "Clear my preferences", or the account is deleted |
 | Companies followed (the company sees only a count) | Unfollowed, the company is deleted, or the account is deleted |
 | Apply clicks: which job and when "Apply" was pressed. The student sees their own as "Jobs you opened"; admins see all; employers see counts only | After 179 days, or when the account is deleted: kept without the user (anonymous), the day only |
 | Job reports they filed (admins only) | Kept after the account is deleted, without the reporter, and after the job or company is deleted, with only the job title and company name. Deleted 730 days after the report was resolved |

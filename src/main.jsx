@@ -26,6 +26,7 @@ import './styles/error.css';
 import './styles/legal.css';
 import './styles/signup.css';
 import './styles/info.css';
+import './styles/preferences.css';
 
 // The remembered language first (Italian is a separate download), then the site.
 initLang().finally(() => {

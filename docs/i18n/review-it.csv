@@ -179,6 +179,9 @@ Job lists and job pages (labels),area.elsewhere,Elsewhere in Milan,Altrove a Mil
 /jobs,jobs.minPayHint,Monthly pay counts by its hourly equivalent.,La paga mensile conta per il suo equivalente orario.
 /jobs,jobs.when,When,Quando
 /jobs,jobs.whenNote,flexible jobs always match,orari flessibili sempre inclusi
+/jobs,jobs.freq.label,How often,Con che frequenza
+/jobs,jobs.freq.one_off,One-off,Una tantum
+/jobs,jobs.freq.recurring,Recurring,Ricorrente
 /jobs,jobs.languages,Languages at work,Lingue sul lavoro
 /jobs,jobs.inArea_one,{count} job in this map area,{count} offerta in quest'area della mappa
 /jobs,jobs.inArea_other,{count} jobs in this map area,{count} offerte in quest'area della mappa
@@ -512,6 +515,24 @@ Job descriptions,description.headingDetails,Practical details,Dettagli pratici
 /account,account.typeToConfirm,Type {word} to confirm,Scrivi {word} per confermare
 /account,account.deletingBtn,Deleting…,Eliminazione…
 /account,account.deleteError,We couldn't delete your account. Check your connection and try again.,Non riusciamo a eliminare il tuo account. Controlla la connessione e riprova.
+"/account, / and /jobs (student preferences)",prefs.title,What you're looking for,Cosa stai cercando
+"/account, / and /jobs (student preferences)",prefs.complete,Your profile is {n}% complete,Il tuo profilo è completo al {n}%
+"/account, / and /jobs (student preferences)",prefs.lead,Optional. We use this only to show you matching jobs first. Employers never see it.,Facoltativo. Lo usiamo solo per mostrarti per prime le offerte adatte a te. I datori di lavoro non lo vedono mai.
+"/account, / and /jobs (student preferences)",prefs.none,No preference,Nessuna preferenza
+"/account, / and /jobs (student preferences)",prefs.save,Save preferences,Salva le preferenze
+"/account, / and /jobs (student preferences)",prefs.clear,Clear my preferences,Cancella le mie preferenze
+"/account, / and /jobs (student preferences)",prefs.saved,Your preferences are saved.,Preferenze salvate.
+"/account, / and /jobs (student preferences)",prefs.cleared,Your preferences are cleared.,Preferenze cancellate.
+"/account, / and /jobs (student preferences)",prefs.saveError,We couldn't save your preferences. Check your connection and try again.,Non riusciamo a salvare le tue preferenze. Controlla la connessione e riprova.
+"/account, / and /jobs (student preferences)",prefs.clearError,We couldn't clear your preferences. Check your connection and try again.,Non riusciamo a cancellare le tue preferenze. Controlla la connessione e riprova.
+"/account, / and /jobs (student preferences)",prefs.loadError,We couldn't load your preferences. Check your connection and reload the page.,Non riusciamo a caricare le tue preferenze. Controlla la connessione e ricarica la pagina.
+"/account, / and /jobs (student preferences)",prefs.limit,"Your preferences count as a saved search, and you already have {max}. Delete one on Saved jobs first.",Le tue preferenze contano come una ricerca salvata e ne hai già {max}. Prima eliminane una su Offerte salvate.
+"/account, / and /jobs (student preferences)",prefs.homeNudge,Your profile is {n}% complete. Tell us what you're looking for and we'll show you matching jobs first.,Il tuo profilo è completo al {n}%. Dicci cosa stai cercando e ti mostreremo per prime le offerte adatte a te.
+"/account, / and /jobs (student preferences)",prefs.add,Add preferences,Aggiungi preferenze
+"/account, / and /jobs (student preferences)",prefs.forYou,For you,Per te
+"/account, / and /jobs (student preferences)",prefs.seeAll,See all,Vedi tutte
+"/account, / and /jobs (student preferences)",prefs.noMatch,Nothing matches all your preferences right now.,Al momento nessuna offerta corrisponde a tutte le tue preferenze.
+"/account, / and /jobs (student preferences)",prefs.match,Match my preferences,Applica le mie preferenze
 After signing up (confirmation),signup.loggedInAs,You're logged in as {email}.,Hai effettuato l'accesso come {email}.
 After signing up (confirmation),signup.nextTime,"Next time, log in on {page} with this email and your password. Forgot it? You can always ask for a code by email instead.","La prossima volta, accedi {page} con questa email e la tua password. L'hai dimenticata? Puoi sempre farti inviare un codice via email."
 After signing up (confirmation),signup.nextTimeCode,"Next time, enter this email on {page} and we'll send you a new 6-digit code. You can set a password after that login.","La prossima volta, inserisci questa email {page} e ti invieremo un nuovo codice di 6 cifre. Dopo quell'accesso potrai scegliere una password."
