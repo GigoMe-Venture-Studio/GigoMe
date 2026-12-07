@@ -238,8 +238,10 @@ function JobForm({ company, job }) {
     if (submitting && !v.remote && !v.area) found.area = 'editor.errArea';
     if (submitting && !v.schedule.length) found.schedule = 'editor.errSchedule';
     if (submitting && !v.frequency) found.frequency = 'editor.errFrequency';
-    // A one-off job needs its date (or first day) to be submitted.
+    // A one-off job needs its date (or first day) to be submitted, and that
+    // date can't be in the past, whether it's saved, submitted or edited.
     if (submitting && v.frequency === 'one_off' && !v.startDate) found.startDate = 'editor.errOneOffDate';
+    else if (v.frequency === 'one_off' && v.startDate && v.startDate < today()) found.startDate = 'editor.errOneOffPast';
     const url = normalizeUrl(v.applyUrl);
     const email = normalizeEmail(v.applyEmail);
     if (url === null || (url && url.length > 500)) found.applyUrl = 'editor.errApplyUrl';
@@ -389,7 +391,9 @@ function JobForm({ company, job }) {
         </p>
       )}
 
-      <form ref={formRef} className="auth-form job-form" onSubmit={(e) => { e.preventDefault(); save(canSubmit ? 'pending' : 'draft'); }} noValidate>
+      {/* Only the buttons save or submit: Enter in a field, or a phone
+          keyboard's Go key, never sends the job (and never reloads the page). */}
+      <form ref={formRef} className="auth-form job-form" onSubmit={(e) => e.preventDefault()} noValidate>
         <fieldset className="form-group">
           <legend>{t('editor.groupJob')}</legend>
           <label className="field">
@@ -568,7 +572,7 @@ function JobForm({ company, job }) {
                 <span>{t('editor.startDate')} <span className="field-optional">{t('editor.optional')}</span></span>
               )}
               <input className="input" type="date" name="start_date" value={v.startDate} onChange={set('startDate')}
-                aria-invalid={Boolean(errors.startDate)} />
+                min={v.frequency === 'one_off' ? today() : undefined} aria-invalid={Boolean(errors.startDate)} />
               {err('startDate')}
             </label>
             <label className="field">

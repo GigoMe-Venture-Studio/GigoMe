@@ -163,6 +163,16 @@ const future = (d) => new Date(Date.now() + d * 864e5).toISOString();
     await p.fill('input[name=hours_per_week]', '41'); await p.fill('input[name=apply_email]', 'Jobs@Nebbia.it'); await p.click('button:has-text("Submit for review")'); await p.waitForTimeout(200);
     ok((await txt(p, 'main')).includes('from 1 to 40'), 'hours over 40 refused');
     await p.fill('input[name=hours_per_week]', '6');
+    // The form is complete: Enter in a field, or anything else that submits the form (a phone keyboard's
+    // Go key, requestSubmit()), sends nothing. Only the buttons save or submit.
+    { const nEnter = log.req.length; const errs0 = await p.locator('form.job-form .err').allInnerTexts();
+      for (const f of ['input[name=title]', 'input[name=hours_per_week]', 'input[name=pay_min]', 'input[name=pay]', 'input[name=location]', 'input[name=apply_email]']) {
+        await p.focus(f); await p.keyboard.press('Enter');
+      }
+      await p.$eval('form.job-form', (f) => f.requestSubmit()); await p.waitForTimeout(600);
+      const sent = log.req.slice(nEnter).filter((x) => x.method !== 'GET' && !/my_job_stats|get_company/.test(x.path)).map((x) => x.method + ' ' + x.path);
+      ok(sent.length === 0 && path(p) === '/dashboard/jobs/new' && JSON.stringify(await p.locator('form.job-form .err').allInnerTexts()) === JSON.stringify(errs0),
+        'job form: Enter in a field and submitting the form send nothing and stay on the form: ' + sent.join(', ')); }
     const n0 = log.req.length;
     await p.click('button:has-text("Submit for review")'); await p.waitForTimeout(800);
     const seq = log.req.slice(n0).filter((x) => x.method !== 'GET' && !/my_job_stats|get_company/.test(x.path)).map((x) => x.method + ' ' + x.path.replace('/rest/v1/', '') + (x.body && x.body.status ? ':' + x.body.status : ''));
@@ -268,6 +278,77 @@ const future = (d) => new Date(Date.now() + d * 864e5).toISOString();
       if (name === 'iPhone 13') { await p.goto(E + '/dashboard'); await p.waitForTimeout(600); await p.screenshot({ path: OUT + '/phone-dashboard.png', fullPage: true });
         await p.goto(E + '/dashboard/jobs/j1/edit'); await p.waitForTimeout(600); await p.fill('input[name=hours_per_week]', '25'); await p.screenshot({ path: OUT + '/phone-editor.png', fullPage: true }); }
       await ctx.close(); }
+  }
+
+  // ---- One-off jobs: the date can't be in the past (saved, submitted or edited); a live one whose date has
+  // passed is flagged on the dashboard
+  { const day = (d) => { const x = new Date(Date.now() + d * 864e5); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
+    const oneOff = [
+      { title: 'Past one-off', job_type: 'gig', hours_per_week: 6, status: 'published', area_id: 3, category: 'events', frequency: 'one_off', start_date: day(-3) },
+      { title: 'Future one-off', job_type: 'gig', hours_per_week: 6, status: 'published', area_id: 3, category: 'events', frequency: 'one_off', start_date: day(5) },
+      { title: 'Past recurring', job_type: 'gig', hours_per_week: 6, status: 'published', area_id: 3, category: 'events', frequency: 'recurring', start_date: day(-30) },
+      { title: 'Past one-off draft', job_type: 'gig', hours_per_week: 6, status: 'draft', area_id: 3, category: 'events', frequency: 'one_off', start_date: day(-3) }
+    ];
+    const LINE = 'The date of this one-off job has passed: update it or close the job.';
+    const ctx = await b.newContext(desk); const { log } = await emock(ctx, { company: { name: 'Nebbia', status: 'approved' }, jobs: oneOff, contacts: { j1: { url: 'https://nebbia.it/jobs', email: null }, j2: { url: 'https://nebbia.it/jobs', email: null } } });
+    const p = await ctx.newPage();
+    await employerLogin(p, E); await p.waitForSelector('.dash-job');
+    const row = (t) => p.locator('.dash-job', { hasText: t });
+    ok((await row('Past one-off').first().innerText()).includes(LINE), 'dashboard: a live one-off job whose date has passed says so');
+    ok(!(await row('Future one-off').innerText()).includes(LINE) && !(await row('Past recurring').innerText()).includes(LINE) && !(await row('Past one-off draft').innerText()).includes(LINE),
+      'dashboard: not for a future date, a recurring job or a draft');
+    // Editing the live one: its past date is refused, with the message under the date field, and nothing is sent.
+    const sent = (n) => log.req.slice(n).filter((x) => x.method !== 'GET' && !/my_job_stats|get_company|my_company/.test(x.path)).map((x) => x.method + ' ' + x.path);
+    await p.goto(E + '/dashboard/jobs/j1/edit'); await p.waitForSelector('input[name=start_date]');
+    let n = log.req.length;
+    await p.click('button:has-text("Submit for review")'); await p.waitForTimeout(400);
+    const under = () => p.$eval('input[name=start_date]', (e) => { const x = e.closest('label').querySelector('.err'); return x ? x.textContent : ''; });
+    ok(await under() === 'This date has passed. Choose today or a later date.' && await p.getAttribute('input[name=start_date]', 'aria-invalid') === 'true' && sent(n).length === 0,
+      'edit, submit: a past date refused under the date field, nothing sent: ' + (await under()) + ' ' + sent(n).join(', '));
+    n = log.req.length;
+    await p.click('button:has-text("Save as draft")'); await p.waitForTimeout(400);
+    ok(await under() === 'This date has passed. Choose today or a later date.' && sent(n).length === 0, 'edit, save as draft: refused too: ' + sent(n).join(', '));
+    ok(await p.getAttribute('input[name=start_date]', 'min') === day(0), 'one-off: the date picker starts at today');
+    // Today is fine.
+    await p.fill('input[name=start_date]', day(0)); n = log.req.length;
+    await p.click('button:has-text("Submit for review")'); await p.waitForTimeout(800);
+    ok(sent(n).some((x) => x === 'PATCH /rest/v1/jobs') && new URL(p.url()).pathname === '/dashboard', 'today: submitted: ' + sent(n).join(', '));
+    // A new one-off job with a past date can't be saved either; a recurring job with a past start date can.
+    await p.goto(E + '/dashboard/jobs/new'); await p.waitForSelector('input[name=title]');
+    await p.fill('input[name=title]', 'Fair day'); await p.selectOption('select[name=job_type]', 'gig'); await p.fill('input[name=hours_per_week]', '6');
+    await p.check('input[name=frequency][value=one_off]'); await p.fill('input[name=start_date]', day(-1));
+    n = log.req.length;
+    await p.click('button:has-text("Save as draft")'); await p.waitForTimeout(400);
+    ok(await under() === 'This date has passed. Choose today or a later date.' && sent(n).length === 0, 'new, save as draft: a past one-off date refused');
+    await p.check('input[name=frequency][value=recurring]'); n = log.req.length;
+    await p.click('button:has-text("Save as draft")'); await p.waitForTimeout(800);
+    ok(sent(n).some((x) => x === 'POST /rest/v1/jobs'), 'new, recurring with a past start date: saved as a draft');
+    await ctx.close(); }
+
+  // Italian: the dashboard line and the message
+  { const day = (d) => { const x = new Date(Date.now() + d * 864e5); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
+    for (const [w, dev] of [[320, { viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true }], [375, { viewport: { width: 375, height: 667 }, isMobile: true, hasTouch: true }], [768, { viewport: { width: 768, height: 1024 } }], [1280, desk]]) {
+      for (const lang of ['en', 'it']) {
+        const ctx = await b.newContext(dev);
+        await emock(ctx, { company: { name: 'Nebbia', status: 'approved' }, jobs: [{ title: 'Past one-off', job_type: 'gig', hours_per_week: 6, status: 'published', area_id: 3, category: 'events', frequency: 'one_off', start_date: day(-3) }], contacts: { j1: { url: 'https://nebbia.it/jobs', email: null } } });
+        const p = await ctx.newPage();
+        await employerLogin(p, E); // in English (the helper presses the English button), then the language
+        if (lang === 'it') { await p.evaluate(() => localStorage.setItem('gigome-lang', 'it')); await p.goto(E + '/dashboard'); }
+        await p.waitForSelector('.dash-date-passed');
+        const want = lang === 'it' ? "La data di questo lavoro una tantum è passata: aggiornala o chiudi l'offerta." : 'The date of this one-off job has passed: update it or close the job.';
+        const cutOff = await p.$eval('.dash-date-passed', (e) => { const r = e.getBoundingClientRect(); return e.scrollWidth > e.clientWidth + 1 || r.right > innerWidth + 0.5; });
+        ok((await p.innerText('.dash-date-passed')).trim() === want && !cutOff && !(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth)), `${w} ${lang}: the dashboard line, not cut off`);
+        await p.goto(E + '/dashboard/jobs/j1/edit'); await p.waitForSelector('input[name=start_date]');
+        await p.click('.form-buttons .btn-primary');
+        await p.waitForTimeout(400);
+        const msg = await p.$eval('input[name=start_date]', (e) => { const x = e.closest('label').querySelector('.err'); return x ? [x.textContent, x.getBoundingClientRect().right <= innerWidth + 0.5 && x.scrollWidth <= x.clientWidth + 1] : ['', false]; });
+        const wantMsg = lang === 'it' ? 'Questa data è già passata. Scegli oggi o una data successiva.' : 'This date has passed. Choose today or a later date.';
+        ok(msg[0] === wantMsg && msg[1] && !(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth)), `${w} ${lang}: the message under the date, not cut off: ` + msg[0]);
+        if (w === 375) await p.locator('input[name=start_date]').evaluate((e) => e.closest('.form-row').scrollIntoView());
+        if (w === 375) await p.screenshot({ path: `${OUT}/oneoff-past-${lang}-375.png` });
+        await ctx.close();
+      }
+    }
   }
   await b.close();
   console.log(`\n${pass} passed, ${fail} failed`);
