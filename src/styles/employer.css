@@ -22,6 +22,7 @@
    while the login is below the pitch. The login is focused after the jump:
    no outline round the whole card, and a little space above it. */
 .employers-jump { margin-top: var(--s4); }
+.employers-jump .btn { white-space: normal; height: auto; min-height: 44px; max-width: 100%; padding-top: 10px; padding-bottom: 10px; line-height: 1.25; text-align: center; } /* fits a 320px screen */
 .employers-jump.is-pending { visibility: hidden; }
 .employers-login { scroll-margin-top: var(--s4); }
 .employers-login:focus { outline: none; }
@@ -135,7 +136,7 @@
 /* The job form's "Preview": the real job page under a banner. */
 .preview-banner {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3);
-  margin-bottom: var(--s5); padding: var(--s3) var(--s4); background: var(--paper); border-left: 3px solid var(--accent); border-radius: var(--r-sm);
+  margin-bottom: var(--s5); padding: var(--s3) var(--s4); background: var(--paper); border-radius: var(--r-sm);
   font-size: 14px;
 }
 .preview-banner p { flex: 1 1 280px; }
