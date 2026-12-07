@@ -2528,11 +2528,30 @@ begin
     -- Launch audit: the whole API surface
     -- ----------------------------------------------------------------------
 
+    -- One exception: Supabase's own public.rls_auto_enable() (the "Enable
+    -- automatic RLS" setting; it runs only from the ensure_rls event trigger),
+    -- and only while its whole config is exactly search_path=pg_catalog. The
+    -- next row checks that, and that anon and authenticated can't call it.
     select string_agg(p.proname, ', ' order by p.proname) into v_err
     from pg_proc p join pg_namespace ns on ns.oid = p.pronamespace
     where ns.nspname = 'public' and p.prosecdef
-      and not ('search_path=""' = any (coalesce(p.proconfig, '{}')));
+      and not ('search_path=""' = any (coalesce(p.proconfig, '{}')))
+      and not (p.oid = to_regprocedure('public.rls_auto_enable()')
+               and p.proconfig = array['search_path=pg_catalog']);
     results := pg_temp.res(results, 'Every SECURITY DEFINER function uses an empty search_path (set search_path = '''')', 'all', coalesce('not empty: ' || v_err, 'all'), v_err is null);
+
+    -- Supabase creates rls_auto_enable(), not a migration; CI and local
+    -- databases don't have it, and then this row passes.
+    select case when to_regprocedure('public.rls_auto_enable()') is null then 'absent'
+                else coalesce(array_to_string(p.proconfig, ', '), 'no config')
+                     || case when has_function_privilege('anon', p.oid, 'EXECUTE') then ', anon can call it' else '' end
+                     || case when has_function_privilege('authenticated', p.oid, 'EXECUTE') then ', authenticated can call it' else '' end
+           end
+    into v_text
+    from (select 1) one
+    left join pg_proc p on p.oid = to_regprocedure('public.rls_auto_enable()');
+    results := pg_temp.res(results, 'Supabase''s rls_auto_enable keeps search_path pinned to pg_catalog and anon and authenticated can''t call it',
+                           'absent, or search_path=pg_catalog', v_text, v_text in ('absent', 'search_path=pg_catalog'));
 
     select string_agg(p.proname, ', ' order by p.proname) into v_err
     from pg_proc p join pg_namespace ns on ns.oid = p.pronamespace

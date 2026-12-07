@@ -619,6 +619,17 @@ a student should and shouldn't be able to do, and then removes all of it. You
 get one row per check; every row should say `passed = true`. If any says
 `false`, don't build on top of it until it's fixed.
 
+One exception in "Every SECURITY DEFINER function uses an empty search_path":
+`public.rls_auto_enable()`. Supabase creates it for the "Enable automatic RLS"
+setting, not one of our migrations; it runs only from the `ensure_rls` event
+trigger, and its `search_path` is pinned to `pg_catalog`, which normal roles
+can't write to. It is skipped only while its whole config is exactly
+`search_path=pg_catalog`. The next row, "Supabase's rls_auto_enable keeps
+search_path pinned to pg_catalog and anon and authenticated can't call it",
+checks that, and that `20261107120100_revoke_rls_auto_enable.sql` still
+holds. Local and CI databases don't have the function, and that row passes
+there. Every other SECURITY DEFINER function needs an empty `search_path`.
+
 ## Common tasks
 
 - **Add a university:** Table Editor → `universities` → insert a row with the
