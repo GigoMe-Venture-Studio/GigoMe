@@ -31,22 +31,34 @@ async function loadFor(userId) {
     return null;
   }
   loading = (async () => {
+    let student = false;
     try {
       const profile = await fetchProfile(userId);
       if (!profile || profile.account_type !== 'student') {
         if (state.userId === userId) set({ loaded: true });
         return;
       }
+      student = true;
       const { data, error } = await supabase.from('saved_jobs').select('job_id');
       if (error) throw error;
       if (state.userId === userId) set({ canSave: true, ids: new Set((data || []).map((r) => r.job_id)), loaded: true });
     } catch {
-      if (state.userId === userId) set({ loaded: true, error: true });
+      // A student stays a student when only the list failed: Save still
+      // works, and /saved says the list didn't load (with "Try again").
+      if (state.userId === userId) set({ canSave: student, loaded: true, error: true });
     } finally {
       loading = null;
     }
   })();
   return loading;
+}
+
+// "Try again" after the list failed to load.
+export function retrySavedJobs() {
+  if (!state.userId || loading) return loading;
+  const userId = state.userId;
+  state = { ...state, userId: null };
+  return loadFor(userId);
 }
 
 // Saves or removes a job. Shows the change at once and undoes it if the
