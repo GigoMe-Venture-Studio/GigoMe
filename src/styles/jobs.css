@@ -367,8 +367,9 @@ a.save-btn { text-decoration: none; } /* logged out: a link to log in */
 /* Narrow phones: count, sort and List | Map stay on one line. */
 @media (max-width: 400px) {
   .sort-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .jobs-status { column-gap: var(--s2); margin-top: var(--s4); }
-  .page-head + .job-filters { margin-top: var(--s4); }
+  .jobs-status { column-gap: var(--s2); margin-top: var(--s3); }
+  .page-head + .job-filters { margin-top: var(--s3); }
+  .jobs-head.page-head { padding-bottom: var(--s3); }
   .sort-select .select { padding-left: var(--s2); padding-right: 26px; font-size: 13px; background-position: right 6px center; }
   .view-toggle button { padding: 0 var(--s3); }
 }
