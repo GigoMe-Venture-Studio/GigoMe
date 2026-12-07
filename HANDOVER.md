@@ -238,8 +238,9 @@ week. It only reads.
   `partners.<id>` in `src/i18n/en.json` and `it.json` (then `node
   scripts/i18n-review.mjs`), and set `visible: true`. The unit tests fail
   if the website, the logo file or a line is missing. To take a partner
-  down, set `visible: false`: nothing about it shows any more. The
-  Confcommercio entry is there, hidden, with a TODO for its details.
+  down, set `visible: false`: nothing about it shows any more. The list is
+  empty for now. The repository is public: don't add a partner's entry,
+  name, line or logo, even hidden, until they have agreed to be named.
 - **Give a partner a link in Italian (or English):** add `?hl=it` (or
   `?hl=en`) to any page's address: https://gigome.org/?hl=it,
   https://gigome.org/employers?hl=it, or `&hl=it` after an address that

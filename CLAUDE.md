@@ -161,8 +161,11 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   a partner is set visible only after its written permission: until then
   nothing about it is shown or requested (checked in `partners.test.js`).
   With none visible, the page is the lead and "Become a partner" only.
+  The list is empty for now: the repository is public, so a partner's
+  entry, name, line and logo go in only once they agree to be named.
   `tests/unit/partners.test.mjs` fails if a visible partner has no https
-  website, no logo file or no line in both languages.
+  website, no logo file or no line in both languages (its checks run on a
+  made-up fixture partner too, so they work with an empty list).
 - `/how-it-works` (`src/pages/HowItWorks.jsx`: questions that open, native
   `<details>` in `Faq.jsx`, for students and for employers) and `/safety`
   ("Staying safe", `src/pages/Safety.jsx`), styles in `info.css`, loaded only
