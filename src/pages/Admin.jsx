@@ -9,10 +9,11 @@ import { usePageMeta } from '../lib/seo.js';
 import { labelMap, labelPairs, locale } from '../lib/i18n.js';
 import { useT } from '../lib/useLang.js';
 import ExampleTag from '../components/ExampleTag.jsx';
+import PrivateTag from '../components/PrivateTag.jsx';
 import AdminAccounts from '../components/AdminAccounts.jsx';
 import CompanyLogo from '../components/CompanyLogo.jsx';
 import LogoPicker from '../components/LogoPicker.jsx';
-import { CATEGORY_LABEL, FREQUENCY_LABEL, ITALIAN_LABEL, JOB_TYPE_LABEL, dateLabel, isExample, languageLabels, payLabel, payNote, placeLabel, scheduleLabels, websiteHref, websiteText } from '../lib/jobs.js';
+import { CATEGORY_LABEL, FREQUENCY_LABEL, ITALIAN_LABEL, JOB_TYPE_LABEL, dateLabel, isExample, isPrivatePoster, languageLabels, payLabel, payNote, placeLabel, scheduleLabels, websiteHref, websiteText } from '../lib/jobs.js';
 import { JOB_STATUS, shownStatus } from '../lib/employer.js';
 import { REPORT_REASON_LABEL } from '../lib/reports.js';
 import {
@@ -387,7 +388,7 @@ function CompanyItem({ company, logo, onDone }) {
   }
   return (
     <li className="admin-item">
-      <p className="admin-item-title">{company.name}</p>
+      <p className="admin-item-title">{company.name}{isPrivatePoster(company) && <> <PrivateTag /></>}</p>
       <p className="muted admin-item-meta">{t('admin.company.signedUp', { date: when(company.created_at) })}</p>
       <dl className="dash-facts">
         <div><dt>{t('admin.company.website')}</dt><dd>{site ? <a href={site} target="_blank" rel="noopener noreferrer">{websiteText(company.website)}</a> : <span className="muted">{t('admin.noneGiven')}</span>}</dd></div>
@@ -449,6 +450,7 @@ function JobSummary({ job }) {
           status: c.status ? COMPANY_STATUS[c.status] || c.status : t('admin.job.unknownStatus'),
           date: when(job.created_at)
         })}
+        {isPrivatePoster(c) && <> <PrivateTag /></>}
       </p>
       <dl className="dash-facts admin-job-facts">
         <div><dt>{t('admin.job.type')}</dt><dd>{JOB_TYPE_LABEL[job.job_type] || job.job_type}{job.category ? `, ${CATEGORY_LABEL[job.category]}` : ''}</dd></div>

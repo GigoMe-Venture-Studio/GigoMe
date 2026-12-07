@@ -171,4 +171,11 @@ mistake 'admin_list_students lists sign-ups that never entered their code, marke
 # December 2026: the search_path row skips only Supabase's rls_auto_enable().
 mistake 'Every SECURITY DEFINER function uses an empty search_path (set search_path = '"''"')' \
   'alter function public.admin_stats() set search_path = public'
+# December 2026: private advertisers (20261207130000).
+mistake 'Advertiser type: everyone reads it, only logged-in users (owners, by policy) write it' \
+  'revoke select (advertiser_type) on table public.companies from anon'
+mistake 'Advertiser type: the owner changes it while pending, never once approved (either way); the dashboard still can' \
+  'drop trigger companies_advertiser_type_locked on public.companies'
+mistake "Private advertisers' jobs show only the area (no place, pin or station), on every save; a business keeps its exact place" \
+  "$(break_function 'public.job_area_only_private()' 'new.location := null;' '')"
 echo "All checks passed (except Automatic RLS, which only exists on Supabase); nothing left behind."

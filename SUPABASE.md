@@ -75,7 +75,7 @@ Nobody is ever downgraded automatically: removing a domain changes no one.
 | `universities` | University names and their student email domains (see "Universities" below) | Everyone, including logged-out visitors | Only the team, in the dashboard. Not even admins can change it through the website |
 | `profiles` | One row per user: account type, how a student account was verified (`university_email` or `self_declared`), university (or the name typed under "Other") and when a self-declared student answered, name, degree level, graduation year, and which version of the Terms they accepted ("I'm 18 or older and I accept the Terms") and when | Each user sees only their own; admins see all | Users edit only their name, degree level and graduation year. A self-declared student's university is written once by `declare_student()`. The Terms acceptance is written only by `accept_terms()`, with the database's time |
 | `admins` | The user IDs of admins | Nobody through the website or API | Only the team, in the dashboard |
-| `companies` | Employers: name, website, description, contact email, a status (pending, approved or rejected), when the owner accepted the terms (set by the database on creation), `is_example` (a made-up company for testers, see "Example listings" below), and its logo: the approved one (`logo`), one waiting for review (`logo_pending`, with when it was sent and the reviewer's note on the last one not approved), see "Company logos" below | Everyone sees approved companies, with their approved logo; owners see their own; admins see all. The contact email only reaches the owner and admins, through `get_company_contact_email`; a logo waiting for review only reaches them through `my_company_logo` / `admin_pending_logos` | Company accounts create one company and edit its details. Only admins change the status. Only the SQL Editor sets `is_example`. Logos change only through the logo functions (owners send one for review or remove theirs; admins review and set them) |
+| `companies` | Employers: name, website, description, contact email, who is posting (`advertiser_type`: `business`, the default, or `private` for a private person or family; see "Private advertisers" below), a status (pending, approved or rejected), when the owner accepted the terms (set by the database on creation), `is_example` (a made-up company for testers, see "Example listings" below), and its logo: the approved one (`logo`), one waiting for review (`logo_pending`, with when it was sent and the reviewer's note on the last one not approved), see "Company logos" below | Everyone sees approved companies, with their approved logo; owners see their own; admins see all. The contact email only reaches the owner and admins, through `get_company_contact_email`; a logo waiting for review only reaches them through `my_company_logo` / `admin_pending_logos` | Company accounts create one company and edit its details. Only admins change the status. Only the SQL Editor sets `is_example`. Logos change only through the logo functions (owners send one for review or remove theirs; admins review and set them) |
 | `jobs` | Job listings: title, description, type (gig, part-time, other; no internships), location, remote, hours per week (1 to 40), pay (per hour, per month or per project, always paid; an amount or a range; an hourly equivalent worked out by the database; an optional pay note), Italian level, when it happens (weekday mornings, afternoons, evenings, weekends, flexible), languages used at work (optional), start date, expiry date, status (draft, pending, published, closed, changes requested, rejected), the reviewer's note, who reviewed it and when, when it was closed or rejected (`ended_at`, set by the database, not readable through the API), and `is_example` (a made-up job for testers); how often it happens (`frequency`: `one_off` or `recurring`, required to submit or publish, readable like the rest of the job) | Everyone sees published, unexpired jobs of approved companies; owners see their own (with the reviewer's note); admins see all. Who reviewed a job is not readable through the API | Owners create and edit their own jobs, but can only set draft, pending or closed, and submit (pending) only once their company is approved. Only admins publish, request changes or reject |
 | `areas` | Milan areas for location search and the map: name and an approximate centre (see the list below). "Elsewhere in Milan" has no centre | Everyone, including logged-out visitors | Only the team, in the dashboard |
 | `metro_stations` | Milan's M1–M5 metro stations: name, lines, coordinates, from the City of Milan's open data (see "Metro stations" below) | Everyone | Only the team: a data migration made by `scripts/fetch-metro-stations.mjs`, or the dashboard |
@@ -192,6 +192,32 @@ A few details worth knowing:
   change a limit, add a migration that replaces the function concerned
   (`feedback_daily_limit`, `reports_daily_limit`, `saves_daily_limit`,
   `job_submission_limit`, `my_logo_company_for_change`).
+
+## Private advertisers
+
+Private people and families (for example a parent looking for a tutor) post
+jobs like businesses do, kept apart from them (migration
+`20261207130000_private_advertisers.sql`):
+
+- `companies.advertiser_type` is `business` (the default: every company
+  from before is a business) or `private`. Everyone reads it, like the
+  name. The owner chooses it in "Who's posting?", the first step of
+  `/employers/setup`, and can change it from the dashboard while the
+  company is pending; once it is approved (or rejected) only admins and
+  the SQL Editor can (trigger `companies_advertiser_type_locked`).
+- A private poster's "company" name is the name shown on their listings:
+  their first name and area ("Giulia, Città Studi"). The site doesn't ask
+  them for a website or a logo.
+- Their jobs never show a place: trigger `job_area_only_private` keeps the
+  area only (no free-text place, no pin, no nearest station) on every
+  insert and update, whatever is sent, also for a job saved before the
+  company became private. The site offers them only the category
+  "Tutoring & education".
+- The site shows a "Private" tag next to their name and, on their job
+  pages, a safety line above "How to apply". Review works exactly as for
+  businesses (HANDOVER.md, section 5).
+- Privacy Notice and Terms: section 13 ("Private advertisers and
+  families") covers them.
 
 ## Company logos
 

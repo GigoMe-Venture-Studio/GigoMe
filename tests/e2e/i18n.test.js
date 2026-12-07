@@ -10,7 +10,7 @@
 //     users wrote, and nothing cut off or wider than the screen.
 const { chromium } = require('./lib/browser.js');
 const { mock, login, ID, JOBS, AREAS, NEBBIA, FINTRA, EXAMPLE_CO, EXAMPLE_JOBS } = require('./lib/mock.js');
-const { emock, employerLogin } = require('./lib/emock.js');
+const { emock, employerLogin, chooseWho } = require('./lib/emock.js');
 const { amock } = require('./lib/amock.js');
 const { stubMap } = require('./lib/stub.js');
 const en = require('../../src/i18n/en.json');
@@ -276,6 +276,7 @@ const PUBLIC = ['/', '/jobs', `/jobs/${ID(1)}`, `/jobs/${ID(2)}`, `/companies/${
       await employerLogin(p, E); await p.evaluate(() => localStorage.setItem('gigome-lang', 'it'));
       await p.goto(E + '/employers/setup'); await p.waitForTimeout(700);
       await audit(p, `${w} company /employers/setup`);
+      await chooseWho(p, 'private'); await audit(p, `${w} company /employers/setup, a private person's form`);
       await ctx.close(); }
     { const ctx = await b.newContext(dev); await emock(ctx, { company: { name: 'Nebbia', status: 'approved', website: null, description: null }, jobs, clicks: { j1: 7 }, contacts: { j1: { url: 'https://nebbia.it/jobs', email: null } } }); await stubMap(ctx); const p = await ctx.newPage();
       await employerLogin(p, E); await p.evaluate(() => localStorage.setItem('gigome-lang', 'it'));

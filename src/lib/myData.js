@@ -61,7 +61,7 @@ export async function collectMyData(user) {
     data.jobs_opened = await rows('jobs opened', supabase.rpc('my_opened_jobs'));
   } else {
     const company = await rows('company', supabase
-      .from('companies').select('id, name, website, description, status, created_at').eq('owner_id', user.id).maybeSingle());
+      .from('companies').select('id, name, website, description, status, advertiser_type, created_at').eq('owner_id', user.id).maybeSingle());
     if (company) {
       const email = await rows('company email', supabase.rpc('get_company_contact_email', { p_company_id: company.id }));
       const jobs = await rows('jobs', supabase

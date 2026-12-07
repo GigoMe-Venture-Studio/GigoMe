@@ -60,6 +60,8 @@ Job lists and job pages (labels),place.remoteOr,Remote or {place},Da remoto o {p
 Job lists and job pages (labels),place.notListed,Location not listed,Luogo non indicato
 Job lists and job pages (labels),place.metro,{lines} {station} · {minutes} min walk,{lines} {station} · {minutes} min a piedi
 Job lists and job pages (labels),example.tag,Example,Esempio
+"The ""Private"" tag: job cards, job pages, company pages and /admin",private.tag,Private,Privato
+"The ""Private"" tag: job cards, job pages, company pages and /admin",private.tagRest,": a private person, not a business",": una persona privata, non un'azienda"
 Job lists and job pages (labels),example.jobRest," listing, not a real job"," di annuncio, non è un'offerta vera"
 Job lists and job pages (labels),example.companyRest," company, not a real employer"," di azienda, non è un vero datore di lavoro"
 Job lists and job pages (labels),job.hoursPerWeek,{hours} h/week,{hours} h/sett.
@@ -288,6 +290,7 @@ Job lists and job pages (labels),area.elsewhere,Elsewhere in Milan,Altrove a Mil
 /jobs/<id> (job page),jobPage.straightToEmployer,Applications go straight to the employer.,Le candidature arrivano direttamente al datore di lavoro.
 /jobs/<id> (job page),jobPage.exampleNote,"An example listing: Apply opens a short demo, and nothing is sent.",Annuncio di esempio: “Candidati” apre una breve demo e non viene inviato nulla.
 /jobs/<id> (job page),jobPage.safety,Meeting an employer in person? <link>Read our safety tips.</link>,Incontri un datore di lavoro di persona? <link>Leggi i nostri consigli per la sicurezza.</link>
+/jobs/<id> (job page),jobPage.privateSafety,"This is a private person, not a business. Tell someone where you're going, meet somewhere public first if you can, and never pay to get a job. <link>Safety tips</link>","Questa è una persona privata, non un'azienda. Di' a qualcuno dove vai, se puoi fai il primo incontro in un luogo pubblico e non pagare mai per ottenere un lavoro. <link>Consigli per la sicurezza</link>"
 /jobs/<id> (job page),jobPage.aboutJob,About the job,Informazioni sull'offerta
 /jobs/<id> (job page),jobPage.noDescription,The employer hasn't added a description yet.,Il datore di lavoro non ha ancora aggiunto una descrizione.
 /jobs/<id> (job page),jobPage.posted,Posted {when}.,Pubblicata {when}.
@@ -620,6 +623,9 @@ Log out,logout.busy,Logging out…,Uscita in corso…
 /employers,employers.jumpToLogin,Log in or register your company,Accedi o registra la tua azienda
 /employers,employers.freeTitle,Free to list jobs,Pubblicare offerte è gratis
 /employers,employers.freeText,"Listing jobs on GigoMe is free. Students apply directly with you, on your website or by email.","Pubblicare offerte su GigoMe è gratuito. Gli studenti si candidano direttamente con te, sul tuo sito o via email."
+/employers,employers.privateTitle,Parents and private people can post too,Anche genitori e privati possono pubblicare
+/employers,employers.privateText,"Looking for a tutor for your child? You can post for free as a private person. Your listing shows your first name and area, never your address, and carries a ""Private"" tag so students know who they're dealing with. We check every poster before their first job goes live.","Cerchi chi dia ripetizioni a tuo figlio o tua figlia? Puoi pubblicare gratis come persona privata. Il tuo annuncio mostra il tuo nome e la zona, mai il tuo indirizzo, e ha l'etichetta ""Privato"", così gli studenti sanno con chi hanno a che fare. Controlliamo ogni inserzionista prima che il suo primo annuncio vada online."
+/employers,employers.privateLink,Sign up as a private person,Registrati come persona privata
 /employers,employers.reviewTitle,How review works,Come funziona la revisione
 /employers,employers.step1,"Log in with your work email and tell us about your company. We review it, usually within 2 working days.","Accedi con la tua email di lavoro e raccontaci della tua azienda. La controlliamo, di solito entro 2 giorni lavorativi."
 /employers,employers.step2,Write your jobs. You can prepare drafts while we review your company.,Scrivi le tue offerte. Puoi preparare delle bozze mentre controlliamo la tua azienda.
@@ -634,7 +640,23 @@ Log out,logout.busy,Logging out…,Uscita in corso…
 /employers/setup,setup.title,Tell us about your company,Raccontaci della tua azienda
 /employers/setup,setup.lead,We review every company before its jobs go live. This takes a minute.,Controlliamo ogni azienda prima che le sue offerte vadano online. Ci vuole un minuto.
 /employers/setup,setup.save,Save company,Salva l'azienda
+/employers/setup,setup.whoTitle,Who's posting?,Chi pubblica?
+/employers/setup,setup.whoLead,We check every poster before their first job goes live. This takes a minute.,Controlliamo ogni inserzionista prima che il suo primo annuncio vada online. Ci vuole un minuto.
+/employers/setup,setup.who.business,A business or organisation,Un'azienda o un'organizzazione
+/employers/setup,setup.who.businessText,"Shops, cafés, companies, associations.","Negozi, bar, aziende, associazioni."
+/employers/setup,setup.who.private,A private person or family,Una persona privata o una famiglia
+/employers/setup,setup.who.privateText,"For example, a parent looking for a tutor for their child. You post as yourself, and we never show your address.","Per esempio, un genitore che cerca chi dia ripetizioni al figlio o alla figlia. Pubblichi a tuo nome e non mostriamo mai il tuo indirizzo."
+/employers/setup,setup.whoMissing,Choose who's posting.,Scegli chi pubblica.
+/employers/setup,setup.continue,Continue,Continua
+/employers/setup,setup.postingAs,Posting as: {type},Pubblichi come: {type}
+/employers/setup,setup.change,Change,Cambia
+/employers/setup,setup.titlePrivate,Tell us about yourself,Raccontaci di te
+/employers/setup,setup.leadPrivate,We check every poster before their first job goes live. This takes a minute.,Controlliamo ogni inserzionista prima che il suo primo annuncio vada online. Ci vuole un minuto.
+/employers/setup,setup.savePrivate,Save profile,Salva il profilo
 /employers/setup and /dashboard (company form),companyForm.nameLabel,Company name,Nome dell'azienda
+/employers/setup and /dashboard (company form),companyForm.privateNameLabel,Name shown on your listings,Nome mostrato nei tuoi annunci
+/employers/setup and /dashboard (company form),companyForm.privateNameHint,"Your first name and area, e.g. Giulia, Città Studi. Your full name stays private.","Il tuo nome, senza cognome, e la zona, per esempio Giulia, Città Studi. Il tuo nome completo resta privato."
+/employers/setup and /dashboard (company form),companyForm.privateNameMissing,Add the name shown on your listings.,Aggiungi il nome da mostrare nei tuoi annunci.
 /employers/setup and /dashboard (company form),companyForm.websiteLabel,Website,Sito web
 /employers/setup and /dashboard (company form),companyForm.notAdded,Not added,Non aggiunto
 /employers/setup and /dashboard (company form),companyForm.changeThese,"To change these, write to {email}.","Per modificarli, scrivi a {email}."
@@ -654,6 +676,7 @@ Log out,logout.busy,Logging out…,Uscita in corso…
 /employers/setup and /dashboard (company form),companyForm.saving,Saving…,Salvataggio…
 /dashboard,dashboard.yourCompany,Your company,La tua azienda
 /dashboard,dashboard.name,Name,Nome
+/dashboard,dashboard.who,Who's posting,Chi pubblica
 /dashboard,dashboard.website,Website,Sito web
 /dashboard,dashboard.websiteNone,Not added,Non aggiunto
 /dashboard,dashboard.changeThese,"To change these, write to {email}.","Per modificarli, scrivi a {email}."
@@ -746,6 +769,9 @@ Log out,logout.busy,Logging out…,Uscita in corso…
 /dashboard/jobs (job form),editor.jobType,Type of job,Tipo di lavoro
 /dashboard/jobs (job form),editor.choose,Choose…,Scegli…
 /dashboard/jobs (job form),editor.category,Category,Categoria
+/dashboard/jobs (job form),editor.privateCategory,Category: {category}. As a private person you can post tutoring and education jobs.,Categoria: {category}. Come persona privata puoi pubblicare offerte di ripetizioni e formazione.
+/dashboard/jobs (job form),editor.privateDescriptionHint,"Don't include your child's name, age, school or your address.","Non scrivere il nome, l'età o la scuola di tuo figlio o tua figlia, né il tuo indirizzo."
+/dashboard/jobs (job form),editor.privateAreaHint,"Only the area is shown on your listing, never your address.","Nel tuo annuncio compare solo la zona, mai il tuo indirizzo."
 /dashboard/jobs (job form),editor.description,Description,Descrizione
 /dashboard/jobs (job form),editor.optional,(optional),(opzionale)
 /dashboard/jobs (job form),editor.descriptionHint,"Students read it more easily in three short parts: <b>What you'll do</b>, <b>Who we're looking for</b> and <b>Practical details</b> (where, when, what to bring). Write each heading on its own line ending with "":"", and start a line with ""- "" for a list.","Gli studenti la leggono più facilmente in tre brevi parti: <b>Cosa farai</b>, <b>Chi cerchiamo</b> e <b>Dettagli pratici</b> (dove, quando, cosa portare). Scrivi ogni titolo su una riga a sé che finisce con "":"", e inizia una riga con ""- "" per fare un elenco."

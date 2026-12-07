@@ -4,7 +4,7 @@
 const { OUT } = require('./lib/browser.js');
 const { chromium } = require('./lib/browser.js');
 const { mock, login, ID } = require('./lib/mock.js');
-const { emock, employerLogin } = require('./lib/emock.js');
+const { emock, employerLogin, chooseWho } = require('./lib/emock.js');
 const E = 'http://127.0.0.1:4402';
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL', m); } };
@@ -89,7 +89,7 @@ const desk = { viewport: { width: 1280, height: 900 } };
 
   // ---- A new company account: the setup asks (no separate stop on /welcome)
   { const ctx = await b.newContext(desk); const { log } = await emock(ctx, { termsVersion: null }); const p = await ctx.newPage();
-    await employerLogin(p, E); await p.waitForTimeout(400);
+    await employerLogin(p, E); await p.waitForTimeout(400); await chooseWho(p);
     ok(url(p).pathname === '/employers/setup' && await p.locator('input[name=accept_terms]').count() === 1, 'new employer: the setup page itself has the Terms box');
     await p.fill('input[name=company_name]', 'Nebbia Coffee'); await p.check('input[name=accept_terms]');
     await p.click('button:has-text("Save company")'); await p.waitForTimeout(700);

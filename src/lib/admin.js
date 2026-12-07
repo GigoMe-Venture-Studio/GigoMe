@@ -7,7 +7,7 @@ const JOB_COLUMNS =
   'id, title, description, job_type, location, remote, hours_per_week, pay, italian_level, start_date, expires_at, ' +
   'status, created_at, review_note, reviewed_at, area_id, latitude, longitude, show_exact_location, category, schedule, languages, ' +
   'frequency, pay_unit, pay_min, pay_max, pay_hourly, is_example, areas(name), ' +
-  'companies(id, name, website, description, status, is_example)';
+  'companies(id, name, website, description, status, is_example, advertiser_type)';
 
 // What reviewers check, in the same words /how-it-works and /safety promise
 // students and employers (change them together). Display only for
@@ -53,7 +53,7 @@ async function namesFor(ids) {
 export async function fetchPendingCompanies() {
   const { data, error } = await supabase
     .from('companies')
-    .select('id, name, website, description, status, created_at')
+    .select('id, name, website, description, status, created_at, advertiser_type')
     .eq('status', 'pending')
     .order('created_at', { ascending: true });
   if (error) throw error;

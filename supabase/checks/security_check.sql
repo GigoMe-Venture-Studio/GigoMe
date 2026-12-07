@@ -4535,6 +4535,116 @@ begin
     end;
 
     -- ----------------------------------------------------------------------
+    -- Private advertisers (20261207130000): companies.advertiser_type,
+    -- changed by the owner only while pending; private advertisers' jobs
+    -- show the area only.
+    -- ----------------------------------------------------------------------
+    declare
+      v_pa_owner  uuid := gen_random_uuid();  -- owner of a pending private profile
+      v_pa_owner2 uuid := gen_random_uuid();  -- owner of an approved private profile
+      v_pa_biz    uuid := gen_random_uuid();  -- owner of an approved business
+      v_pa_co     uuid;
+      v_pa_co2    uuid;
+      v_pa_bco    uuid;
+      v_pa_job    uuid;
+      v_pa_bjob   uuid;
+      v_a text;
+      v_b text;
+      v_c text;
+    begin
+      select string_agg(r || ' ' || p, '; ' order by r, p) into v_text from (
+        select r, p from unnest(array['anon', 'authenticated']) r, unnest(array['SELECT', 'INSERT', 'UPDATE']) p
+        where has_column_privilege(r, 'public.companies', 'advertiser_type', p)
+      ) x;
+      results := pg_temp.res(results, 'Advertiser type: everyone reads it, only logged-in users (owners, by policy) write it',
+                             'anon SELECT; authenticated INSERT; authenticated SELECT; authenticated UPDATE', coalesce(v_text, 'none'),
+                             v_text = 'anon SELECT; authenticated INSERT; authenticated SELECT; authenticated UPDATE');
+
+      insert into auth.users (id, email) values
+        (v_pa_owner, 'parent@check-private.example'), (v_pa_owner2, 'parent2@check-private.example'),
+        (v_pa_biz, 'shop@check-private.example');
+      update public.profiles set terms_version = '2.3', terms_accepted_at = now() where id in (v_pa_owner, v_pa_owner2, v_pa_biz);
+
+      -- The owner creates a private profile through the API; a business keeps the default.
+      v_a := pg_temp.lg(v_pa_owner, 'insert into public.companies (name, contact_email, terms_accepted_at, advertiser_type)
+                                     values (''Giulia, Città Studi'', ''giulia@check-private.example'', now(), ''private'') returning advertiser_type');
+      select id into v_pa_co from public.companies where owner_id = v_pa_owner;
+      insert into public.companies (owner_id, name, status) values (v_pa_biz, 'Check Private Shop', 'approved') returning id into v_pa_bco;
+      select advertiser_type into v_b from public.companies where id = v_pa_bco;
+      results := pg_temp.res(results, 'Advertiser type: the owner creates a private profile; a company created without it is a business',
+                             'private, business', v_a || ', ' || coalesce(v_b, 'none'), v_a = 'private' and v_b = 'business');
+
+      begin
+        update public.companies set advertiser_type = 'family' where id = v_pa_bco;
+        v_err := 'updated';
+      exception when others then v_err := 'error: ' || sqlerrm;
+      end;
+      results := pg_temp.res(results, 'Advertiser type: a value other than business or private is refused', 'error', v_err, v_err like 'error:%');
+
+      -- Changed by the owner only while pending; the dashboard still can.
+      v_a := pg_temp.lg(v_pa_owner, format('update public.companies set advertiser_type = ''business'' where id = %L returning advertiser_type', v_pa_co));
+      perform pg_temp.lg(v_pa_owner, format('update public.companies set advertiser_type = ''private'' where id = %L returning advertiser_type', v_pa_co));
+      insert into public.companies (owner_id, name, status, advertiser_type) values (v_pa_owner2, 'Marco, Isola', 'approved', 'private') returning id into v_pa_co2;
+      v_b := pg_temp.lg(v_pa_owner2, format('update public.companies set advertiser_type = ''business'' where id = %L returning advertiser_type', v_pa_co2));
+      v_c := pg_temp.lg(v_pa_biz, format('update public.companies set advertiser_type = ''private'' where id = %L returning advertiser_type', v_pa_bco));
+      v_b := case when v_b like 'error:%' then 'error' else v_b end || ' (' || (select advertiser_type from public.companies where id = v_pa_co2) || ')'
+             || ', ' || case when v_c like 'error:%' then 'error' else v_c end || ' (' || (select advertiser_type from public.companies where id = v_pa_bco) || ')';
+      update public.companies set advertiser_type = 'business' where id = v_pa_co2;
+      select advertiser_type into v_c from public.companies where id = v_pa_co2;
+      update public.companies set advertiser_type = 'private' where id = v_pa_co2;
+      results := pg_temp.res(results, 'Advertiser type: the owner changes it while pending, never once approved (either way); the dashboard still can',
+                             'pending: business; approved: error (private), error (business); dashboard: business',
+                             'pending: ' || v_a || '; approved: ' || v_b || '; dashboard: ' || v_c,
+                             v_a = 'business' and v_b = 'error (private), error (business)' and v_c = 'business');
+
+      -- Private advertisers' jobs: the area only, whatever is sent.
+      v_a := pg_temp.lg(v_pa_owner, format(
+        'insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, frequency, pay_unit, pay_min,
+                                  location, show_exact_location, latitude, longitude, category)
+         values (%L, ''Maths tutor for my son'', ''part_time'', 3, ''draft'', 1, array[''weekday_afternoons''], ''recurring'', ''hour'', 15,
+                 ''Via Golgi 12'', true, 45.4790, 9.2260, ''tutoring_education'') returning ''saved''', v_pa_co));
+      select id into v_pa_job from public.jobs where company_id = v_pa_co;
+      select v_a || ', place ' || coalesce(location, 'none') || ', exact ' || show_exact_location
+             || ', point ' || case when latitude is not distinct from (select latitude from public.areas where id = 1)
+                                    and longitude is not distinct from (select longitude from public.areas where id = 1) then 'area centre' else coalesce(latitude::text, 'none') end
+             || ', station ' || coalesce(nearest_station_m::text, 'none')
+        into v_text from public.jobs where id = v_pa_job;
+      -- A job saved with a pin while the profile was a business, then the
+      -- profile becomes private: the next save, even of the status alone,
+      -- drops the place.
+      update public.companies set advertiser_type = 'business' where id = v_pa_co;
+      update public.jobs set location = 'Via Golgi 12', show_exact_location = true, latitude = 45.4790, longitude = 9.2260 where id = v_pa_job;
+      update public.companies set advertiser_type = 'private' where id = v_pa_co;
+      select case when location is null or not show_exact_location or nearest_station_m is null then 'not set up: ' else '' end || v_text
+        into v_text from public.jobs where id = v_pa_job;
+      update public.jobs set status = 'pending' where id = v_pa_job;
+      select v_text || '; after a status change: place ' || coalesce(location, 'none') || ', station ' || coalesce(nearest_station_m::text, 'none')
+        into v_text from public.jobs where id = v_pa_job;
+      -- A business keeps its exact place.
+      insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, frequency, pay_unit, pay_min,
+                               location, show_exact_location, latitude, longitude)
+        values (v_pa_bco, 'Check shop assistant', 'part_time', 10, 'draft', 1, array['weekends'], 'recurring', 'hour', 11,
+                'Corso Buenos Aires 1', true, 45.4790, 9.2260) returning id into v_pa_bjob;
+      select v_text || '; business: place ' || coalesce(location, 'none') || ', exact ' || show_exact_location || ', point ' || coalesce(latitude::text, 'none')
+        into v_text from public.jobs where id = v_pa_bjob;
+      results := pg_temp.res(results, 'Private advertisers'' jobs show only the area (no place, pin or station), on every save; a business keeps its exact place',
+        'saved, place none, exact false, point area centre, station none; after a status change: place none, station none; business: place Corso Buenos Aires 1, exact true, point 45.479',
+        v_text,
+        v_text = 'saved, place none, exact false, point area centre, station none; after a status change: place none, station none; business: place Corso Buenos Aires 1, exact true, point 45.479');
+
+      select string_agg(p.proname || case when has_function_privilege(r, p.oid, 'EXECUTE') then ':' || r else '' end, ', ' order by p.proname, r) into v_text
+      from pg_proc p join pg_namespace ns on ns.oid = p.pronamespace, unnest(array['anon', 'authenticated']) r
+      where ns.nspname = 'public' and p.proname in ('lock_advertiser_type', 'job_area_only_private');
+      select v_text || '; ' || string_agg(tgname, ', ' order by tgname) into v_text from pg_trigger
+      where not tgisinternal and tgname in ('companies_advertiser_type_locked', 'job_area_only_private');
+      results := pg_temp.res(results, 'Advertiser type: both rules are triggers, and nobody can call their functions',
+        'job_area_only_private, job_area_only_private, lock_advertiser_type, lock_advertiser_type; companies_advertiser_type_locked, job_area_only_private', coalesce(v_text, 'missing'),
+        v_text = 'job_area_only_private, job_area_only_private, lock_advertiser_type, lock_advertiser_type; companies_advertiser_type_locked, job_area_only_private');
+
+      delete from auth.users where id in (v_pa_owner, v_pa_owner2, v_pa_biz);
+    end;
+
+    -- ----------------------------------------------------------------------
     -- Undo everything above
     -- ----------------------------------------------------------------------
     raise exception 'gigome_security_check_rollback';

@@ -3,7 +3,7 @@
 // Shown once, right after signup: never on a normal login or a Terms update.
 const { chromium } = require('./lib/browser.js');
 const { mock, login, ID } = require('./lib/mock.js');
-const { emock, employerLogin } = require('./lib/emock.js');
+const { emock, employerLogin, chooseWho } = require('./lib/emock.js');
 const E = 'http://127.0.0.1:4402';
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL', m); } };
@@ -100,6 +100,7 @@ async function fillWelcome(p, name = 'Ana Maria Rossi') {
     const errs = []; p.on('pageerror', (e) => errs.push(e.message));
     await employerLogin(p, E);
     ok(url(p).pathname === '/employers/setup', 'new company account: setup');
+    await chooseWho(p);
     await p.fill('input[name=company_name]', '  Nebbia   Coffee '); await p.fill('input[name=website]', 'nebbia.it');
     await p.fill('input[name=contact_email]', 'hiring@nebbia.it'); await p.check('input[name=accept_terms]');
     await p.click('button:has-text("Save company")'); await p.waitForTimeout(700);
@@ -131,7 +132,7 @@ async function fillWelcome(p, name = 'Ana Maria Rossi') {
       ok(await p.$$eval('.signup-done .auth-buttons a', (els) => els.every((e) => e.getBoundingClientRect().height >= 44)), `${width}px: buttons at least 44px tall`);
       await ctx.close(); }
     { const ctx = await b.newContext(phoneAt(width)); await emock(ctx); const p = await ctx.newPage();
-      await employerLogin(p, E);
+      await employerLogin(p, E); await chooseWho(p);
       await p.fill('input[name=company_name]', 'Trattoria Internazionale dei Navigli Srl'); await p.fill('input[name=website]', 'trattoria-navigli.it');
       await p.fill('input[name=contact_email]', 'owner@cafe.it'); await p.check('input[name=accept_terms]');
       await p.click('button:has-text("Save company")'); await p.waitForTimeout(700);

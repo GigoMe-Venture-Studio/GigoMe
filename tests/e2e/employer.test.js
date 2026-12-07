@@ -1,6 +1,6 @@
 const { OUT } = require('./lib/browser.js');
 const { chromium, devices } = require('./lib/browser.js');
-const { emock, employerLogin, login } = require('./lib/emock.js');
+const { emock, employerLogin, login, chooseWho } = require('./lib/emock.js');
 const { mock } = require('./lib/mock.js');
 const E = 'http://127.0.0.1:4402';
 let pass = 0, fail = 0;
@@ -53,6 +53,7 @@ const future = (d) => new Date(Date.now() + d * 864e5).toISOString();
   { const ctx = await b.newContext(desk); const { log, db } = await emock(ctx); const p = await ctx.newPage();
     await employerLogin(p, E);
     ok(path(p) === '/employers/setup', 'first login without a company goes to /employers/setup: ' + p.url());
+    await chooseWho(p);
     ok(await p.inputValue('input[name=contact_email]') === 'owner@cafe.it', 'contact email prefilled with the login email');
     await p.fill('input[name=contact_email]', ''); await p.fill('input[name=website]', 'not a site'); await p.click('button:has-text("Save company")'); await p.waitForTimeout(200);
     const t = await txt(p, 'main');

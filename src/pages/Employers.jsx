@@ -36,6 +36,12 @@ export default function Employers() {
         <section className="employers-intro" aria-labelledby="employers-intro-title">
           <h2 className="employers-first" id="employers-intro-title">{t('employers.freeTitle')}</h2>
           <p>{t('employers.freeText')}</p>
+          {/* Private people and families (companies.advertiser_type 'private'):
+              they sign up through the same login and choose "A private
+              person or family" in the first step of the setup. */}
+          <h2>{t('employers.privateTitle')}</h2>
+          <p>{t('employers.privateText')}</p>
+          {supabase && <PrivateSignUp target={login} />}
           <h2>{t('employers.reviewTitle')}</h2>
           <RouteSteps className="employers-steps" steps={[t('employers.step1'), t('employers.step2'), t('employers.step3')]} />
           <p className="muted">
@@ -50,6 +56,32 @@ export default function Employers() {
   );
 }
 
+// Brings the login into view and focuses it (the card, not the email field,
+// so no keyboard pops up over it). No URL change: Back still leaves the page.
+function jumpTo(target) {
+  const el = target.current;
+  if (!el) return;
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  el.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' });
+  el.focus({ preventScroll: true });
+}
+
+// "Sign up as a private person", under "Parents and private people can post
+// too": brings the login into view (signing up is the same login; "Who's
+// posting?" is the first step after the code). Logged out only: logged in,
+// the login card says where to go.
+function PrivateSignUp({ target }) {
+  const t = useT();
+  const { session, loading } = useSession();
+  if (session) return null;
+  // While the session loads it holds its place, invisible, so nothing jumps.
+  return (
+    <p className={loading ? 'employers-private-link is-pending' : 'employers-private-link'} aria-hidden={loading || undefined}>
+      <button type="button" className="btn-link tap-44" onClick={() => jumpTo(target)} tabIndex={loading ? -1 : undefined}>{t('employers.privateLink')}</button>
+    </p>
+  );
+}
+
 // "Log in or register your company": scrolls to the login and moves focus
 // there (the card, not the email field, so no keyboard pops up over it). No
 // URL change, so Back still leaves the page. Only for logged-out visitors:
@@ -59,13 +91,7 @@ function JumpToLogin({ target }) {
   const t = useT();
   const { session, loading } = useSession();
   if (session) return null;
-  const jump = () => {
-    const el = target.current;
-    if (!el) return;
-    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    el.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' });
-    el.focus({ preventScroll: true });
-  };
+  const jump = () => jumpTo(target);
   return (
     <p className={loading ? 'employers-jump is-pending' : 'employers-jump'} aria-hidden={loading || undefined}>
       <button type="button" className="btn btn-primary" onClick={jump} tabIndex={loading ? -1 : undefined}>

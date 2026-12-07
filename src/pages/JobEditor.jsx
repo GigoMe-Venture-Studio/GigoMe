@@ -9,13 +9,16 @@ import { normalizeEmail } from '../lib/auth.js';
 import { isPlainEmail } from '../lib/links.js';
 import { dailyLimitMessage } from '../lib/limits.js';
 import { useCompanyAccount } from '../lib/useCompanyAccount.js';
-import { CATEGORIES, FREQUENCIES, FREQUENCY_LABEL, ITALIAN_LABEL, JOB_TYPE_LABEL, JOB_TYPES, LANGUAGES, PAY_UNIT_LABEL, PAY_UNITS, SCHEDULE_HOURS, SCHEDULES, monthlyHours } from '../lib/jobs.js';
+import { CATEGORIES, CATEGORY_LABEL, FREQUENCIES, FREQUENCY_LABEL, ITALIAN_LABEL, JOB_TYPE_LABEL, JOB_TYPES, LANGUAGES, PAY_UNIT_LABEL, PAY_UNITS, SCHEDULE_HOURS, SCHEDULES, monthlyHours } from '../lib/jobs.js';
 import { HOURS_HINT_ABOVE, JOB_STATUS, fetchMyJob, normalizeUrl, saveJob, shownStatus } from '../lib/employer.js';
 import { fetchAreas } from '../lib/areas.js';
 import { findAddress } from '../lib/geocode.js';
 import { metresBetween } from '../lib/geo.js';
 import { locale } from '../lib/i18n.js';
 import { useT } from '../lib/useLang.js';
+
+// The one category a private person or family can post in.
+const PRIVATE_CATEGORY = 'tutoring_education';
 
 // The pin map is only downloaded when it is shown.
 const LocationPicker = lazy(() => import('../components/LocationPicker.jsx'));
@@ -126,14 +129,18 @@ const inDays = (n) => toDateInput(new Date(Date.now() + n * 86400000).toISOStrin
 function JobForm({ company, job }) {
   const t = useT();
   const navigate = useNavigate();
+  // A private person or family: tutoring and education only (no category
+  // picker), the area only (no place, pin or address search: the database
+  // keeps only the area for them too) and a hint not to name their child.
+  const priv = company.advertiser_type === 'private';
   const [v, setV] = useState(() => ({
     title: job ? job.title : '',
     // A type or pay unit that isn't offered any more (an internship, unpaid)
     // starts empty, so the owner chooses again.
     jobType: job && JOB_TYPE_LABEL[job.job_type] ? job.job_type : '',
-    category: job ? job.category || 'other' : '',
+    category: priv ? PRIVATE_CATEGORY : job ? job.category || 'other' : '',
     description: job ? job.description || '' : '',
-    location: job ? job.location || '' : '',
+    location: job && !priv ? job.location || '' : '',
     remote: job ? job.remote : false,
     hours: job ? String(job.hours_per_week) : '',
     pay: job ? job.pay || '' : '',
@@ -143,7 +150,7 @@ function JobForm({ company, job }) {
     applyUrl: job ? job.apply_url : '',
     applyEmail: job ? job.apply_email : '',
     area: job && job.area_id ? String(job.area_id) : '',
-    onlyArea: job ? !job.show_exact_location : false,
+    onlyArea: priv || (job ? !job.show_exact_location : false),
     payUnit: job && PAY_UNIT_LABEL[job.pay_unit] ? job.pay_unit : '',
     payMin: job && job.pay_min != null ? String(Number(job.pay_min)) : '',
     payMax: job && job.pay_max != null ? String(Number(job.pay_max)) : '',
@@ -157,7 +164,7 @@ function JobForm({ company, job }) {
   // The exact spot: only when the job shows it (otherwise the database holds
   // the area's centre, which isn't a pin).
   const [pin, setPin] = useState(() =>
-    job && job.show_exact_location && job.latitude != null ? { lat: job.latitude, lon: job.longitude } : null
+    job && !priv && job.show_exact_location && job.latitude != null ? { lat: job.latitude, lon: job.longitude } : null
   );
   const [areas, setAreas] = useState([]);
   useEffect(() => {
@@ -252,9 +259,9 @@ function JobForm({ company, job }) {
     const fields = {
       title,
       job_type: v.jobType,
-      category: v.category || 'other',
+      category: priv ? PRIVATE_CATEGORY : v.category || 'other',
       description: v.description.trim() || null,
-      location: v.location.trim() || null,
+      location: priv ? null : v.location.trim() || null,
       remote: Boolean(v.remote),
       hours_per_week: hours,
       pay: v.pay.trim() || null,
@@ -265,10 +272,10 @@ function JobForm({ company, job }) {
       italian_level: v.italian,
       start_date: v.startDate || null,
       area_id: v.area ? Number(v.area) : null,
-      show_exact_location: !v.onlyArea,
+      show_exact_location: !priv && !v.onlyArea,
       // Area only: the database stores the area's centre, whatever is sent.
-      latitude: !v.onlyArea && pin ? pin.lat : null,
-      longitude: !v.onlyArea && pin ? pin.lon : null,
+      latitude: !priv && !v.onlyArea && pin ? pin.lat : null,
+      longitude: !priv && !v.onlyArea && pin ? pin.lon : null,
       schedule: SCHEDULES.map(([x]) => x).filter((x) => v.schedule.includes(x)),
       frequency: v.frequency || null,
       languages: LANGUAGES.map(([x]) => x).filter((x) => v.languages.includes(x))
@@ -410,22 +417,27 @@ function JobForm({ company, job }) {
             </select>
             {err('jobType')}
           </label>
-          <label className="field">
-            {t('editor.category')}
-            <select className="select" name="category" value={v.category} onChange={set('category')} aria-invalid={Boolean(errors.category)}>
-              <option value="">{t('editor.choose')}</option>
-              {CATEGORIES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-            </select>
-            {err('category')}
-          </label>
+          {priv ? (
+            <p className="field private-category">{t('editor.privateCategory', { category: CATEGORY_LABEL[PRIVATE_CATEGORY] })}</p>
+          ) : (
+            <label className="field">
+              {t('editor.category')}
+              <select className="select" name="category" value={v.category} onChange={set('category')} aria-invalid={Boolean(errors.category)}>
+                <option value="">{t('editor.choose')}</option>
+                {CATEGORIES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+              </select>
+              {err('category')}
+            </label>
+          )}
           <label className="field">
             <span>{t('editor.description')} <span className="field-optional">{t('editor.optional')}</span></span>
             <span className="field-hint" id="description-hint">
               {t('editor.descriptionHint', { b: (s) => <strong>{s}</strong> })}
             </span>
+            {priv && <span className="field-hint private-hint" id="description-private-hint">{t('editor.privateDescriptionHint')}</span>}
             <textarea className="input textarea" name="description" rows={10} maxLength={10000} value={v.description}
               onChange={set('description')} placeholder={t('editor.descriptionPlaceholder')}
-              aria-invalid={Boolean(errors.description)} aria-describedby="description-hint" />
+              aria-invalid={Boolean(errors.description)} aria-describedby={priv ? 'description-hint description-private-hint' : 'description-hint'} />
             {err('description')}
           </label>
           <label className="field">
@@ -448,12 +460,14 @@ function JobForm({ company, job }) {
 
         <fieldset className="form-group">
           <legend>{t('editor.groupWhere')}</legend>
-          <label className="field">
-            <span>{t('editor.location')} <span className="field-optional">{t('editor.optional')}</span></span>
-            <input className="input" type="text" name="location" maxLength={200} value={v.location} onChange={set('location')}
-              placeholder={t('editor.locationPlaceholder')} aria-invalid={Boolean(errors.location)} />
-            {err('location')}
-          </label>
+          {!priv && (
+            <label className="field">
+              <span>{t('editor.location')} <span className="field-optional">{t('editor.optional')}</span></span>
+              <input className="input" type="text" name="location" maxLength={200} value={v.location} onChange={set('location')}
+                placeholder={t('editor.locationPlaceholder')} aria-invalid={Boolean(errors.location)} />
+              {err('location')}
+            </label>
+          )}
           <label className="check">
             <input type="checkbox" name="remote" checked={v.remote} onChange={set('remote')} /> {t('editor.remote')}
           </label>
@@ -465,15 +479,16 @@ function JobForm({ company, job }) {
             </select>
             {err('area')}
           </label>
-          {v.area && (
+          {priv && <p className="field-hint">{t('editor.privateAreaHint')}</p>}
+          {v.area && !priv && (
             <label className="check">
               <input type="checkbox" name="only_area" checked={v.onlyArea} onChange={set('onlyArea')} /> {t('editor.onlyArea')}
             </label>
           )}
-          {v.area && v.onlyArea && (
+          {v.area && v.onlyArea && !priv && (
             <p className="field-hint">{t('editor.onlyAreaHint')}</p>
           )}
-          {v.area && !v.onlyArea && (
+          {v.area && !v.onlyArea && !priv && (
             <div className="field">
               <span>{t('editor.exactSpot')} <span className="field-optional">{t('editor.exactSpotOptional')}</span></span>
               <span className="field-hint">{t('editor.pinHint')}</span>

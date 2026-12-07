@@ -191,8 +191,8 @@ async function mock(ctx, opts = {}) {
       return j(200, ids.filter((id) => (opts.logos || {})[id]).map((id) => ({ id, logo: opts.logos[id] })));
     }
     if (path === '/rest/v1/companies' && method === 'GET' && url.searchParams.get('status') === 'eq.approved' && url.searchParams.get('id')) {
-      const id = url.searchParams.get('id').slice(3); const c = [NEBBIA, FINTRA, ...(opts.examples ? [EXAMPLE_CO] : [])].find((x) => x.id === id && x.status === 'approved');
-      const row = c ? { id: c.id, name: c.name, website: c.website, description: c.description, status: c.status, is_example: Boolean(c.is_example) } : null;
+      const id = url.searchParams.get('id').slice(3); const c = [NEBBIA, FINTRA, ...(opts.examples ? [EXAMPLE_CO] : []), ...(opts.companies || [])].find((x) => x.id === id && x.status === 'approved');
+      const row = c ? { id: c.id, name: c.name, website: c.website, description: c.description, status: c.status, is_example: Boolean(c.is_example), advertiser_type: c.advertiser_type || 'business' } : null;
       const single = /vnd\.pgrst\.object/.test(req.headers()['accept'] || '');
       log.companyReads = (log.companyReads || []).concat(url.searchParams.get('select'));
       return single ? (row ? j(200, row) : j(406, { code: 'PGRST116' })) : j(200, row ? [row] : []);

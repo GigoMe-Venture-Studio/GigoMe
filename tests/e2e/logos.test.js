@@ -7,7 +7,7 @@
 const { readFileSync } = require('fs');
 const { chromium, OUT } = require('./lib/browser.js');
 const { mock, login, ID, NEBBIA, FINTRA } = require('./lib/mock.js');
-const { emock, employerLogin, webpLogo } = require('./lib/emock.js');
+const { emock, employerLogin, webpLogo, chooseWho } = require('./lib/emock.js');
 const { amock } = require('./lib/amock.js');
 const { stubMap } = require('./lib/stub.js');
 const E = 'http://127.0.0.1:4402';
@@ -71,7 +71,7 @@ const preview = (p, scope = '') => p.locator(scope + ' .logo-picker-img img').ge
   // reviewed with it.
   { const ctx = await b.newContext(desk); const { log, db } = await emock(ctx, {}); const p = await ctx.newPage();
     const errs = []; p.on('pageerror', (e) => errs.push(e.message));
-    await employerLogin(p, E); await p.goto(E + '/employers/setup'); await p.waitForSelector('input[name=company_name]');
+    await employerLogin(p, E); await p.goto(E + '/employers/setup'); await chooseWho(p);
     ok((await txt(p, '.logo-field')).includes('Logo (optional)') && (await txt(p, '.logo-field')).includes('Your logo, not a photo of a person.'), 'setup: an optional logo, with "Your logo, not a photo of a person."');
     const termsLine = async (scope) => ({ text: await txt(p, scope + ' .logo-picker-terms'), href: await p.getAttribute(scope + ' .logo-picker-terms a', 'href'),
       target: await p.getAttribute(scope + ' .logo-picker-terms a', 'target'), rel: await p.getAttribute(scope + ' .logo-picker-terms a', 'rel') });

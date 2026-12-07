@@ -35,6 +35,7 @@ const PAGES = [
   [/^share\./, 'Share button'],
   [/^report\./, 'Report this job'],
   [/^applyDemo\./, 'Apply on example listings (demo)'],
+  [/^private\./, 'The "Private" tag: job cards, job pages, company pages and /admin'],
   [/^company\./, '/companies/<id> (company page)'],
   [/^description\./, 'Job descriptions'],
   [/^(login|codeLogin|captcha|auth|password)\./, '/login and the employer login (and passwords)'],

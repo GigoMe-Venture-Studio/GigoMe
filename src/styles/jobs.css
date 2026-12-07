@@ -382,3 +382,10 @@ a.save-btn { text-decoration: none; } /* logged out: a link to log in */
    "How to apply" box, on-site jobs only (JobView.jsx). */
 .apply-safety { margin-top: var(--s4); padding-top: var(--s3); border-top: 1px solid var(--line); font-size: 14px; color: var(--muted); }
 .apply-safety a { color: var(--ink); }
+
+/* Private posters (a private person or family, not a business): the
+   "Private" tag beside the name on company pages, and the line above "How to
+   apply" on their job pages (JobView.jsx). */
+.company-ident .tag-private { flex-shrink: 0; }
+.private-safety { margin-bottom: var(--s4); font-size: 14px; }
+.private-safety a { color: var(--ink); }

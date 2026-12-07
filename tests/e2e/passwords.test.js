@@ -6,7 +6,7 @@
 // code is ever emailed. Turnstile on the password login: turnstile.test.js.
 const { chromium } = require('./lib/browser.js');
 const { mock, login, passwordLogin } = require('./lib/mock.js');
-const { emock, employerLogin } = require('./lib/emock.js');
+const { emock, employerLogin, chooseWho } = require('./lib/emock.js');
 const E = 'http://127.0.0.1:4402';
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL', m); } };
@@ -68,7 +68,7 @@ const forget = (p) => p.evaluate(() => localStorage.removeItem('sb-testproj-auth
     await ctx.close(); }
   // A new company account (the employer setup):
   { const ctx = await b.newContext(desk); const { log, db } = await emock(ctx, { hasPassword: false, termsVersion: null }); const p = await ctx.newPage();
-    await employerLogin(p, E);
+    await employerLogin(p, E); await chooseWho(p);
     ok(path(p) === '/employers/setup' && await p.locator('input[name=new-password]').count() === 1, 'bug: the employer setup asks for a password');
     await p.fill('input[name=company_name]', 'Cafe Navigli'); await fillNew(p, PW); await p.check('input[name=accept_terms]'); await p.click('button:has-text("Save company")'); await p.waitForTimeout(900);
     ok(bodies(log) === sent(PW) && db.company, 'bug: the setup sends the password and the flag, then creates the company: ' + bodies(log));
@@ -179,7 +179,7 @@ const forget = (p) => p.evaluate(() => localStorage.removeItem('sb-testproj-auth
     ok(path(p) === '/dashboard' && log.passwordLogins.length === 1 && log.otp.length === 0, 'employer password login: on to the dashboard, no email');
     await ctx.close(); }
   { const ctx = await b.newContext(desk); const { log, db } = await emock(ctx, { hasPassword: false, termsVersion: null }); const p = await ctx.newPage();
-    await employerLogin(p, E);
+    await employerLogin(p, E); await chooseWho(p);
     ok(path(p) === '/employers/setup' && await p.locator('input[name=new-password]').count() === 1, 'a new company account: no prompt, the setup asks for a password');
     await p.fill('input[name=company_name]', 'Cafe Navigli'); await p.check('input[name=accept_terms]'); await p.click('button:has-text("Save company")'); await p.waitForTimeout(400);
     ok((await txt(p, '.password-fields .err')) === 'Choose a password.' && !db.company, 'required: no company created without it');

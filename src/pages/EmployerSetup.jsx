@@ -3,6 +3,7 @@ import { Navigate } from 'react-router';
 import PageShell from '../components/PageShell.jsx';
 import ConfigError from '../components/ConfigError.jsx';
 import CompanyForm from '../components/CompanyForm.jsx';
+import AdvertiserChoice from '../components/AdvertiserChoice.jsx';
 import EmployerGate from '../components/EmployerGate.jsx';
 import { CompanySubmitted } from '../components/SignupDone.jsx';
 import { supabase } from '../lib/supabase.js';
@@ -14,6 +15,10 @@ import { useCompanyAccount } from '../lib/useCompanyAccount.js';
 import { useT } from '../lib/useLang.js';
 
 // /employers/setup: a company account without a company creates it here.
+// First step: "Who's posting?" (a business or organisation, or a private
+// person or family: companies.advertiser_type); then the form, which for a
+// private person asks for the name shown on their listings and leaves out the
+// website and the logo. Everything else (review included) is the same.
 // An account without a password chooses one here too (the email code is
 // needed only at sign-up). It's set first, so a refused password saves
 // nothing; if Supabase wants a more recent login first, the company is
@@ -39,6 +44,10 @@ function Setup() {
     };
   }, [userId]);
   const [passwordDone, setPasswordDone] = useState(null); // null | 'set' | 'later'
+  // "Who's posting?": chosen (and confirmed with Continue) before the form.
+  const [who, setWho] = useState('');
+  const [whoDone, setWhoDone] = useState(false);
+  const [whoError, setWhoError] = useState('');
 
   if (created) return <CompanySubmitted companyName={created.name} email={created.email} withPassword={created.withPassword} logoFailed={created.logoFailed} />;
 
@@ -72,16 +81,44 @@ function Setup() {
     setCreated({ name: company.name || fields.name, email: account.session.user.email, withPassword: !needsPassword || state === 'set', logoFailed });
   }
 
+  if (!whoDone) {
+    return (
+      <div className="auth-card who-step">
+        <h1 id="who-title">{t('setup.whoTitle')}</h1>
+        <p className="lead">{t('setup.whoLead')}</p>
+        <form className="auth-form" noValidate onSubmit={(e) => {
+          e.preventDefault();
+          if (!who) return setWhoError(t('setup.whoMissing'));
+          setWhoError('');
+          setWhoDone(true);
+          window.scrollTo(0, 0);
+        }}>
+          <AdvertiserChoice value={who} onChange={(type) => { setWho(type); setWhoError(''); }} error={whoError} labelledBy="who-title" /* i18n-ignore: an element id, not text */ />
+          <div className="form-buttons">
+            <button type="submit" className="btn btn-primary">{t('setup.continue')}</button>
+          </div>
+        </form>
+      </div>
+    );
+  }
+
+  const priv = who === 'private';
   return (
     <div className="auth-card">
-      <h1>{t('setup.title')}</h1>
-      <p className="lead">{t('setup.lead')}</p>
+      <h1>{priv ? t('setup.titlePrivate') : t('setup.title')}</h1>
+      <p className="lead">{priv ? t('setup.leadPrivate') : t('setup.lead')}</p>
+      <p className="who-chosen">
+        <span>{t('setup.postingAs', { type: <strong>{t(`setup.who.${who}`)}</strong> })}</span>
+        <button type="button" className="btn-link tap-44" onClick={() => setWhoDone(false)}>{t('setup.change')}</button>
+      </p>
       <CompanyForm
+        key={who}
+        advertiserType={who}
         defaultEmail={account.session.user.email}
-        submitLabel={t('setup.save')}
+        submitLabel={priv ? t('setup.savePrivate') : t('setup.save')}
         onSave={onSave}
         requireTerms
-        withLogo
+        withLogo={!priv}
         passwordFor={needsPassword && !passwordDone ? account.session.user.email : ''}
       />
     </div>
