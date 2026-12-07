@@ -230,6 +230,17 @@ week. It only reads.
   to update the contact email. The old owner's account is then a company
   account without a company: delete it if they ask. Note the change
   somewhere (it isn't in the moderation log).
+- **Show a partner on `/partners`:** only after the partner's written
+  permission. In `src/lib/partners.js`, fill in its entry (`name` as they
+  write it, `url` with https://, `logo`), put the logo file in
+  `public/partners/` (from them, never linked from their site; it's shown
+  as is, at most 64px tall), write its one line as
+  `partners.<id>` in `src/i18n/en.json` and `it.json` (then `node
+  scripts/i18n-review.mjs`), and set `visible: true`. The unit tests fail
+  if the website, the logo file or a line is missing. To take a partner
+  down, set `visible: false`: nothing about it shows any more. The list is
+  empty for now. The repository is public: don't add a partner's entry,
+  name, line or logo, even hidden, until they have agreed to be named.
 - **Give a partner a link in Italian (or English):** add `?hl=it` (or
   `?hl=en`) to any page's address: https://gigome.org/?hl=it,
   https://gigome.org/employers?hl=it, or `&hl=it` after an address that
@@ -277,6 +288,12 @@ the `moderation_log` table).
   map, "When" or "Minimum pay" searches. Ask the employer to edit the job
   (it goes back to review). Pending jobs missing any of them are flagged and
   can't be published.
+- **How often (one-off or recurring):** required to submit or publish since
+  December 2026. Jobs live before then have none and stay live (they aren't
+  in the list above, which would hold every one of them); they don't match
+  the "How often" filter, and their employers see "Add how often this job
+  happens" on the dashboard. A job in review without it is flagged "No
+  frequency" and can't be published: request changes.
 - **Students:** how many signed up with a university email on the list
   (verified) and how many with another email and told us their university
   (not checked), per university. Under it, the names typed under "Other",
@@ -439,6 +456,7 @@ the free plan.
 | Email language: "en" or "it", so the login code email comes in the language the site was used in (Supabase Auth's user metadata; set when the account is made, updated after login and when a logged-in user switches; in "Download my data") | The account is deleted |
 | Saved jobs | Removed, the account is deleted, or 89 days after the job ended |
 | Saved searches: a name, the filters, when last opened | Deleted, or the account is deleted |
+| Preferences ("What you're looking for" on /account, optional): /jobs filters only (area, category, when, how often, Italian, minimum pay, languages), stored as one saved search marked `is_preferences`. Used only to show that student matching jobs first ("For you" on the home page, "Match my preferences" on /jobs); employers never see them. In "Download my data" | "Clear my preferences", or the account is deleted |
 | Companies followed (the company sees only a count) | Unfollowed, the company is deleted, or the account is deleted |
 | Apply clicks: which job and when "Apply" was pressed. The student sees their own as "Jobs you opened"; admins see all; employers see counts only | After 179 days, or when the account is deleted: kept without the user (anonymous), the day only |
 | Job reports they filed (admins only) | Kept after the account is deleted, without the reporter, and after the job or company is deleted, with only the job title and company name. Deleted 730 days after the report was resolved |

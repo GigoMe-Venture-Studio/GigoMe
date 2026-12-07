@@ -5,6 +5,7 @@
 # real Supabase project. For tests only: never point it at the real project.
 #
 # Then older internships and unpaid jobs (tests/db/legacy-internships.sql),
+# jobs live before "how often" was required (legacy-frequency.sql),
 # and the example listings: supabase/seed/examples.sql, the security check
 # again with them loaded (as on the live project while testers use them),
 # what testers do with them (examples-activity.sql),
@@ -56,6 +57,10 @@ left_behind "The check"
 checks "Older internships and unpaid jobs" tests/db/legacy-internships.sql
 left_behind "The older internships test"
 
+# Jobs live or in review before "how often" was required
+checks "Older jobs without how often" tests/db/legacy-frequency.sql
+left_behind "The older jobs without how often test"
+
 # Example listings ------------------------------------------------------------
 if ! out=$("${P[@]}" -U supa -d "$DB" -At -F '|' -f supabase/seed/examples.sql 2>&1); then
   echo "examples.sql failed:"; echo "$out"; exit 1
@@ -67,7 +72,8 @@ for want in '1|Example companies|5: Brusio Eventi, Caffè Lumetto, Centro Studi 
              '9|Schedules|flexible, weekday_afternoons, weekday_evenings, weekday_mornings, weekends' \
              '11|Pay|hour, month, project; hourly equivalent 9.00 to 15.00' \
              '12|Exact pins (each on a metro station)|5 pins, 5 on a station: ' '13|Area only (no exact pin)|3' \
-             '14|New (published in the last 3 days)|4' '15|Descriptions starting with the example line|10 of 10'; do
+             '14|New (published in the last 3 days)|4' '15|Descriptions starting with the example line|10 of 10' \
+             '16|How often|one_off, recurring; one-off with a date: 1'; do
   if ! grep -qF "$want" <<<"$out"; then echo "examples.sql: expected a row starting \"$want\", got:"; echo "$out"; exit 1; fi
 done
 echo "examples.sql: loaded, with the expected coverage"
@@ -135,4 +141,6 @@ mistake 'Preferences: a student saves one preferences row, never a second' \
   'drop index public.saved_searches_one_preferences_idx'
 mistake 'admin_stats counts only students who entered their code (the test students never did)' \
   "$(break_function 'public.admin_stats()' 'and u.email_confirmed_at is not null' '')"
+mistake 'How often: an owner cannot submit a job without it' \
+  'drop trigger job_frequency_required on public.jobs'
 echo "All checks passed (except Automatic RLS, which only exists on Supabase); nothing left behind."

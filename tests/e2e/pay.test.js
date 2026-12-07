@@ -81,6 +81,14 @@ async function slide(p, to) { await p.focus('input[name=minpay]'); await p.keybo
     ok((await titles(p)).join('|') === 'English tutor|Weekend barista|Remote researcher|Event host|Finance assistant|Social media helper', 'highest first, then the rest most recently published first: ' + (await titles(p)).join('|'));
     ok(!(await p.locator('button:has-text("Clear filters")').count()), 'sorting is not a filter');
     await ctx.close(); }
+  // "Clear filters" (the status row's, and the no-match one) keeps "Highest pay"
+  for (const [name, start, clear] of [['status row', '/jobs?italian=none&sort=pay', '.jobs-status button:has-text("Clear filters")'], ['no match', '/jobs?freq=one_off&italian=none&remote=yes&sort=pay', '.empty-state button:has-text("Clear filters")']]) {
+    const ctx = await b.newContext(desk); await mock(ctx, {}); const p = await ctx.newPage();
+    await p.goto(E + start); await p.waitForTimeout(800);
+    await p.locator(clear).first().click(); await p.waitForTimeout(600);
+    ok(qp(p).get('sort') === 'pay' && !qp(p).get('italian') && await p.inputValue('select[name=sort]') === 'pay', `${name}: "Clear filters" clears the filters and keeps "Highest pay": ${new URL(p.url()).search}`);
+    await ctx.close();
+  }
 
   // ---- saved search wording
   { const ctx = await b.newContext(desk); await mock(ctx, {}); const p = await ctx.newPage();
@@ -93,7 +101,7 @@ async function slide(p, to) { await p.focus('input[name=minpay]'); await p.keybo
   { const ctx = await b.newContext(desk); const { log } = await emock(ctx, { company: { name: 'Nebbia', status: 'approved' } }); await stubMap(ctx, {}); const p = await ctx.newPage();
     await employerLogin(p, E); await p.click('a.btn:has-text("New job")'); await p.waitForTimeout(400);
     await p.fill('input[name=title]', 'Barista'); await p.selectOption('select[name=job_type]', 'part_time'); await p.selectOption('select[name=category]', 'hospitality');
-    await p.fill('input[name=hours_per_week]', '12'); await p.check('input[name=schedule][value=weekends]'); await p.selectOption('select[name=area_id]', '3');
+    await p.fill('input[name=hours_per_week]', '12'); await p.check('input[name=schedule][value=weekends]'); await p.check('input[name=frequency][value=recurring]'); await p.selectOption('select[name=area_id]', '3');
     await p.fill('input[name=apply_url]', 'nebbia.it/jobs');
     const units = await p.$$eval('select[name=pay_unit] option', (o) => o.map((x) => x.textContent));
     ok(units.join('|') === 'Choose…|Per hour|Per month|Per project', 'units: per hour, month or project, nothing unpaid: ' + units.join('|'));
@@ -144,7 +152,7 @@ async function slide(p, to) { await p.focus('input[name=minpay]'); await p.keybo
   // ---- 1. /admin: live jobs without structured pay
   { const ctx = await b.newContext(desk);
     await amock(ctx, { admin: true, noAreaLive: [{ id: ID(9), title: 'Old cashier job', created_at: new Date(Date.now() - 864e5 * 20).toISOString(), remote: false, area_id: 2, schedule: ['weekends'], pay_unit: null, companies: { name: 'Old Shop', status: 'approved' } }],
-      extraJobs: [{ id: 'pj9', title: 'No structured pay yet', description: 'x', job_type: 'gig', location: 'Navigli', remote: false, hours_per_week: 5, pay: '€10/h', italian_level: 'none', start_date: null, expires_at: new Date(Date.now() + 864e5 * 30).toISOString(), status: 'pending', created_at: new Date().toISOString(), review_note: null, reviewed_at: null, company_id: 'c3', area_id: 1, schedule: ['weekends'] }] });
+      extraJobs: [{ id: 'pj9', title: 'No structured pay yet', description: 'x', job_type: 'gig', location: 'Navigli', remote: false, hours_per_week: 5, pay: '€10/h', italian_level: 'none', start_date: null, expires_at: new Date(Date.now() + 864e5 * 30).toISOString(), status: 'pending', created_at: new Date().toISOString(), review_note: null, reviewed_at: null, company_id: 'c3', area_id: 1, schedule: ['weekends'], frequency: 'recurring' }] });
     const p = await ctx.newPage(); await p.goto(E + '/login'); await login(p); await p.goto(E + '/admin'); await p.waitForSelector('#admin-no-area');
     ok((await txt(p, '#admin-no-area')).includes('Old cashier job') && (await txt(p, '#admin-no-area')).includes('no structured pay'), 'live job without structured pay listed');
     const item = p.locator('.admin-item', { hasText: 'No structured pay yet' });

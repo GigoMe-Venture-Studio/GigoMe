@@ -77,9 +77,12 @@ function englishLeft(texts) {
 }
 
 // Wider than the screen, or text cut off inside a button, tag, link or heading.
-const layoutProblems = (p) => p.evaluate(() => {
+// W is the screen's width: on an emulated phone (isMobile) Chromium widens the
+// layout viewport to fit content that is too wide, so innerWidth would grow
+// with the very overflow this looks for.
+const layoutProblems = (p) => p.evaluate((W) => {
   const out = [];
-  if (document.documentElement.scrollWidth > innerWidth + 1) out.push(`page is ${document.documentElement.scrollWidth}px wide`);
+  if (document.documentElement.scrollWidth > W + 1) out.push(`page is ${document.documentElement.scrollWidth}px wide`);
   const scrolls = (el) => { for (let a = el.parentElement; a; a = a.parentElement) { const o = getComputedStyle(a).overflowX; if (o === 'auto' || o === 'scroll') return true; } return false; };
   for (const el of document.querySelectorAll('button, .btn, .tag, .chip, a, label, h1, h2, h3, select, .badge, th, summary')) {
     if (el.closest('.sr-only, .maplibregl-map, dialog:not([open])') || el.matches('.header-user, .menu-user, .sr-only')) continue;
@@ -90,7 +93,7 @@ const layoutProblems = (p) => p.evaluate(() => {
     if ((s.overflow !== 'visible' || s.textOverflow === 'ellipsis') && el.scrollWidth > el.clientWidth + 1 && el.tagName !== 'SELECT') out.push(`cut off: "${name}" (${el.scrollWidth} > ${el.clientWidth})`);
     // Words spilling out of a button or tag that doesn't clip them.
     else if (el.matches('button, .btn, .tag, .chip, .badge') && el.scrollWidth > el.clientWidth + 1) out.push(`spills out: "${name}" (${el.scrollWidth} > ${el.clientWidth})`);
-    if (r.right > innerWidth + 1 && !scrolls(el)) out.push(`off screen: "${name}" (right edge ${Math.round(r.right)})`);
+    if (r.right > W + 1 && !scrolls(el)) out.push(`off screen: "${name}" (right edge ${Math.round(r.right)})`);
   }
   // A select's chosen option wider than the box would be cut off.
   for (const el of document.querySelectorAll('select')) {
@@ -100,7 +103,7 @@ const layoutProblems = (p) => p.evaluate(() => {
     if (c.measureText(o.text).width > el.clientWidth - 20) out.push(`select cut off: "${o.text}"`);
   }
   return [...new Set(out)];
-});
+}, p.viewportSize().width);
 
 async function audit(p, label, { layout = true } = {}) {
   await p.waitForTimeout(150);
@@ -113,7 +116,7 @@ async function audit(p, label, { layout = true } = {}) {
   }
 }
 
-const PUBLIC = ['/', '/jobs', `/jobs/${ID(1)}`, `/jobs/${ID(2)}`, `/companies/${NEBBIA.id}`, '/login', '/employers', '/how-it-works', '/safety', '/privacy', '/terms', '/nope'];
+const PUBLIC = ['/', '/jobs', `/jobs/${ID(1)}`, `/jobs/${ID(2)}`, `/companies/${NEBBIA.id}`, '/login', '/employers', '/how-it-works', '/safety', '/partners', '/privacy', '/terms', '/nope'];
 
 (async () => {
   const b = await chromium.launch();

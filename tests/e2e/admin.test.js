@@ -44,7 +44,7 @@ const probe = (sel) => { const b = document.querySelector('.feedback-fab'); cons
   // ---- /admin is a 404 for everyone but admins
   { const ctx = await b.newContext(desk); const { log } = await amock(ctx); const p = await ctx.newPage();
     await p.goto(E + '/admin'); await p.waitForTimeout(500);
-    ok((await txt(p, 'main')).includes('Page not found'), 'logged out /admin: 404 page');
+    ok((await txt(p, 'main')).includes('Page not found') && (await p.title()).startsWith('Page not found'), 'logged out /admin: 404 page, with its title: ' + await p.title());
     await p.goto(E + '/login'); await login(p); await p.goto(E + '/admin'); await p.waitForTimeout(500);
     ok((await txt(p, 'main')).includes('Page not found') && log.rpcs.some((x) => x[0] === 'is_admin'), 'logged-in non-admin /admin: 404 page (after asking is_admin)');
     ok(!log.rpcs.some((x) => x[0].startsWith('admin_')), 'non-admin: no admin data requested');

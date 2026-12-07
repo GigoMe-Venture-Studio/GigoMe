@@ -7,7 +7,7 @@ import { t } from './i18n.js';
 
 const JOB_COLUMNS =
   'id, title, description, job_type, category, location, remote, area_id, latitude, longitude, show_exact_location, ' +
-  'hours_per_week, schedule, languages, pay_unit, pay_min, pay_max, pay, italian_level, start_date, expires_at, ' +
+  'hours_per_week, schedule, languages, frequency, pay_unit, pay_min, pay_max, pay, italian_level, start_date, expires_at, ' +
   'status, review_note, reviewed_at, published_at, created_at';
 
 async function rows(label, request) {
@@ -52,7 +52,7 @@ export async function collectMyData(user) {
   if (!profile || profile.account_type === 'student') {
     data.saved_jobs = await rows('saved jobs', supabase.rpc('my_saved_jobs'));
     data.saved_searches = await rows('saved searches', supabase
-      .from('saved_searches').select('name, params, created_at, last_seen_at').order('created_at'));
+      .from('saved_searches').select('name, params, is_preferences, created_at, last_seen_at').order('created_at'));
     data.companies_followed = (await rows('follows', supabase
       .from('company_follows').select('company_id, created_at, companies(name)').order('created_at')))
       .map((f) => ({ company_id: f.company_id, company: f.companies ? f.companies.name : null, followed_at: f.created_at }));

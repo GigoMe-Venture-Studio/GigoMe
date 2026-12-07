@@ -9,7 +9,7 @@ import { useT } from '../lib/useLang.js';
 import ExampleTag from '../components/ExampleTag.jsx';
 import { fetchJobs, isExample, realFirst } from '../lib/jobs.js';
 import { fetchAreas } from '../lib/areas.js';
-import { fetchSavedList, setSaved, useSavedJobs } from '../lib/saved.js';
+import { fetchSavedList, retrySavedJobs, setSaved, useSavedJobs } from '../lib/saved.js';
 import { refreshNewMatches } from '../lib/newMatches.js';
 import {
   NEW_FROM_FOLLOWED_DAYS,
@@ -59,6 +59,15 @@ function SavedPage() {
 
   if (loading || (session && !saved.loaded)) return <p className="muted">{t('common.loading')}</p>;
   if (!session) return <Navigate to={'/login?next=' + encodeURIComponent('/saved')} replace />;
+  if (saved.error) {
+    return (
+      <div className="empty-state page-empty">
+        <h1 className="page-title">{t('header.savedJobs')}</h1>
+        <p className="err" role="alert">{saved.error}</p>
+        <p><button type="button" className="btn btn-secondary" onClick={() => retrySavedJobs()}>{t('common.tryAgain')}</button></p>
+      </div>
+    );
+  }
   if (!saved.canSave) {
     return (
       <div className="empty-state page-empty">
@@ -77,8 +86,10 @@ function SavedPage() {
 
   return (
     <>
-      <h1 className="page-title">{t('header.savedJobs')}</h1>
-      <p className="muted jobs-lead">{t('saved.lead')}</p>
+      <div className="page-head">
+        <h1 className="page-title">{t('header.savedJobs')}</h1>
+        <p className="muted jobs-lead">{t('saved.lead')}</p>
+      </div>
       {state.status === 'loading' && <p className="muted saved-loading">{t('saved.loading')}</p>}
       {state.status === 'error' && <p className="err" role="alert">{t('saved.error')}</p>}
       {state.status === 'ready' && rows.length === 0 && (

@@ -9,11 +9,14 @@ import { fetchAreas } from '../lib/areas.js';
 import { distanceLabel, inBounds, inLimits, mapParam, metresBetween, readMapParam } from '../lib/geo.js';
 import { useSavedJobs } from '../lib/saved.js';
 import { useNewMatches } from '../lib/newMatches.js';
+import { useMyPreferences } from '../lib/myPreferences.js';
+import { hasPreferences, toJobsParams } from '../lib/preferences.js';
 import { useT } from '../lib/useLang.js';
 import { labelMap } from '../lib/i18n.js';
 import { saveSearch, searchParamsText, searchSummary } from '../lib/student.js';
 import {
   CATEGORIES,
+  FREQUENCIES,
   JOB_TYPES,
   LANGUAGES,
   MAX_HOURS_OPTIONS,
@@ -36,7 +39,7 @@ const JobsMap = lazy(() => import('../components/JobsMap.jsx'));
 const isMappable = (j) => !j.remote && j.latitude != null && j.longitude != null;
 // Every filter but the keyword. Behind the "Filters" button: all of them on
 // phones; from 768px the area sits next to the keyword, so all but the area.
-const FOLDED_FILTERS = ['area', 'category', 'type', 'italian', 'remote', 'hours', 'when', 'lang', 'minpay'];
+const FOLDED_FILTERS = ['area', 'category', 'type', 'italian', 'remote', 'hours', 'freq', 'when', 'lang', 'minpay'];
 const DESKTOP = '(min-width: 900px)'; // list and map side by side
 const WIDE = '(min-width: 768px)'; // the area next to the keyword
 const isSet = (filters, name) => (Array.isArray(filters[name]) ? filters[name].length > 0 : Boolean(filters[name]));
@@ -120,7 +123,8 @@ function JobBoard() {
   }, [keyword]);
   function clearFilters() {
     setBox(null);
-    setParams(withView({}), { replace: true });
+    // The order isn't a filter: "Highest pay" stays.
+    setParams(withView(filters.sort ? { sort: filters.sort } : {}), { replace: true });
   }
 
   const filtered = hasFilters(filters);
@@ -153,6 +157,15 @@ function JobBoard() {
   }, [key]);
   const { canSave } = useSavedJobs(); // students only
   const savedSearches = useNewMatches(canSave);
+  // "Match my preferences": the student's preferences (/account) as the
+  // filters, the order kept. Only when one of them has a value.
+  const myPrefs = useMyPreferences(canSave);
+  const withPrefs = myPrefs.loaded && hasPreferences(myPrefs.prefs);
+  function matchPreferences() {
+    setBox(null);
+    const prefs = readFilters(new URLSearchParams(toJobsParams(myPrefs.prefs)));
+    setParams(withView(filtersToParams({ ...prefs, sort: filters.sort })), { replace: true });
+  }
 
   // ---- The map: where it looks, and searching the area it shows.
   const desktop = useMedia(DESKTOP);
@@ -257,7 +270,7 @@ function JobBoard() {
 
   return (
     <>
-      <div className="jobs-head">
+      <div className="jobs-head page-head">
         <h1 className="page-title">{t('jobs.title')}</h1>
         <p className="muted jobs-lead">{t('jobs.lead')}</p>
       </div>
@@ -347,6 +360,15 @@ function JobBoard() {
             ))}
           </select>
         </label>
+        <label className="field">
+          {t('jobs.freq.label')}
+          <select className="select" name="freq" value={filters.freq} onChange={(e) => setFilter('freq', e.target.value)}>
+            <option value="">{t('jobs.any')}</option>
+            {FREQUENCIES.map(([value, label]) => (
+              <option key={value} value={value}>{label}</option>
+            ))}
+          </select>
+        </label>
         <MinPay value={filters.minpay} onChange={(v) => setFilter('minpay', v)} />
         <fieldset className="chip-filter">
           <legend>
@@ -384,6 +406,11 @@ function JobBoard() {
               : t('jobs.count', { count: jobs.length })
             : status === 'loading' ? t('jobs.loading') : ''}
         </span>
+        {withPrefs && (
+          <div className="prefs-match">
+            <button type="button" className="btn btn-secondary btn-sm" onClick={matchPreferences}>{t('prefs.match')}</button>
+          </div>
+        )}
         {box && !desktop && (
           <button type="button" className="btn-link" onClick={() => setBox(null)}>{t('jobs.showAll')}</button>
         )}
@@ -562,16 +589,24 @@ function SaveSearch({ filters, areas, hint }) {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState('');
   const [state, setState] = useState({ busy: false, error: '', done: false });
+  // Focus follows the form (its name field, back to the button on Cancel, the
+  // confirmation once saved), so keyboard users don't land at the top.
+  const focusNext = useRef(false);
+  const target = useRef(null);
+  useEffect(() => {
+    if (focusNext.current && target.current) target.current.focus();
+    focusNext.current = false;
+  }, [open, state.done]);
   if (state.done) {
     return (
-      <p className="save-search-done" role="status">
+      <p className="save-search-done" role="status" tabIndex={-1} ref={target}>
         {t('jobs.searchSaved', { link: (s) => <Link to="/saved#saved-searches">{s}</Link> })}
       </p>
     );
   }
   if (!open) {
     const button = (words) => (
-      <button type="button" className="btn-link" onClick={() => { setName(searchSummary(filters, areas).slice(0, 60)); setOpen(true); }}>
+      <button type="button" className="btn-link" ref={target} onClick={() => { setName(searchSummary(filters, areas).slice(0, 60)); focusNext.current = true; setOpen(true); }}>
         {words}
       </button>
     );
@@ -591,6 +626,7 @@ function SaveSearch({ filters, areas, hint }) {
       setState({ busy: true, error: '', done: false });
       try {
         await saveSearch(name, filters);
+        focusNext.current = true;
         setState({ busy: false, error: '', done: true });
       } catch (err) {
         setState({ busy: false, error: err.message, done: false });
@@ -598,11 +634,11 @@ function SaveSearch({ filters, areas, hint }) {
     }}>
       <label className="field save-search-name">
         {t('jobs.searchName')}
-        <input className="input" name="search_name" maxLength={60} value={name} onChange={(e) => setName(e.target.value)} />
+        <input className="input" name="search_name" maxLength={60} value={name} onChange={(e) => setName(e.target.value)} ref={target} />
       </label>
       <div className="save-search-buttons">
         <button type="submit" className="btn btn-primary btn-sm" disabled={state.busy}>{state.busy ? t('jobs.saving') : t('common.save')}</button>
-        <button type="button" className="btn btn-tertiary btn-sm" onClick={() => setOpen(false)}>{t('common.cancel')}</button>
+        <button type="button" className="btn btn-tertiary btn-sm" onClick={() => { focusNext.current = true; setOpen(false); }}>{t('common.cancel')}</button>
       </div>
       <p className="field-hint save-search-hint">{t('jobs.searchHint')}</p>
       {state.error && <p className="err" role="alert">{state.error}</p>}

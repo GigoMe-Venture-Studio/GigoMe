@@ -67,6 +67,7 @@ declare
   v_report      uuid;
   -- schedule, languages, saved searches, follows, opened jobs
   v_sched_job   uuid;
+  v_freq_job    uuid;  -- how often a job happens (job_frequency_required)
   v_pay_job     uuid;
   -- launch audit
   v_live_a      uuid;
@@ -288,20 +289,20 @@ begin
     select string_agg(account_type, ',' order by account_type) into v_text from public.profiles where id in (v_late, v_late_alt);
     results := pg_temp.res(results, 'Removing domains never downgrades a student', 'student,student', v_text, v_text = 'student,student');
 
-    insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit, pay_min)
-      values (v_co_approved, 'Check live job', 'gig', 10, 'published', 1, array['flexible'], 'hour', 10) returning id into v_job_live;
-    insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit, pay_min)
-      values (v_co_approved, 'Check draft job', 'gig', 10, 'draft', 1, array['flexible'], 'hour', 10) returning id into v_job_draft;
-    insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit, pay_min)
-      values (v_co_approved, 'Check pending job', 'gig', 10, 'pending', 1, array['flexible'], 'hour', 10) returning id into v_job_pending;
-    insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit, pay_min)
-      values (v_co_approved, 'Check closed job', 'gig', 10, 'closed', 1, array['flexible'], 'hour', 10) returning id into v_job_closed;
-    insert into public.jobs (company_id, title, job_type, hours_per_week, status, expires_at, area_id, schedule, pay_unit, pay_min)
-      values (v_co_approved, 'Check expired job', 'gig', 10, 'published', now() - interval '1 day', 1, array['flexible'], 'hour', 10) returning id into v_job_expired;
-    insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit, pay_min)
-      values (v_co_own, 'Check job of a pending company', 'gig', 10, 'published', 1, array['flexible'], 'hour', 10) returning id into v_job_unapproved;
-    insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit, pay_min)
-      values (v_co_own, 'Check own draft', 'part_time', 10, 'draft', 1, array['flexible'], 'hour', 10) returning id into v_job_own_draft;
+    insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit, pay_min, frequency)
+      values (v_co_approved, 'Check live job', 'gig', 10, 'published', 1, array['flexible'], 'hour', 10, 'recurring') returning id into v_job_live;
+    insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit, pay_min, frequency)
+      values (v_co_approved, 'Check draft job', 'gig', 10, 'draft', 1, array['flexible'], 'hour', 10, 'recurring') returning id into v_job_draft;
+    insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit, pay_min, frequency)
+      values (v_co_approved, 'Check pending job', 'gig', 10, 'pending', 1, array['flexible'], 'hour', 10, 'recurring') returning id into v_job_pending;
+    insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit, pay_min, frequency)
+      values (v_co_approved, 'Check closed job', 'gig', 10, 'closed', 1, array['flexible'], 'hour', 10, 'recurring') returning id into v_job_closed;
+    insert into public.jobs (company_id, title, job_type, hours_per_week, status, expires_at, area_id, schedule, pay_unit, pay_min, frequency)
+      values (v_co_approved, 'Check expired job', 'gig', 10, 'published', now() - interval '1 day', 1, array['flexible'], 'hour', 10, 'recurring') returning id into v_job_expired;
+    insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit, pay_min, frequency)
+      values (v_co_own, 'Check job of a pending company', 'gig', 10, 'published', 1, array['flexible'], 'hour', 10, 'recurring') returning id into v_job_unapproved;
+    insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit, pay_min, frequency)
+      values (v_co_own, 'Check own draft', 'part_time', 10, 'draft', 1, array['flexible'], 'hour', 10, 'recurring') returning id into v_job_own_draft;
     test_jobs := array[v_job_live, v_job_draft, v_job_pending, v_job_closed, v_job_expired, v_job_unapproved, v_job_own_draft];
 
     insert into public.job_contacts (job_id, apply_url, apply_email) values
@@ -487,8 +488,8 @@ begin
     begin
       perform set_config('request.jwt.claims', jsonb_build_object('sub', v_company, 'role', 'authenticated')::text, true);
       perform set_config('role', 'authenticated', true);
-      insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit, pay_min)
-        values (v_co_own, 'Check sneaky job', 'gig', 5, 'published', 1, array['flexible'], 'hour', 10);
+      insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit, pay_min, frequency)
+        values (v_co_own, 'Check sneaky job', 'gig', 5, 'published', 1, array['flexible'], 'hour', 10, 'recurring');
       perform set_config('role', 'none', true);
       v_err := 'inserted';
     exception when others then v_err := 'error: ' || sqlerrm;
@@ -712,10 +713,10 @@ begin
     insert into auth.users (id, email) values (v_emp, 'owner@check-emp.example'), (v_emp2, 'owner@check-emp2.example');
     insert into public.companies (owner_id, name, status) values (v_emp, 'Check Emp', 'approved') returning id into v_co_emp;
     insert into public.companies (owner_id, name, status) values (v_emp2, 'Check Emp Two', 'approved') returning id into v_co_emp2;
-    insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit, pay_min)
-      values (v_co_emp, 'Check emp live', 'gig', 10, 'published', 1, array['flexible'], 'hour', 10) returning id into v_emp_live;
-    insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit, pay_min)
-      values (v_co_emp2, 'Check emp2 live', 'gig', 10, 'published', 1, array['flexible'], 'hour', 10) returning id into v_emp2_live;
+    insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit, pay_min, frequency)
+      values (v_co_emp, 'Check emp live', 'gig', 10, 'published', 1, array['flexible'], 'hour', 10, 'recurring') returning id into v_emp_live;
+    insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit, pay_min, frequency)
+      values (v_co_emp2, 'Check emp2 live', 'gig', 10, 'published', 1, array['flexible'], 'hour', 10, 'recurring') returning id into v_emp2_live;
     insert into public.job_clicks (job_id, user_id) values (v_emp_live, v_student), (v_emp_live, v_student), (v_emp2_live, v_student);
 
     update public.companies set contact_email = 'hiring@check-emp.example' where id = v_co_emp;
@@ -849,8 +850,8 @@ begin
     begin
       perform set_config('request.jwt.claims', jsonb_build_object('sub', v_company, 'role', 'authenticated')::text, true);
       perform set_config('role', 'authenticated', true);
-      insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit, pay_min)
-        values (v_co_own, 'Check draft of a pending company', 'gig', 5, 'draft', 1, array['flexible'], 'hour', 10);
+      insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit, pay_min, frequency)
+        values (v_co_own, 'Check draft of a pending company', 'gig', 5, 'draft', 1, array['flexible'], 'hour', 10, 'recurring');
       perform set_config('role', 'none', true);
       v_err := 'inserted';
     exception when others then v_err := 'error: ' || sqlerrm;
@@ -860,8 +861,8 @@ begin
     begin
       perform set_config('request.jwt.claims', jsonb_build_object('sub', v_company, 'role', 'authenticated')::text, true);
       perform set_config('role', 'authenticated', true);
-      insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit, pay_min)
-        values (v_co_own, 'Check submitted by a pending company', 'gig', 5, 'pending', 1, array['flexible'], 'hour', 10);
+      insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit, pay_min, frequency)
+        values (v_co_own, 'Check submitted by a pending company', 'gig', 5, 'pending', 1, array['flexible'], 'hour', 10, 'recurring');
       perform set_config('role', 'none', true);
       v_err := 'inserted';
     exception when others then v_err := 'error: ' || sqlerrm;
@@ -871,10 +872,10 @@ begin
     begin
       perform set_config('request.jwt.claims', jsonb_build_object('sub', v_emp, 'role', 'authenticated')::text, true);
       perform set_config('role', 'authenticated', true);
-      insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit, pay_min)
-        values (v_co_emp, 'Check emp draft', 'part_time', 12, 'draft', 1, array['flexible'], 'hour', 10) returning id into v_emp_draft;
-      insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit, pay_min)
-        values (v_co_emp, 'Check emp draft 2', 'gig', 6, 'pending', 1, array['flexible'], 'hour', 10) returning id into v_emp_draft2;
+      insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit, pay_min, frequency)
+        values (v_co_emp, 'Check emp draft', 'part_time', 12, 'draft', 1, array['flexible'], 'hour', 10, 'recurring') returning id into v_emp_draft;
+      insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit, pay_min, frequency)
+        values (v_co_emp, 'Check emp draft 2', 'gig', 6, 'pending', 1, array['flexible'], 'hour', 10, 'recurring') returning id into v_emp_draft2;
       update public.jobs set status = 'pending' where id = v_emp_draft;
       get diagnostics v_rows = row_count;
       perform set_config('role', 'none', true);
@@ -1335,8 +1336,8 @@ begin
     begin
       perform set_config('request.jwt.claims', jsonb_build_object('sub', v_emp, 'role', 'authenticated')::text, true);
       perform set_config('role', 'authenticated', true);
-      insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, latitude, longitude, show_exact_location, schedule, pay_unit, pay_min)
-        values (v_co_emp, 'Check private home job', 'other', 4, 'draft', 2, 45.47321, 9.18911, false, array['flexible'], 'hour', 10)
+      insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, latitude, longitude, show_exact_location, schedule, pay_unit, pay_min, frequency)
+        values (v_co_emp, 'Check private home job', 'other', 4, 'draft', 2, 45.47321, 9.18911, false, array['flexible'], 'hour', 10, 'recurring')
         returning id into v_loc_job;
       perform set_config('role', 'none', true);
       v_err := 'inserted';
@@ -1652,8 +1653,8 @@ begin
     begin
       perform set_config('request.jwt.claims', jsonb_build_object('sub', v_emp, 'role', 'authenticated')::text, true);
       perform set_config('role', 'authenticated', true);
-      insert into public.jobs (company_id, title, job_type, hours_per_week, status, remote, schedule, pay_unit, pay_min)
-        values (v_co_emp, 'Check on-site, submitted without an area', 'gig', 5, 'pending', false, array['flexible'], 'hour', 10);
+      insert into public.jobs (company_id, title, job_type, hours_per_week, status, remote, schedule, pay_unit, pay_min, frequency)
+        values (v_co_emp, 'Check on-site, submitted without an area', 'gig', 5, 'pending', false, array['flexible'], 'hour', 10, 'recurring');
       perform set_config('role', 'none', true);
       v_err := 'inserted';
     exception when others then v_err := 'error: ' || sqlerrm;
@@ -1663,8 +1664,8 @@ begin
     begin
       perform set_config('request.jwt.claims', jsonb_build_object('sub', v_emp, 'role', 'authenticated')::text, true);
       perform set_config('role', 'authenticated', true);
-      insert into public.jobs (company_id, title, job_type, hours_per_week, status, remote, schedule, pay_unit, pay_min)
-        values (v_co_emp, 'Check on-site draft without an area', 'gig', 5, 'draft', false, array['flexible'], 'hour', 10) returning id into v_area_job;
+      insert into public.jobs (company_id, title, job_type, hours_per_week, status, remote, schedule, pay_unit, pay_min, frequency)
+        values (v_co_emp, 'Check on-site draft without an area', 'gig', 5, 'draft', false, array['flexible'], 'hour', 10, 'recurring') returning id into v_area_job;
       perform set_config('role', 'none', true);
       v_err := 'inserted';
     exception when others then v_err := 'error: ' || sqlerrm;
@@ -1722,8 +1723,8 @@ begin
     begin
       perform set_config('request.jwt.claims', jsonb_build_object('sub', v_emp, 'role', 'authenticated')::text, true);
       perform set_config('role', 'authenticated', true);
-      insert into public.jobs (company_id, title, job_type, hours_per_week, status, remote, schedule, pay_unit, pay_min)
-        values (v_co_emp, 'Check remote job without an area', 'other', 5, 'pending', true, array['flexible'], 'hour', 10) returning id into v_remote_job;
+      insert into public.jobs (company_id, title, job_type, hours_per_week, status, remote, schedule, pay_unit, pay_min, frequency)
+        values (v_co_emp, 'Check remote job without an area', 'other', 5, 'pending', true, array['flexible'], 'hour', 10, 'recurring') returning id into v_remote_job;
       perform set_config('role', 'none', true);
       v_err := 'inserted';
     exception when others then v_err := 'error: ' || sqlerrm;
@@ -1755,8 +1756,8 @@ begin
     begin
       perform set_config('request.jwt.claims', jsonb_build_object('sub', v_emp, 'role', 'authenticated')::text, true);
       perform set_config('role', 'authenticated', true);
-      insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit, pay_min)
-        values (v_co_emp, 'Check bad schedule', 'gig', 5, 'draft', 1, array['brunch'], 'hour', 10);
+      insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit, pay_min, frequency)
+        values (v_co_emp, 'Check bad schedule', 'gig', 5, 'draft', 1, array['brunch'], 'hour', 10, 'recurring');
       perform set_config('role', 'none', true);
       v_err := 'inserted';
     exception when others then v_err := 'error: ' || sqlerrm;
@@ -1766,8 +1767,8 @@ begin
     begin
       perform set_config('request.jwt.claims', jsonb_build_object('sub', v_emp, 'role', 'authenticated')::text, true);
       perform set_config('role', 'authenticated', true);
-      insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, languages, pay_unit, pay_min)
-        values (v_co_emp, 'Check bad language', 'gig', 5, 'draft', 1, array['klingon'], 'hour', 10);
+      insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, languages, pay_unit, pay_min, frequency)
+        values (v_co_emp, 'Check bad language', 'gig', 5, 'draft', 1, array['klingon'], 'hour', 10, 'recurring');
       perform set_config('role', 'none', true);
       v_err := 'inserted';
     exception when others then v_err := 'error: ' || sqlerrm;
@@ -1777,8 +1778,8 @@ begin
     begin
       perform set_config('request.jwt.claims', jsonb_build_object('sub', v_emp, 'role', 'authenticated')::text, true);
       perform set_config('role', 'authenticated', true);
-      insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, pay_unit, pay_min)
-        values (v_co_emp, 'Check submitted without a schedule', 'gig', 5, 'pending', 1, 'hour', 10);
+      insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, pay_unit, pay_min, frequency)
+        values (v_co_emp, 'Check submitted without a schedule', 'gig', 5, 'pending', 1, 'hour', 10, 'recurring');
       perform set_config('role', 'none', true);
       v_err := 'inserted';
     exception when others then v_err := 'error: ' || sqlerrm;
@@ -1788,8 +1789,8 @@ begin
     begin
       perform set_config('request.jwt.claims', jsonb_build_object('sub', v_emp, 'role', 'authenticated')::text, true);
       perform set_config('role', 'authenticated', true);
-      insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, languages, pay_unit, pay_min)
-        values (v_co_emp, 'Check draft without a schedule', 'gig', 5, 'draft', 1, array['it', 'en', 'it'], 'hour', 10) returning id into v_sched_job;
+      insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, languages, pay_unit, pay_min, frequency)
+        values (v_co_emp, 'Check draft without a schedule', 'gig', 5, 'draft', 1, array['it', 'en', 'it'], 'hour', 10, 'recurring') returning id into v_sched_job;
       perform set_config('role', 'none', true);
       v_err := 'inserted';
     exception when others then v_err := 'error: ' || sqlerrm;
@@ -1852,6 +1853,125 @@ begin
     results := pg_temp.res(results, 'anon can read a live job''s schedule', 'read, flexible', v_err || ', ' || coalesce(v_text, 'nothing'), v_err = 'read' and v_text = 'flexible');
 
     -- ----------------------------------------------------------------------
+    -- How often a job happens (job_frequency_required): required to submit
+    -- or publish, like the schedule; fires only when status or frequency
+    -- change (tests/db/legacy-frequency.sql covers jobs live without one).
+    -- ----------------------------------------------------------------------
+
+    select string_agg(trg.tgname || ' ' || regexp_replace(pg_get_triggerdef(trg.oid), '^.* (BEFORE .*) ON .*$', '\1'), ',') || '; ' ||
+           case when exists (
+             select 1 from unnest(array['public', 'anon', 'authenticated']) r
+             where has_function_privilege(r, 'public.job_frequency_required()', 'EXECUTE')) then 'callable' else 'not callable' end
+      into v_text
+      from pg_trigger trg where trg.tgrelid = 'public.jobs'::regclass and trg.tgname = 'job_frequency_required' and not trg.tgisinternal;
+    results := pg_temp.res(results, 'How often: the rule is a trigger on jobs that fires only on new jobs and changes of status or frequency, and nobody can call its function',
+                           'job_frequency_required BEFORE INSERT OR UPDATE OF status, frequency; not callable',
+                           coalesce(v_text, 'none'), v_text = 'job_frequency_required BEFORE INSERT OR UPDATE OF status, frequency; not callable');
+
+    begin
+      perform set_config('request.jwt.claims', jsonb_build_object('sub', v_emp, 'role', 'authenticated')::text, true);
+      perform set_config('role', 'authenticated', true);
+      insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit, pay_min)
+        values (v_co_emp, 'Check submitted without how often', 'gig', 5, 'pending', 1, array['flexible'], 'hour', 10);
+      perform set_config('role', 'none', true);
+      v_err := 'inserted';
+    exception when others then v_err := 'error: ' || sqlerrm;
+    end;
+    results := pg_temp.res(results, 'How often: an owner cannot submit a job without it', 'error', v_err, v_err like 'error:%how often the job happens%');
+
+    begin
+      perform set_config('request.jwt.claims', jsonb_build_object('sub', v_emp, 'role', 'authenticated')::text, true);
+      perform set_config('role', 'authenticated', true);
+      insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit, pay_min)
+        values (v_co_emp, 'Check draft without how often', 'gig', 5, 'draft', 1, array['flexible'], 'hour', 10) returning id into v_freq_job;
+      perform set_config('role', 'none', true);
+      v_err := 'inserted';
+    exception when others then v_err := 'error: ' || sqlerrm;
+    end;
+    select v_err || ', ' || coalesce(frequency, 'empty') into v_text from public.jobs where id = v_freq_job;
+    results := pg_temp.res(results, 'How often: a draft can be saved without it', 'inserted, empty', coalesce(v_text, v_err), v_text = 'inserted, empty');
+
+    begin
+      perform set_config('request.jwt.claims', jsonb_build_object('sub', v_emp, 'role', 'authenticated')::text, true);
+      perform set_config('role', 'authenticated', true);
+      update public.jobs set status = 'pending' where id = v_freq_job;
+      perform set_config('role', 'none', true);
+      v_err := 'updated';
+    exception when others then v_err := 'error: ' || sqlerrm;
+    end;
+    select status into v_text from public.jobs where id = v_freq_job;
+    results := pg_temp.res(results, 'How often: that draft cannot be submitted until it has it', 'error, still draft', v_err || ', still ' || v_text, v_err like 'error:%how often%' and v_text = 'draft');
+
+    begin
+      perform set_config('request.jwt.claims', jsonb_build_object('sub', v_other, 'role', 'authenticated')::text, true);
+      perform set_config('role', 'authenticated', true);
+      perform public.admin_review_job(v_freq_job, 'published', null);
+      perform set_config('role', 'none', true);
+      v_err := 'published';
+    exception when others then v_err := 'error: ' || sqlerrm;
+    end;
+    select status into v_text from public.jobs where id = v_freq_job;
+    results := pg_temp.res(results, 'How often: an admin cannot publish a job without it either', 'error, still draft', v_err || ', still ' || v_text, v_err like 'error:%how often%' and v_text = 'draft');
+
+    begin
+      perform set_config('request.jwt.claims', jsonb_build_object('sub', v_emp, 'role', 'authenticated')::text, true);
+      perform set_config('role', 'authenticated', true);
+      update public.jobs set frequency = 'one_off', status = 'pending' where id = v_freq_job;
+      perform set_config('role', 'none', true);
+      v_err := 'updated';
+    exception when others then v_err := 'error: ' || sqlerrm;
+    end;
+    select v_err || ', ' || status || ', ' || coalesce(frequency, 'empty') into v_text from public.jobs where id = v_freq_job;
+    results := pg_temp.res(results, 'How often: with it the job can be submitted', 'updated, pending, one_off', coalesce(v_text, v_err), v_text = 'updated, pending, one_off');
+
+    begin
+      perform set_config('request.jwt.claims', jsonb_build_object('sub', v_emp, 'role', 'authenticated')::text, true);
+      perform set_config('role', 'authenticated', true);
+      update public.jobs set frequency = null where id = v_freq_job;
+      perform set_config('role', 'none', true);
+      v_err := 'updated';
+    exception when others then v_err := 'error: ' || sqlerrm;
+    end;
+    select coalesce(frequency, 'empty') into v_text from public.jobs where id = v_freq_job;
+    results := pg_temp.res(results, 'How often: a submitted job cannot lose it', 'error, one_off', v_err || ', ' || v_text, v_err like 'error:%how often%' and v_text = 'one_off');
+
+    begin
+      perform set_config('request.jwt.claims', jsonb_build_object('sub', v_other, 'role', 'authenticated')::text, true);
+      perform set_config('role', 'authenticated', true);
+      perform public.admin_review_job(v_freq_job, 'published', null);
+      perform set_config('role', 'none', true);
+    exception when others then null;
+    end;
+    begin
+      update public.jobs set frequency = null where id = v_freq_job;  -- as the dashboard
+      v_err := 'updated';
+    exception when others then v_err := 'error: ' || sqlerrm;
+    end;
+    select status || ', ' || coalesce(frequency, 'empty') into v_text from public.jobs where id = v_freq_job;
+    results := pg_temp.res(results, 'How often: a published job cannot lose it, not even in the dashboard', 'error, published, one_off', v_err || ', ' || coalesce(v_text, 'nothing'), v_err like 'error:%how often%' and v_text = 'published, one_off');
+
+    begin
+      perform set_config('request.jwt.claims', jsonb_build_object('sub', v_emp, 'role', 'authenticated')::text, true);
+      perform set_config('role', 'authenticated', true);
+      update public.jobs set frequency = null, status = 'closed' where id = v_freq_job;
+      perform set_config('role', 'none', true);
+      v_err := 'updated';
+    exception when others then v_err := 'error: ' || sqlerrm;
+    end;
+    select v_err || ', ' || status || ', ' || coalesce(frequency, 'empty') into v_text from public.jobs where id = v_freq_job;
+    results := pg_temp.res(results, 'How often: a closed job doesn''t need it', 'updated, closed, empty', coalesce(v_text, v_err), v_text = 'updated, closed, empty');
+
+    begin
+      perform set_config('request.jwt.claims', '{"role":"anon"}', true);
+      perform set_config('role', 'anon', true);
+      select frequency into v_text from public.jobs where id = v_emp2_live;
+      perform set_config('role', 'none', true);
+      v_err := 'read';
+    exception when others then v_err := 'error: ' || sqlerrm;
+    end;
+    results := pg_temp.res(results, 'How often: anon can read it on a live job', 'read, recurring', v_err || ', ' || coalesce(v_text, 'nothing'), v_err = 'read' and v_text = 'recurring');
+
+    -- ----------------------------------------------------------------------
     -- Structured pay
     -- ----------------------------------------------------------------------
 
@@ -1865,8 +1985,8 @@ begin
     begin
       perform set_config('request.jwt.claims', jsonb_build_object('sub', v_emp, 'role', 'authenticated')::text, true);
       perform set_config('role', 'authenticated', true);
-      insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule)
-        values (v_co_emp, 'Check submitted without pay', 'gig', 12, 'pending', 1, array['flexible']);
+      insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, frequency)
+        values (v_co_emp, 'Check submitted without pay', 'gig', 12, 'pending', 1, array['flexible'], 'recurring');
       perform set_config('role', 'none', true);
       v_err := 'inserted';
     exception when others then v_err := 'error: ' || sqlerrm;
@@ -1876,8 +1996,8 @@ begin
     begin
       perform set_config('request.jwt.claims', jsonb_build_object('sub', v_emp, 'role', 'authenticated')::text, true);
       perform set_config('role', 'authenticated', true);
-      insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule)
-        values (v_co_emp, 'Check draft without pay', 'gig', 12, 'draft', 1, array['flexible']) returning id into v_pay_job;
+      insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, frequency)
+        values (v_co_emp, 'Check draft without pay', 'gig', 12, 'draft', 1, array['flexible'], 'recurring') returning id into v_pay_job;
       perform set_config('role', 'none', true);
       v_err := 'inserted';
     exception when others then v_err := 'error: ' || sqlerrm;
@@ -1909,8 +2029,8 @@ begin
     begin
       perform set_config('request.jwt.claims', jsonb_build_object('sub', v_emp, 'role', 'authenticated')::text, true);
       perform set_config('role', 'authenticated', true);
-      insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit, pay_min, pay_max)
-        values (v_co_emp, 'Check max below min', 'gig', 12, 'draft', 1, array['flexible'], 'hour', 13, 11);
+      insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit, pay_min, pay_max, frequency)
+        values (v_co_emp, 'Check max below min', 'gig', 12, 'draft', 1, array['flexible'], 'hour', 13, 11, 'recurring');
       perform set_config('role', 'none', true);
       v_err := 'inserted';
     exception when others then v_err := 'error: ' || sqlerrm;
@@ -1920,8 +2040,8 @@ begin
     begin
       perform set_config('request.jwt.claims', jsonb_build_object('sub', v_emp, 'role', 'authenticated')::text, true);
       perform set_config('role', 'authenticated', true);
-      insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit, pay_min)
-        values (v_co_emp, 'Check zero pay', 'gig', 12, 'draft', 1, array['flexible'], 'hour', 0);
+      insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit, pay_min, frequency)
+        values (v_co_emp, 'Check zero pay', 'gig', 12, 'draft', 1, array['flexible'], 'hour', 0, 'recurring');
       perform set_config('role', 'none', true);
       v_err := 'inserted';
     exception when others then v_err := 'error: ' || sqlerrm;
@@ -1931,8 +2051,8 @@ begin
     begin
       perform set_config('request.jwt.claims', jsonb_build_object('sub', v_emp, 'role', 'authenticated')::text, true);
       perform set_config('role', 'authenticated', true);
-      insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit)
-        values (v_co_emp, 'Check unit without amount', 'gig', 12, 'draft', 1, array['flexible'], 'hour');
+      insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit, frequency)
+        values (v_co_emp, 'Check unit without amount', 'gig', 12, 'draft', 1, array['flexible'], 'hour', 'recurring');
       perform set_config('role', 'none', true);
       v_err := 'inserted';
     exception when others then v_err := 'error: ' || sqlerrm;
@@ -1942,8 +2062,8 @@ begin
     begin
       perform set_config('request.jwt.claims', jsonb_build_object('sub', v_emp, 'role', 'authenticated')::text, true);
       perform set_config('role', 'authenticated', true);
-      insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_min)
-        values (v_co_emp, 'Check amount without unit', 'gig', 12, 'draft', 1, array['flexible'], 12);
+      insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_min, frequency)
+        values (v_co_emp, 'Check amount without unit', 'gig', 12, 'draft', 1, array['flexible'], 12, 'recurring');
       perform set_config('role', 'none', true);
       v_err := 'inserted';
     exception when others then v_err := 'error: ' || sqlerrm;
@@ -1953,8 +2073,8 @@ begin
     begin
       perform set_config('request.jwt.claims', jsonb_build_object('sub', v_emp, 'role', 'authenticated')::text, true);
       perform set_config('role', 'authenticated', true);
-      insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit, pay_min)
-        values (v_co_emp, 'Check odd unit', 'gig', 12, 'draft', 1, array['flexible'], 'week', 100);
+      insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit, pay_min, frequency)
+        values (v_co_emp, 'Check odd unit', 'gig', 12, 'draft', 1, array['flexible'], 'week', 100, 'recurring');
       perform set_config('role', 'none', true);
       v_err := 'inserted';
     exception when others then v_err := 'error: ' || sqlerrm;
@@ -1965,8 +2085,8 @@ begin
     begin
       perform set_config('request.jwt.claims', jsonb_build_object('sub', v_emp, 'role', 'authenticated')::text, true);
       perform set_config('role', 'authenticated', true);
-      insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit, pay_min)
-        values (v_co_emp, 'Check internship draft', 'internship', 12, 'draft', 1, array['flexible'], 'hour', 12);
+      insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit, pay_min, frequency)
+        values (v_co_emp, 'Check internship draft', 'internship', 12, 'draft', 1, array['flexible'], 'hour', 12, 'recurring');
       perform set_config('role', 'none', true);
       v_err := 'done';
     exception when others then v_err := 'error: ' || sqlerrm;
@@ -1975,8 +2095,8 @@ begin
     begin
       perform set_config('request.jwt.claims', jsonb_build_object('sub', v_emp, 'role', 'authenticated')::text, true);
       perform set_config('role', 'authenticated', true);
-      insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit)
-        values (v_co_emp, 'Check unpaid gig', 'gig', 12, 'draft', 1, array['flexible'], 'unpaid_curricular');
+      insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit, frequency)
+        values (v_co_emp, 'Check unpaid gig', 'gig', 12, 'draft', 1, array['flexible'], 'unpaid_curricular', 'recurring');
       perform set_config('role', 'none', true);
       v_err := 'done';
     exception when others then v_err := 'error: ' || sqlerrm;
@@ -1985,8 +2105,8 @@ begin
     begin
       perform set_config('request.jwt.claims', jsonb_build_object('sub', v_emp, 'role', 'authenticated')::text, true);
       perform set_config('role', 'authenticated', true);
-      insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit)
-        values (v_co_emp, 'Check curricular internship', 'internship', 12, 'pending', 1, array['flexible'], 'unpaid_curricular');
+      insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit, frequency)
+        values (v_co_emp, 'Check curricular internship', 'internship', 12, 'pending', 1, array['flexible'], 'unpaid_curricular', 'recurring');
       perform set_config('role', 'none', true);
       v_err := 'done';
     exception when others then v_err := 'error: ' || sqlerrm;
@@ -2553,10 +2673,10 @@ begin
     -- Daily limits against abuse
     -- ----------------------------------------------------------------------
 
-    insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit, pay_min)
-      values (v_co_approved, 'Check live A', 'gig', 5, 'published', 1, array['flexible'], 'hour', 10) returning id into v_live_a;
-    insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit, pay_min)
-      values (v_co_approved, 'Check live B', 'gig', 5, 'published', 1, array['flexible'], 'hour', 10) returning id into v_live_b;
+    insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit, pay_min, frequency)
+      values (v_co_approved, 'Check live A', 'gig', 5, 'published', 1, array['flexible'], 'hour', 10, 'recurring') returning id into v_live_a;
+    insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit, pay_min, frequency)
+      values (v_co_approved, 'Check live B', 'gig', 5, 'published', 1, array['flexible'], 'hour', 10, 'recurring') returning id into v_live_b;
 
     select string_agg(tg.tgname, ',' order by tg.tgname) into v_text from pg_trigger tg
     where not tg.tgisinternal and tg.tgname in ('feedback_daily_limit', 'reports_daily_limit', 'saves_daily_limit', 'job_submission_limit');
@@ -2609,8 +2729,8 @@ begin
     results := pg_temp.res(results, 'Reports: the 11th report of the day is refused', 'error: Daily limit reached…', v_err, v_err like 'error: Daily limit reached: you can report a job up to 10 times a day.%');
 
     with made as (
-      insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit, pay_min)
-        select v_co_approved, 'Check bulk ' || n, 'gig', 5, 'published', 1, array['flexible'], 'hour', 10 from generate_series(1, 50) n
+      insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit, pay_min, frequency)
+        select v_co_approved, 'Check bulk ' || n, 'gig', 5, 'published', 1, array['flexible'], 'hour', 10, 'recurring' from generate_series(1, 50) n
       returning id
     )
     insert into public.saved_jobs (user_id, job_id)
@@ -2643,8 +2763,8 @@ begin
     begin
       perform set_config('request.jwt.claims', jsonb_build_object('sub', v_emp, 'role', 'authenticated')::text, true);
       perform set_config('role', 'authenticated', true);
-      insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit, pay_min)
-        select v_co_emp, 'Check submission ' || n, 'gig', 5, 'pending', 1, array['flexible'], 'hour', 10 from generate_series(1, greatest(0, 10 - v_n)) n;
+      insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit, pay_min, frequency)
+        select v_co_emp, 'Check submission ' || n, 'gig', 5, 'pending', 1, array['flexible'], 'hour', 10, 'recurring' from generate_series(1, greatest(0, 10 - v_n)) n;
       perform set_config('role', 'none', true);
       v_err := 'submitted';
     exception when others then v_err := 'error: ' || sqlerrm;
@@ -2654,8 +2774,8 @@ begin
     begin
       perform set_config('request.jwt.claims', jsonb_build_object('sub', v_emp, 'role', 'authenticated')::text, true);
       perform set_config('role', 'authenticated', true);
-      insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit, pay_min)
-        values (v_co_emp, 'Check submission 11', 'gig', 5, 'pending', 1, array['flexible'], 'hour', 10);
+      insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit, pay_min, frequency)
+        values (v_co_emp, 'Check submission 11', 'gig', 5, 'pending', 1, array['flexible'], 'hour', 10, 'recurring');
       perform set_config('role', 'none', true);
       v_err := 'submitted';
     exception when others then v_err := 'error: ' || sqlerrm;
@@ -2665,8 +2785,8 @@ begin
     begin
       perform set_config('request.jwt.claims', jsonb_build_object('sub', v_emp, 'role', 'authenticated')::text, true);
       perform set_config('role', 'authenticated', true);
-      insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit, pay_min)
-        values (v_co_emp, 'Check draft after the limit', 'gig', 5, 'draft', 1, array['flexible'], 'hour', 10);
+      insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit, pay_min, frequency)
+        values (v_co_emp, 'Check draft after the limit', 'gig', 5, 'draft', 1, array['flexible'], 'hour', 10, 'recurring');
       perform set_config('role', 'none', true);
       v_err := 'saved';
     exception when others then v_err := 'error: ' || sqlerrm;
@@ -2764,8 +2884,8 @@ begin
     insert into public.moderation_log (admin_id, action, note, created_at) values
       (null, 'company_approved', 'Check old decision', now() - interval '800 days'),
       (null, 'company_approved', 'Check recent decision', now() - interval '5 days');
-    insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit, pay_min, created_at, expires_at)
-      values (v_co_approved, 'Check long expired', 'gig', 5, 'published', 1, array['flexible'], 'hour', 10, now() - interval '500 days', now() - interval '400 days');
+    insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit, pay_min, created_at, expires_at, frequency)
+      values (v_co_approved, 'Check long expired', 'gig', 5, 'published', 1, array['flexible'], 'hour', 10, now() - interval '500 days', now() - interval '400 days', 'recurring');
     update public.retention_settings set ended_jobs_days = null, feedback_days = null, resolved_reports_days = null, inactive_accounts_days = null,
                                          incomplete_signups_days = null, ended_job_details_days = null, click_anonymize_days = null,
                                          moderation_log_days = null where id = 1;
@@ -2863,11 +2983,11 @@ begin
     results := pg_temp.res(results, 'anon cannot call extend_my_job', 'error', v_err, v_err like 'error:%');
 
     -- Extending only within 14 days of expiry; older expired jobs go back to review.
-    insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit, pay_min, expires_at)
-      values (v_co_emp2, 'Check expired 10 days ago', 'gig', 5, 'published', 1, array['flexible'], 'hour', 10, now() - interval '10 days')
+    insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit, pay_min, expires_at, frequency)
+      values (v_co_emp2, 'Check expired 10 days ago', 'gig', 5, 'published', 1, array['flexible'], 'hour', 10, now() - interval '10 days', 'recurring')
       returning id into v_exp_recent;
-    insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit, pay_min, expires_at)
-      values (v_co_emp2, 'Check expired 20 days ago', 'gig', 5, 'published', 1, array['flexible'], 'hour', 10, now() - interval '20 days')
+    insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit, pay_min, expires_at, frequency)
+      values (v_co_emp2, 'Check expired 20 days ago', 'gig', 5, 'published', 1, array['flexible'], 'hour', 10, now() - interval '20 days', 'recurring')
       returning id into v_exp_old;
 
     begin
@@ -2918,8 +3038,8 @@ begin
     results := pg_temp.res(results, 'Instead the owner resubmits it: back to review with a new date', 'updated, pending, new date', v_text, v_text = 'updated, pending, new date');
 
     -- A company that isn't approved (still pending, or rejected after a scam) can't extend.
-    insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit, pay_min, expires_at)
-      values (v_co_own, 'Check job of a company not approved', 'gig', 5, 'published', 1, array['flexible'], 'hour', 10, now() + interval '5 days')
+    insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit, pay_min, expires_at, frequency)
+      values (v_co_own, 'Check job of a company not approved', 'gig', 5, 'published', 1, array['flexible'], 'hour', 10, now() + interval '5 days', 'recurring')
       returning id into v_unapproved_job;
     begin
       perform set_config('request.jwt.claims', jsonb_build_object('sub', v_company, 'role', 'authenticated')::text, true);
@@ -3294,8 +3414,8 @@ begin
       insert into public.job_clicks (job_id, user_id) values (v_job_live, v_leaver), (v_job_live, v_leaver) returning id
     ) select array_agg(id) into v_clicks from c;
     insert into public.companies (owner_id, name, status) values (v_leaver_co, 'Check Co (leaving)', 'approved') returning id into v_leaver_company;
-    insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit, pay_min)
-      values (v_leaver_company, 'Check job of a leaving company', 'gig', 5, 'published', 1, array['flexible'], 'hour', 10) returning id into v_leaver_job;
+    insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit, pay_min, frequency)
+      values (v_leaver_company, 'Check job of a leaving company', 'gig', 5, 'published', 1, array['flexible'], 'hour', 10, 'recurring') returning id into v_leaver_job;
     insert into public.job_contacts (job_id, apply_url) values (v_leaver_job, 'https://check.example/leaving');
     insert into public.company_follows (user_id, company_id) values (v_student, v_leaver_company);
     insert into public.job_clicks (job_id, user_id) values (v_leaver_job, v_student);
@@ -3574,8 +3694,8 @@ begin
 
     insert into public.companies (owner_id, name, status) values (v_dp_gone_owner, 'Check Co (deleted in the dashboard)', 'approved')
       returning id into v_dp_gone_company;
-    insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit, pay_min)
-      values (v_dp_gone_company, 'Check job of a company deleted in the dashboard', 'gig', 5, 'published', 1, array['flexible'], 'hour', 10)
+    insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit, pay_min, frequency)
+      values (v_dp_gone_company, 'Check job of a company deleted in the dashboard', 'gig', 5, 'published', 1, array['flexible'], 'hour', 10, 'recurring')
       returning id into v_dp_gone_job;
     insert into public.job_contacts (job_id, apply_email) values (v_dp_gone_job, 'jobs@check-dp-gone.example');
     insert into public.job_clicks (job_id, user_id) values (v_dp_gone_job, v_dp_student);
@@ -3686,8 +3806,8 @@ begin
 
     -- A live job of v_emp's company, reported by the student, then taken back
     -- to draft and deleted by its owner through the API.
-    insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit, pay_min, description)
-      values (v_co_emp, 'Check reported then deleted', 'gig', 5, 'published', 1, array['flexible'], 'hour', 10, 'Check description')
+    insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit, pay_min, description, frequency)
+      values (v_co_emp, 'Check reported then deleted', 'gig', 5, 'published', 1, array['flexible'], 'hour', 10, 'Check description', 'recurring')
       returning id into v_kr_job;
     insert into public.job_reports (job_id, reporter_id, reason, details) values (v_kr_job, v_dp_student, 'misleading', 'Check report on a deleted job');
     update public.jobs set status = 'draft' where id = v_kr_job;
@@ -3723,8 +3843,8 @@ begin
     where has_column_privilege(r, 'public.jobs', 'ended_at', pr);
     results := pg_temp.res(results, 'Nobody reads or writes jobs.ended_at through the API', 'none', v_text, v_text = 'none');
 
-    insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit, pay_min)
-      values (v_co_emp, 'Check dp draft', 'gig', 5, 'draft', 1, array['flexible'], 'hour', 10) returning id into v_rt_draft;
+    insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit, pay_min, frequency)
+      values (v_co_emp, 'Check dp draft', 'gig', 5, 'draft', 1, array['flexible'], 'hour', 10, 'recurring') returning id into v_rt_draft;
     v_text := '';
     begin
       perform set_config('request.jwt.claims', jsonb_build_object('sub', v_emp, 'role', 'authenticated')::text, true);
@@ -3779,17 +3899,17 @@ begin
     -- ago but reported, closed 10 days ago. Each with a contact; the first
     -- two saved, the first with an apply click and an exact pin.
     insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit, pay_min,
-                             description, pay, location, latitude, longitude, show_exact_location)
+                             description, pay, location, latitude, longitude, show_exact_location, frequency)
       values (v_co_emp, 'Check dp closed long ago', 'gig', 5, 'closed', 1, array['flexible'], 'hour', 10,
-              'Check description', 'Check pay note', 'Via Check 1', 45.4601, 9.1901, true) returning id into v_rt_closed;
-    insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit, pay_min, description, expires_at)
-      values (v_co_emp, 'Check dp expired long ago', 'gig', 5, 'published', 1, array['flexible'], 'hour', 10, 'Check description', now() - interval '100 days')
+              'Check description', 'Check pay note', 'Via Check 1', 45.4601, 9.1901, true, 'recurring') returning id into v_rt_closed;
+    insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit, pay_min, description, expires_at, frequency)
+      values (v_co_emp, 'Check dp expired long ago', 'gig', 5, 'published', 1, array['flexible'], 'hour', 10, 'Check description', now() - interval '100 days', 'recurring')
       returning id into v_rt_expired;
-    insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit, pay_min, description)
-      values (v_co_emp, 'Check dp reported, closed long ago', 'gig', 5, 'closed', 1, array['flexible'], 'hour', 10, 'Check description')
+    insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit, pay_min, description, frequency)
+      values (v_co_emp, 'Check dp reported, closed long ago', 'gig', 5, 'closed', 1, array['flexible'], 'hour', 10, 'Check description', 'recurring')
       returning id into v_rt_reported;
-    insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit, pay_min, description)
-      values (v_co_emp, 'Check dp closed recently', 'gig', 5, 'closed', 1, array['flexible'], 'hour', 10, 'Check description')
+    insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit, pay_min, description, frequency)
+      values (v_co_emp, 'Check dp closed recently', 'gig', 5, 'closed', 1, array['flexible'], 'hour', 10, 'Check description', 'recurring')
       returning id into v_rt_recent;
     update public.jobs set ended_at = now() - interval '100 days' where id in (v_rt_closed, v_rt_reported);
     update public.jobs set ended_at = now() - interval '10 days' where id = v_rt_recent;
@@ -3941,8 +4061,8 @@ begin
 
     insert into public.companies (owner_id, name, status, is_example)
       values (null, 'Check example company', 'approved', true) returning id into v_ex_co;
-    insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit, pay_min, is_example)
-      values (v_ex_co, 'Check example job', 'gig', 10, 'published', 1, array['flexible'], 'hour', 10, true) returning id into v_ex_job;
+    insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit, pay_min, is_example, frequency)
+      values (v_ex_co, 'Check example job', 'gig', 10, 'published', 1, array['flexible'], 'hour', 10, true, 'recurring') returning id into v_ex_job;
     insert into public.job_contacts (job_id, apply_email) values (v_ex_job, 'hello@gigome.org');
 
     select pg_temp.seen_as(null, format('select count(*) from public.jobs where id = %L and is_example', v_ex_job)) || ' job, '
@@ -4277,6 +4397,7 @@ begin
     -- ----------------------------------------------------------------------
     declare
       v_pf_plain uuid;
+      v_job_draft_nofreq uuid;
       v_a text;
       v_b text;
       v_c text;
@@ -4297,8 +4418,17 @@ begin
       end;
       results := pg_temp.res(results, 'Frequency: a value other than one_off or recurring is refused', 'error', v_err, v_err like 'error:%');
 
-      v_text := pg_temp.lg(null, 'select ''read, '' || count(*) filter (where frequency is not null) || '' set'' from public.jobs where title like ''Check%''');
-      results := pg_temp.res(results, 'Frequency: anon reads it on the jobs it can see; existing jobs keep it empty', 'read, 0 set', v_text, v_text = 'read, 0 set');
+      insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id)
+        values (v_co_approved, 'Check draft saved without a frequency', 'gig', 5, 'draft', 1) returning id into v_job_draft_nofreq;
+      -- Live jobs now need a frequency (job_frequency_required), so every live
+      -- test job has one: "existing jobs keep it empty" is checked as the
+      -- column having no default (nothing fills it in for jobs saved without
+      -- one), plus a draft saved without one that stays empty.
+      v_text := pg_temp.lg(null, format('select ''read, '' || coalesce(frequency, ''empty'') from public.jobs where id = %L', v_emp2_live))
+                || ', ' || coalesce((select 'default ' || column_default from information_schema.columns
+                                     where table_schema = 'public' and table_name = 'jobs' and column_name = 'frequency'), 'no default')
+                || ', draft ' || coalesce((select coalesce(frequency, 'empty') from public.jobs where id = v_job_draft_nofreq), 'missing');
+      results := pg_temp.res(results, 'Frequency: anon reads it on the jobs it can see; existing jobs keep it empty', 'read, recurring, no default, draft empty', v_text, v_text = 'read, recurring, no default, draft empty');
 
       -- The preferences saved search
       v_a := pg_temp.lg(v_student, 'insert into public.saved_searches (name, params, is_preferences) values (''Check preferences'', ''area=3'', true) returning ''saved''');

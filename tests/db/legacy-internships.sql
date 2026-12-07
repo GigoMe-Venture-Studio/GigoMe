@@ -15,12 +15,12 @@ insert into public.companies (id, owner_id, name, contact_email, status, is_exam
   values ('f0000000-0000-4000-8000-0000000000c1', null, 'Example legacy company', 'hello@gigome.org', 'approved', true);
 alter table public.jobs disable trigger job_no_internships;
 insert into public.jobs (id, company_id, is_example, status, title, description, job_type, remote, area_id, hours_per_week,
-                         pay_unit, pay_min, schedule, expires_at)
+                         pay_unit, pay_min, schedule, expires_at, frequency)
 values
   ('f0000000-0000-4000-8000-000000000001', 'f0000000-0000-4000-8000-0000000000c1', true, 'published',
-   'Legacy paid internship', 'Old description', 'internship', false, 1, 20, 'month', 800, array['flexible'], now() + interval '30 days'),
+   'Legacy paid internship', 'Old description', 'internship', false, 1, 20, 'month', 800, array['flexible'], now() + interval '30 days', 'recurring'),
   ('f0000000-0000-4000-8000-000000000002', 'f0000000-0000-4000-8000-0000000000c1', true, 'published',
-   'Legacy unpaid internship', 'Old description', 'internship', false, 1, 20, 'unpaid_curricular', null, array['flexible'], now() + interval '30 days');
+   'Legacy unpaid internship', 'Old description', 'internship', false, 1, 20, 'unpaid_curricular', null, array['flexible'], now() + interval '30 days', 'recurring');
 alter table public.jobs enable trigger job_no_internships;
 
 create function pg_temp.try(sql text) returns text language plpgsql as $$
@@ -34,8 +34,8 @@ $$;
 
 insert into r (check_name, expected, actual) values
   ('The dashboard (the tables'' owner) cannot add an internship either', 'refused',
-   case when pg_temp.try($q$insert into public.jobs (company_id, is_example, status, title, job_type, remote, area_id, hours_per_week, pay_unit, pay_min, schedule)
-                             values ('f0000000-0000-4000-8000-0000000000c1', true, 'draft', 'New internship', 'internship', false, 1, 20, 'hour', 10, array['flexible'])$q$) like 'error:%not internships%'
+   case when pg_temp.try($q$insert into public.jobs (company_id, is_example, status, title, job_type, remote, area_id, hours_per_week, pay_unit, pay_min, schedule, frequency)
+                             values ('f0000000-0000-4000-8000-0000000000c1', true, 'draft', 'New internship', 'internship', false, 1, 20, 'hour', 10, array['flexible'], 'recurring')$q$) like 'error:%not internships%'
         then 'refused' else 'allowed' end),
   ('Legacy internship: other details can still be changed', 'done',
    pg_temp.try($q$update public.jobs set description = 'New description', hours_per_week = 15 where id = 'f0000000-0000-4000-8000-000000000001'$q$)),

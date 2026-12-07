@@ -1,0 +1,55 @@
+/* A student's preferences: "What you're looking for" on /account, the
+   home page's invitation and "For you", and "Match my preferences" on /jobs
+   (PreferencesSection.jsx, ProfileProgress.jsx, Home.jsx, Jobs.jsx). Tokens,
+   fields, chips and buttons come from site.css and jobs.css. */
+
+/* "Your profile is 60% complete": the sentence over a native <progress>,
+   purple on a mist track. */
+.profile-progress { display: grid; gap: var(--s2); }
+.profile-progress-text { font-weight: 600; }
+.profile-progress-bar {
+  -webkit-appearance: none; appearance: none;
+  display: block; width: 100%; height: 8px; border: 0; border-radius: var(--r-sm);
+  background: var(--mist); color: var(--purple); overflow: hidden;
+}
+.profile-progress-bar::-webkit-progress-bar { background: var(--mist); border-radius: var(--r-sm); }
+.profile-progress-bar::-webkit-progress-value { background: var(--purple); border-radius: var(--r-sm); }
+.profile-progress-bar::-moz-progress-bar { background: var(--purple); border-radius: var(--r-sm); }
+
+/* /account#preferences */
+.prefs { scroll-margin-top: var(--s4); }
+.prefs .profile-progress { margin-top: var(--s4); }
+.prefs-lead { margin-top: var(--s3); color: var(--muted); }
+.prefs-loading { margin-top: var(--s4); }
+.prefs-chips { margin: 0; padding: 0; border: 0; min-width: 0; }
+.prefs-chips legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 600; }
+.auth-form .prefs-chips .chip { height: auto; min-height: 36px; padding: var(--s2) var(--s3); line-height: 1.25; }
+.prefs .field-hint { font-size: 14px; font-weight: 400; color: var(--muted); }
+
+/* Home, above "Newest jobs": the invitation on the tint (not a card), and
+   "For you". */
+.home-prefs { padding-top: var(--s6); }
+.prefs-nudge {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--s4) var(--s5);
+  padding: var(--s4) var(--s5); border-radius: var(--r-md); background: var(--paper);
+}
+.prefs-nudge .profile-progress { flex: 1 1 320px; min-width: 0; }
+.prefs-nudge .profile-progress-text { font-weight: 400; }
+.prefs-nudge-btn { flex: none; }
+@media (max-width: 599px) {
+  .prefs-nudge { padding: var(--s4); }
+  .prefs-nudge .profile-progress { flex-basis: 100%; }
+  /* Not full width: it leaves the bottom-right corner free, so the
+     Feedback button is never faded on the first screen (Pixel 7). */
+  .prefs-nudge-btn { max-width: 100%; white-space: normal; text-align: center; }
+}
+.home-for-you { padding-top: var(--s6); }
+.home-for-you .newest-head { margin-bottom: var(--s3); }
+.home-for-you .empty-state { padding: var(--s4) 0 0; }
+
+/* /jobs: "Match my preferences" next to the count; on phones its own line
+   under the count, sort and List | Map. */
+.prefs-match { display: inline-flex; }
+@media (max-width: 767px) {
+  .prefs-match { order: 1; flex-basis: 100%; }
+}

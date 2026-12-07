@@ -38,6 +38,6 @@
 /* Italian: the courtesy-translation line above the text (LegalPage.jsx). */
 .legal-courtesy {
   max-width: 72ch; margin-bottom: var(--s4); padding: var(--s3) var(--s4);
-  border-left: 3px solid var(--accent); background: var(--paper); border-radius: var(--r-sm);
+  background: var(--paper); border-radius: var(--r-sm);
   font-size: 15px; font-weight: 500;
 }

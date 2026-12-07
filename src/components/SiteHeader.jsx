@@ -10,10 +10,10 @@ import { useNewMatches } from '../lib/newMatches.js';
 import { badgeText } from '../lib/searchMatch.js';
 
 // The site header on every page: the GigoMe logo (the G alone on narrow
-// phones), Jobs, then
-//   logged out: "For employers" and "Student login" (on /employers in the
-//   outline style, like Menu: there the only purple button is the one to
-//   the employer login);
+// phones), Jobs, Partners, then
+//   logged out: "For employers" and "Student login" (a white pill on the
+//   plum bar; on /employers outlined, like Menu: there the only filled
+//   button is the one to the employer login);
 //   student: "Saved jobs" (with the number of new jobs for their saved
 //   searches, newMatches.js: none at 0, "9+" above 9), their name (a link
 //   to /account) and "Log out";
@@ -65,7 +65,9 @@ export default function SiteHeader() {
   useEffect(() => {
     if (!menuOpen) return undefined;
     const onKey = (e) => {
-      if (e.key === 'Escape') {
+      // Esc in a dialog opened from the menu ("Log out?") closes the dialog
+      // only: closing the menu too would remove the button focus returns to.
+      if (e.key === 'Escape' && !document.querySelector('dialog[open]')) {
         setMenuOpen(false);
         if (menuButton.current) menuButton.current.focus();
       }
@@ -75,6 +77,7 @@ export default function SiteHeader() {
   }, [menuOpen]);
 
   const jobsCurrent = pathname === '/jobs' || pathname.startsWith('/jobs/');
+  const partnersCurrent = pathname === '/partners';
   const accountCurrent = pathname === '/account';
   const employersCurrent = pathname === '/employers' || pathname.startsWith('/employers/');
   const onEmployers = pathname === '/employers';
@@ -107,8 +110,10 @@ export default function SiteHeader() {
             <img src="/brand/header-wordmark.webp" alt="GigoMe" width="132" height="30" />
           </picture>
         </Link>
+        <div className="header-bar">
         <nav className="main-nav" aria-label={t('header.mainNav')}>
           <Link to="/jobs" aria-current={jobsCurrent ? 'page' : undefined}>{t('header.jobs')}</Link>
+          <Link to="/partners" aria-current={partnersCurrent ? 'page' : undefined}>{t('header.partners')}</Link>
           {extra && <Link to={extra.to} aria-label={extraLabel} aria-current={extra.current ? 'page' : undefined}>{extraContent}</Link>}
         </nav>
         <div className="header-actions">
@@ -128,7 +133,7 @@ export default function SiteHeader() {
             </>
           ) : (
             /* It opens the student login only (employers log in on /employers). */
-            <Link className={onEmployers ? 'btn btn-secondary btn-sm' : 'btn btn-primary btn-sm'} to="/login">{t('header.studentLogin')}</Link>
+            <Link className={onEmployers ? 'btn btn-pill btn-pill-quiet' : 'btn btn-pill'} to="/login">{t('header.studentLogin')}</Link>
           )}
           {/* The dot sits on the button's corner, outside it: in the wrapper,
               so nothing spills out of the button itself. */}
@@ -136,7 +141,7 @@ export default function SiteHeader() {
             <button
               type="button"
               ref={menuButton}
-              className="btn btn-secondary btn-sm menu-btn"
+              className="btn btn-pill btn-pill-quiet menu-btn"
               id="menu-btn"
               aria-expanded={menuOpen}
               aria-controls="menu-panel"
@@ -148,10 +153,12 @@ export default function SiteHeader() {
             {badge && !menuOpen && <span className="menu-dot" aria-hidden="true" />}
           </span>
         </div>
+        </div>
       </div>
       {menuOpen && (
         <nav className="menu-panel" id="menu-panel" aria-label={t('header.mobileNav')}>
           <Link to="/jobs" aria-current={jobsCurrent ? 'page' : undefined} onClick={() => setMenuOpen(false)}>{t('header.jobs')}</Link>
+          <Link to="/partners" aria-current={partnersCurrent ? 'page' : undefined} onClick={() => setMenuOpen(false)}>{t('header.partners')}</Link>
           {extra && (
             <Link to={extra.to} aria-label={extraLabel} aria-current={extra.current ? 'page' : undefined} onClick={() => setMenuOpen(false)}>
               {extraContent}

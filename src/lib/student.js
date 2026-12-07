@@ -8,6 +8,7 @@ import { supabase } from './supabase.js';
 import { refreshNewMatches } from './newMatches.js';
 import {
   CATEGORY_LABEL,
+  FREQUENCY_LABEL,
   JOB_TYPE_LABEL,
   LANGUAGE_LABEL,
   SCHEDULE_LABEL,
@@ -38,6 +39,7 @@ export function searchSummary(filters, areas = []) {
   if (filters.hours) parts.push(t('student.summary.hours', { hours: filters.hours }));
   if (filters.when.length) parts.push(filters.when.map((w) => SCHEDULE_LABEL[w]).join(or));
   if (filters.lang.length) parts.push(filters.lang.map((l) => LANGUAGE_LABEL[l]).join(or));
+  if (filters.freq) parts.push(FREQUENCY_LABEL[filters.freq]);
   if (filters.minpay) parts.push(t(filters.nohourly ? 'student.summary.minPayAndOthers' : 'student.summary.minPay', { amount: filters.minpay }));
   return parts.join(' · ') || t('student.summary.all');
 }
@@ -46,18 +48,25 @@ export async function saveSearch(name, filters) {
   const { error } = await supabase.from('saved_searches').insert({ name: name.trim().slice(0, 60), params: searchParamsText(filters) });
   if (error) {
     if (dailyLimitMessage(error)) throw new Error(dailyLimitMessage(error));
-    if (/up to 20/i.test(error.message || '')) throw new Error(t('student.save.limit', { max: MAX_SAVED_SEARCHES }));
+    if (/up to 20/i.test(error.message || '')) {
+      // The student's preferences (myPreferences.js) are one of the 20, but
+      // /saved doesn't list them: say so, or the count looks wrong.
+      const { data: prefs } = await supabase.from('saved_searches').select('id').eq('is_preferences', true).limit(1);
+      throw new Error(t(prefs && prefs.length ? 'student.save.limitWithPreferences' : 'student.save.limit', { max: MAX_SAVED_SEARCHES }));
+    }
     throw new Error(t('student.save.failed'));
   }
   refreshNewMatches();
 }
 
 // Each saved search with how many matching live jobs were published since
-// the student last opened it.
+// the student last opened it. Not the student's preferences (the row with
+// is_preferences, myPreferences.js): they aren't a saved search here.
 export async function fetchSavedSearches() {
   const { data, error } = await supabase
     .from('saved_searches')
     .select('id, name, params, created_at, last_seen_at')
+    .eq('is_preferences', false)
     .order('created_at', { ascending: false });
   if (error) throw error;
   return Promise.all(

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { useSession } from '../lib/useSession.js';
 import { REPORT_DETAILS_MAX, REPORT_REASONS, reportJob } from '../lib/reports.js';
@@ -12,6 +12,16 @@ export default function ReportJob({ jobId }) {
   const [reason, setReason] = useState('');
   const [details, setDetails] = useState('');
   const [state, setState] = useState({ status: 'idle', message: '' });
+  // Where focus goes once the form opens, closes or is sent, so keyboard and
+  // screen-reader users aren't sent back to the top of the page.
+  const focusNext = useRef(null);
+  const target = useRef(null);
+  useEffect(() => {
+    if (focusNext.current && target.current) target.current.focus();
+    focusNext.current = null;
+  }, [open, state.status]);
+  const openForm = () => { focusNext.current = 'form'; setOpen(true); };
+  const closeForm = () => { focusNext.current = 'button'; setOpen(false); };
 
   if (loading) return null;
   if (!session) {
@@ -22,12 +32,12 @@ export default function ReportJob({ jobId }) {
     );
   }
   if (state.status === 'sent') {
-    return <p className="report-job report-done" role="status">{state.message}</p>;
+    return <p className="report-job report-done" role="status" tabIndex={-1} ref={target}>{state.message}</p>;
   }
   if (!open) {
     return (
       <p className="report-job">
-        <button type="button" className="btn-link tap-44" onClick={() => setOpen(true)} aria-expanded="false">
+        <button type="button" className="btn-link tap-44" onClick={openForm} ref={target}>
           {t('report.title')}
         </button>
       </p>
@@ -47,12 +57,13 @@ export default function ReportJob({ jobId }) {
       setState({ status: 'error', message: error });
       return;
     }
+    focusNext.current = 'done';
     setState({ status: 'sent', message: error || t('report.thanks') });
   }
 
   return (
     <form className="report-job report-form" onSubmit={onSubmit} noValidate aria-labelledby="report-title">
-      <h2 id="report-title" className="report-title">{t('report.title')}</h2>
+      <h2 id="report-title" className="report-title" tabIndex={-1} ref={target}>{t('report.title')}</h2>
       <fieldset className="report-reasons">
         <legend>{t('report.whatsWrong')}</legend>
         {REPORT_REASONS.map(([value, label]) => (
@@ -71,7 +82,7 @@ export default function ReportJob({ jobId }) {
         <button type="submit" className="btn btn-primary" disabled={state.status === 'busy'}>
           {state.status === 'busy' ? t('report.sending') : t('report.send')}
         </button>
-        <button type="button" className="btn btn-secondary" onClick={() => setOpen(false)} disabled={state.status === 'busy'}>
+        <button type="button" className="btn btn-secondary" onClick={closeForm} disabled={state.status === 'busy'}>
           {t('common.cancel')}
         </button>
       </div>

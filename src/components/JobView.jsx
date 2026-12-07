@@ -12,6 +12,7 @@ import {
   ITALIAN_LABEL,
   JOB_TYPE_LABEL,
   dateLabel,
+  frequencyTag,
   googleMapsHref,
   hoursLabel,
   isExample,
@@ -49,7 +50,7 @@ export default function JobView({ job, apply, preview = false }) {
   // from 900px "How to apply" is the right-hand column (site.css).
   return (
     <article className="detail">
-      <div className="detail-head">
+      <div className="detail-head page-head">
         {/* The company's logo or monogram, as on the job cards: beside the title and
             company (phones: beside the company, under the title). */}
         <div className="detail-ident">
@@ -89,6 +90,7 @@ export default function JobView({ job, apply, preview = false }) {
               {w.label}<span className="tag-when-def"><span className="sr-only">: </span>{w.hours}</span>
             </span>
           ))}
+          {frequencyTag(job) && <span className="tag tag-freq">{frequencyTag(job)}</span>}
         </div>
         <dl className="facts">
           <div><dt>{t('jobPage.pay')}</dt><dd>{payLabel(job)}{payNote(job) && <span className="pay-note">{payNote(job)}</span>}</dd></div>

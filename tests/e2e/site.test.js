@@ -60,6 +60,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     await p.goto(ENV + '/jobs?q=zzzz'); await p.waitForTimeout(500);
     ok(await tall('.jobs-status button:has-text("Clear filters")') && await tall('.empty-state button:has-text("Clear the keyword")'), '"Clear filters" and the empty state\'s button: 44px tap area');
     await p.goto(ENV + '/login'); await p.fill('input[name=email]', 'ana@studbocconi.it'); await p.click('text=Email me a code instead'); await p.waitForTimeout(400);
+    await p.keyboard.press('Escape'); // close the "Check your Junk folder" dialog first
     ok(await tall('button:has-text("Use a different email")'), '"Use a different email": 44px tap area');
     await p.fill('input[name=code]', '123456'); await p.waitForTimeout(900);
     await p.goto(ENV + '/jobs/' + ID(3)); await p.waitForSelector('.report-job button'); // no map on this one
@@ -135,7 +136,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     await p.goto(ENV + '/terms'); await p.waitForTimeout(400); await p.click('#menu-btn');
     // The EN | IT switch in the menu is checked in i18n.test.js.
     const items = await p.$$eval('#menu-panel a, #menu-panel button:not(.lang-switch button)', (els) => els.map((e) => e.textContent.trim()).join(', '));
-    ok(items === 'Jobs, For employers', 'phone menu: Jobs, For employers');
+    ok(items === 'Jobs, Partners, For employers', 'phone menu: Jobs, Partners, For employers');
     for (const path of ['/', '/terms', '/privacy', '/jobs']) {
       await p.goto(ENV + path); await p.waitForTimeout(400);
       if (path === '/terms' || path === '/privacy') await p.waitForSelector('.legal-doc');

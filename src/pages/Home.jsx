@@ -1,16 +1,29 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import JobCard from '../components/JobCard.jsx';
+import HeroArt from '../components/HeroArt.jsx';
+import RouteSteps from '../components/RouteSteps.jsx';
 import { SectionErrorBoundary } from '../components/ErrorBoundary.jsx';
 import { supabase } from '../lib/supabase.js';
 import { CONTACT_EMAIL } from '../lib/contact.js';
-import { cleanKeyword, fetchJobs, fetchMapJobs, filtersToParams } from '../lib/jobs.js';
+import { cleanKeyword, fetchJobs, fetchMapJobs, filtersToParams, readFilters } from '../lib/jobs.js';
 import { fetchAreas } from '../lib/areas.js';
 import { useT } from '../lib/useLang.js';
+import { useSession } from '../lib/useSession.js';
+import { fetchProfile } from '../lib/auth.js';
+import { useMyPreferences } from '../lib/myPreferences.js';
+import { completeness, hasPreferences, toJobsParams } from '../lib/preferences.js';
+import ProfileProgress from '../components/ProfileProgress.jsx';
 
 // The map code (MapLibre) is only downloaded once the map is about to scroll
 // into view: see HomeMap.
 const JobsMap = lazy(() => import('../components/JobsMap.jsx'));
+
+// The headline's accent word ("Your" / "Il tuo", "Le tue"): plum, inside a
+// <line> of home.title. The home hero is the only heading with one.
+function withAccent(s) {
+  return s.split(/<accent>(.*?)<\/accent>/).map((part, i) => (i % 2 ? <span key={i} className="hero-accent">{part}</span> : part));
+}
 
 export default function Home() {
   // The map waits until the newest jobs are on the page: before that it would
@@ -22,18 +35,18 @@ export default function Home() {
     <main>
       <DeletedNotice />
       <div className="hero-band">
-        {/* Decoration only: a quarter ring rising from the bottom-right corner, and a dot. */}
-        <svg className="hero-deco" viewBox="0 0 150 150" aria-hidden="true" focusable="false">
-          <circle className="hero-deco-ring" cx="150" cy="150" r="96" />
-          <circle className="hero-deco-dot" cx="58" cy="58" r="12" />
-        </svg>
         <section className="wrap hero" aria-labelledby="home-title">
-          <h1 id="home-title">{t('home.title', { line: (s) => <span className="hero-line">{s}</span> })}</h1>
-          <p className="hero-lead">{t('home.subline')}</p>
-          <p className="hero-note">{t('home.lead')}</p>
-          <HeroSearch />
+          <div className="hero-text">
+            <h1 id="home-title">{t('home.title', { line: (s) => <span className="hero-line">{withAccent(s)}</span> })}</h1>
+            <p className="hero-lead">{t('home.subline')}</p>
+            <p className="hero-note">{t('home.lead')}</p>
+            <HeroSearch />
+          </div>
+          <HeroArt />
         </section>
       </div>
+
+      <StudentHome />
 
       <section className="wrap home-newest" aria-labelledby="newest-title">
         <div className="newest-head">
@@ -44,25 +57,29 @@ export default function Home() {
 
       {newestShown && <HomeMap />}
 
-      <section className="wrap how" aria-labelledby="how-title">
-        <h2 className="section-title how-head" id="how-title">{t('home.howTitle')}</h2>
-        <div>
-          <h3>{t('home.forStudents')}</h3>
-          <ol>
-            <li>{t('home.step1', { link: (s) => <Link to="/jobs">{s}</Link> })}</li>
-            <li>{t('home.step2')}</li>
-            <li>{t('home.step3')}</li>
-          </ol>
-        </div>
-        <div>
-          <h3>{t('home.forEmployers')}</h3>
-          <p>{t('home.employers', { link: (s) => <Link to="/employers">{s}</Link> })}</p>
-          <p className="how-questions">{t('home.questions', { email })}</p>
-          <p className="how-more">
-            <Link to="/how-it-works">{t('home.moreHow')}</Link> · <Link to="/safety">{t('home.safety')}</Link>
-          </p>
-        </div>
-      </section>
+      <div className="band how-band">
+        <section className="wrap how" aria-labelledby="how-title">
+          <h2 className="section-title how-head" id="how-title">{t('home.howTitle')}</h2>
+          <div className="how-students">
+            <h3>{t('home.forStudents')}</h3>
+            <RouteSteps
+              steps={[
+                t('home.step1', { link: (s) => <Link to="/jobs">{s}</Link> }),
+                t('home.step2'),
+                t('home.step3'),
+              ]}
+            />
+          </div>
+          <div className="how-employers">
+            <h3>{t('home.forEmployers')}</h3>
+            <p>{t('home.employers', { link: (s) => <Link to="/employers">{s}</Link> })}</p>
+            <p className="how-questions">{t('home.questions', { email })}</p>
+            <p className="how-more">
+              <Link to="/how-it-works">{t('home.moreHow')}</Link> · <Link to="/safety">{t('home.safety')}</Link>
+            </p>
+          </div>
+        </section>
+      </div>
     </main>
   );
 }
@@ -136,6 +153,97 @@ function HeroSearch() {
       </label>
       <button type="submit" className="btn btn-primary btn-lg">{t('home.search')}</button>
     </form>
+  );
+}
+
+// Logged-in students only, above "Newest jobs" (never in the hero, so the
+// first screen is the same for everyone): how complete their profile is,
+// with "Add preferences" while it's under 100%, and "For you", up to 3 live
+// jobs matching their preferences, when they have one with a value. Logged
+// out and company accounts get nothing here, and nothing is asked for them.
+function StudentHome() {
+  const { session } = useSession();
+  const userId = session ? session.user.id : null;
+  const [profile, setProfile] = useState(null);
+  useEffect(() => {
+    setProfile(null);
+    if (!userId) return undefined;
+    let active = true;
+    fetchProfile(userId)
+      .then((p) => active && setProfile(p && p.account_type === 'student' ? p : null))
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [userId]);
+  const { loaded, prefs } = useMyPreferences(Boolean(profile));
+  if (!profile || !loaded) return null;
+  const percent = completeness(profile, prefs);
+  return (
+    <>
+      {percent < 100 && <PreferencesNudge percent={percent} />}
+      {hasPreferences(prefs) && <ForYou prefs={prefs} />}
+    </>
+  );
+}
+
+function PreferencesNudge({ percent }) {
+  const t = useT();
+  return (
+    <div className="wrap home-prefs">
+      <div className="prefs-nudge">
+        <ProfileProgress percent={percent} text={t('prefs.homeNudge', { n: percent })} />
+        <Link className="btn btn-secondary prefs-nudge-btn" to="/account#preferences">{t('prefs.add')}</Link>
+      </div>
+    </div>
+  );
+}
+
+// The /jobs list with the student's preferences as its filters, first 3
+// (real listings first, as fetchJobs() orders them).
+function ForYou({ prefs }) {
+  const t = useT();
+  const params = toJobsParams(prefs);
+  const key = new URLSearchParams(params).toString();
+  const [state, setState] = useState({ status: 'loading', jobs: [] });
+  useEffect(() => {
+    let active = true;
+    setState({ status: 'loading', jobs: [] });
+    fetchJobs(readFilters(new URLSearchParams(key)), { limit: 3 })
+      .then((jobs) => active && setState({ status: 'ready', jobs }))
+      .catch(() => active && setState({ status: 'error', jobs: [] }));
+    return () => {
+      active = false;
+    };
+  }, [key]);
+  const link = '/jobs?' + new URLSearchParams(filtersToParams(readFilters(new URLSearchParams(key)))).toString();
+  const { status, jobs } = state;
+  // Can't be loaded: "Newest jobs" is right under it.
+  if (status === 'error') return null;
+  return (
+    <section className="wrap home-for-you" aria-labelledby="for-you-title">
+      <div className="newest-head">
+        <h2 className="section-title" id="for-you-title">{t('prefs.forYou')}</h2>
+      </div>
+      {status === 'loading' ? (
+        <p className="muted home-jobs-note">{t('home.loadingJobs')}</p>
+      ) : jobs.length ? (
+        <>
+          <ul className="role-list job-list">
+            {jobs.map((job) => (
+              // No Save buttons, as under "Newest jobs".
+              <JobCard key={job.id} job={job} save={false} />
+            ))}
+          </ul>
+          <Link className="see-all" to={link}>{t('prefs.seeAll')}</Link>
+        </>
+      ) : (
+        <div className="empty-state">
+          <p>{t('prefs.noMatch')}</p>
+          <Link className="see-all" to="/jobs">{t('home.seeAll')}</Link>
+        </div>
+      )}
+    </section>
   );
 }
 

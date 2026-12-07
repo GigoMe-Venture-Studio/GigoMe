@@ -60,8 +60,10 @@ export async function countNewMatches(searches) {
   return ids.size;
 }
 
+// The student's preferences (is_preferences, myPreferences.js) are left out:
+// they aren't counted, and "Save this search" doesn't treat them as saved.
 async function load() {
-  const { data, error } = await supabase.from('saved_searches').select('id, params, last_seen_at');
+  const { data, error } = await supabase.from('saved_searches').select('id, params, last_seen_at').eq('is_preferences', false);
   if (error) throw error;
   const searches = data || [];
   const count = await countNewMatches(searches);

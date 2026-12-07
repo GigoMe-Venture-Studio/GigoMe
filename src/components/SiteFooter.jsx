@@ -17,20 +17,23 @@ export default function SiteFooter() {
     <footer className="site-footer">
       <div className="wrap">
         <div className="brand">
-          <Link className="wordmark" to="/">GigoMe</Link>
+          <Link className="footer-logo" to="/">
+            <img src="/brand/footer-wordmark.webp" alt="GigoMe" width="132" height="30" />
+          </Link>
           <span className="muted">{t('footer.tagline')}</span>
+          <p className="footer-help">
+            {t('footer.help')} <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
+          </p>
         </div>
         <nav aria-label={t('footer.nav')}>
           {!session && !loading && <Link to="/employers">{t('header.forEmployers')}</Link>}
           <Link to="/how-it-works">{t('footer.howItWorks')}</Link>
           <Link to="/safety">{t('footer.safety')}</Link>
+          <Link to="/partners">{t('header.partners')}</Link>
           <Link to="/privacy">{t('footer.privacy')}</Link>
           <Link to="/terms">{t('footer.terms')}</Link>
           <button type="button" className="footer-link-btn" onClick={openFeedback}>{t('footer.feedback')}</button>
         </nav>
-        <p className="footer-help">
-          {t('footer.help')} <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
-        </p>
         <ul className="footer-social">
           {SOCIAL_LINKS.map(({ key, url }) => (
             <li key={key}>

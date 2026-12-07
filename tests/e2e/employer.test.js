@@ -144,7 +144,7 @@ const future = (d) => new Date(Date.now() + d * 864e5).toISOString();
     // new job: submit needs a contact
     await p.click('a.btn:has-text("New job")'); await p.waitForTimeout(400);
     const gaps = await p.$$eval('.form-group > .check-group', (els) => els.map((e) => getComputedStyle(e).marginTop));
-    ok(gaps.length === 3 && gaps.every((g) => g === '16px'), 'job form: Languages, When and Pay have the same space above them as other fields: ' + gaps.join(' '));
+    ok(gaps.length === 4 && gaps.every((g) => g === '16px'), 'job form: Languages, When, How often and Pay have the same space above them as other fields: ' + gaps.join(' '));
     await p.fill('input[name=title]', 'Tutor'); await p.selectOption('select[name=job_type]', 'gig'); await p.fill('input[name=hours_per_week]', '6');
     await p.selectOption('select[name=area_id]', '16');
     await p.selectOption('select[name=category]', 'tutoring_education');
@@ -155,6 +155,7 @@ const future = (d) => new Date(Date.now() + d * 864e5).toISOString();
     ok(await p.evaluate(() => { const a = document.activeElement; const r = a.getBoundingClientRect(); return a.name === 'schedule' && r.top >= 0 && r.bottom <= innerHeight; }),
       'failed submit: the first field marked ("When", its first box) is focused and on screen');
     await p.check('input[name=schedule][value=weekday_evenings]'); await p.check('input[name=schedule][value=weekends]'); await p.check('input[name=languages][value=en]');
+    await p.check('input[name=frequency][value=recurring]');
     ok((await txt(p, 'main')).includes('Choose how the job is paid.'), 'submit needs structured pay');
     await p.selectOption('select[name=pay_unit]', 'month'); await p.fill('input[name=pay_min]', '600');
     await p.fill('input[name=apply_email]', 'nope'); await p.click('button:has-text("Submit for review")'); await p.waitForTimeout(200);
@@ -232,6 +233,15 @@ const future = (d) => new Date(Date.now() + d * 864e5).toISOString();
     await p.fill('input[name=email]', 'owner@cafe.it'); await p.click('text=Email me a code instead'); await p.waitForTimeout(300);
     await p.fill('input[name=code]', '123456'); await p.waitForTimeout(900);
     ok(path(p) === '/dashboard/jobs/new', 'after login: back to the job form: ' + p.url());
+    await ctx.close(); }
+
+  // ---- the form of an expired job (published, end date passed) doesn't call it live
+  { const ctx = await b.newContext(desk); await emock(ctx, { company: { name: 'Nebbia', status: 'approved' }, jobs: [{ title: 'Expired one', job_type: 'gig', hours_per_week: 5, status: 'published', area_id: 3, expires_at: new Date(Date.now() - 20 * 864e5).toISOString() }] }); const p = await ctx.newPage();
+    await employerLogin(p, E); await p.goto(E + '/dashboard'); await p.waitForSelector('.dash-job');
+    await p.click('.dash-job a:has-text("Edit")'); await p.waitForSelector('input[name=frequency]'); await p.waitForTimeout(300);
+    const status = await txt(p, '.job-editor > .dash-status-text'), main = await txt(p, 'main');
+    ok(status.includes('Expired') && !status.includes('Students can see it'), 'expired job form: status Expired: ' + status);
+    ok(!main.includes('This job is live') && !main.includes('takes it offline') && main.includes('Submit for review'), 'expired job form: no live warning, plain Save as draft and Submit for review');
     await ctx.close(); }
 
   // ---- phones

@@ -10,9 +10,9 @@ const ID = (n) => '00000000-0000-4000-8000-00000000000' + n;
 const NEBBIA = { name: 'Nebbia Coffee Bar', status: 'approved', website: 'nebbia-example.it', description: 'Specialty coffee bar.\nInternational crowd.' };
 const FINTRA = { name: 'Fintra', status: 'approved', website: 'https://fintra.example/', description: null };
 const JOBS = [
-  { id: ID(1), title: 'Weekend barista', job_type: 'part_time', location: 'Porta Venezia', remote: false, hours_per_week: 12, pay: '€11/h', italian_level: 'none', start_date: '2026-12-01', created_at: ago(0), description: 'Serve coffee.\nLearn latte art.', companies: NEBBIA },
+  { id: ID(1), title: 'Weekend barista', job_type: 'part_time', location: 'Porta Venezia', remote: false, hours_per_week: 12, pay: '€11/h', italian_level: 'none', start_date: '2026-12-01', created_at: ago(0), description: 'Serve coffee.\nLearn latte art.', companies: NEBBIA, category: 'hospitality' },
   { id: ID(2), title: 'Finance assistant', job_type: 'other', location: 'Porta Romana', remote: true, hours_per_week: 20, pay: null, italian_level: 'basic', start_date: null, created_at: ago(2), description: null, companies: FINTRA },
-  { id: ID(3), title: 'Event host', job_type: 'gig', location: null, remote: false, hours_per_week: 8, pay: '€90/day', italian_level: 'fluent', start_date: null, created_at: ago(5), description: 'One evening.', companies: NEBBIA },
+  { id: ID(3), title: 'Event host', job_type: 'gig', location: null, remote: false, hours_per_week: 8, pay: '€90/day', italian_level: 'fluent', start_date: null, created_at: ago(5), description: 'One evening.', companies: NEBBIA, category: 'events' },
   { id: ID(4), title: 'Remote researcher', job_type: 'other', location: null, remote: true, hours_per_week: 40, pay: '€500', italian_level: 'none', start_date: null, created_at: ago(9), description: 'Desk research.', companies: FINTRA }
 ];
 const CONTACT = { [ID(1)]: { apply_url: 'https://nebbia-example.it/jobs', apply_email: 'jobs@nebbia-example.it' }, [ID(3)]: { apply_url: null, apply_email: 'host@nebbia-example.it' } };
@@ -24,6 +24,7 @@ function applyFilters(url, rows) {
   f('expires_at', (v) => v.startsWith('gt.'));
   f('id', (v, r) => r.id === v.slice(3));
   f('job_type', (v, r) => r.job_type === v.slice(3));
+  f('category', (v, r) => r.category === v.slice(3));
   f('remote', (v, r) => String(r.remote) === v.slice(3));
   f('italian_level', (v, r) => v.startsWith('in.') ? v.slice(4, -1).split(',').includes(r.italian_level) : r.italian_level === v.slice(3));
   f('hours_per_week', (v, r) => r.hours_per_week <= Number(v.slice(4)));
@@ -73,7 +74,7 @@ async function mock(ctx, opts = {}) {
   const login = async (p) => { await p.fill('input[name=email]', 'ana@studbocconi.it'); await p.click('text=Email me a code instead'); await p.waitForTimeout(300); await p.fill('input[name=code]', '123456'); await p.waitForTimeout(900); };
 
   // List, newest first, card contents
-  { const { ctx, p } = await mk();
+  { const { ctx, p, log } = await mk();
     await p.goto(ENV + '/jobs'); await p.waitForTimeout(500);
     ok((await titles(p)).join('|') === 'Weekend barista|Finance assistant|Event host|Remote researcher', 'list newest first: ' + (await titles(p)).join(', '));
     ok((await txt(p, '.jobs-status')).startsWith('4 jobs'), 'count shown');
@@ -98,6 +99,8 @@ async function mock(ctx, opts = {}) {
     ok((await titles(p)).join('|') === 'Weekend barista|Finance assistant|Remote researcher', 'Italian "basic at most" includes none and basic');
     await p.selectOption('select[name=italian]', ''); await p.selectOption('select[name=type]', 'gig'); await p.waitForTimeout(300);
     ok((await titles(p)).join('|') === 'Event host', 'type filter');
+    await p.selectOption('select[name=type]', ''); await p.selectOption('select[name=category]', 'hospitality'); await p.waitForTimeout(300);
+    ok(new URL(p.url()).search === '?category=hospitality' && (await titles(p)).join('|') === 'Weekend barista' && log.jobsQueries.some((q) => q.includes('category=eq.hospitality')), 'category filter: URL ?category=hospitality, asks the database for it, 1 job');
     await ctx.close(); }
 
   // Shared filtered URL, and bad values ignored

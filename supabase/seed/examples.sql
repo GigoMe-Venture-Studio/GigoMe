@@ -18,7 +18,8 @@
 --   * 10 published jobs that read like real Milan student jobs, with pay in
 --     line with what cafés, shops, tutoring centres and events pay students
 --     (about €9 to €16 an hour), covering the 3 job types, 7 of the 8
---     categories, remote and on site, and the 3 Italian levels. Every
+--     categories, remote and on site, the 3 Italian levels, and one-off and
+--     recurring (the one-off job has a start date). Every
 --     description starts with "Example listing: this job isn't real. It's
 --     here so you can try GigoMe during our test." and then follows the job
 --     form's structure (What you'll do / Who we're looking for / Practical
@@ -78,7 +79,7 @@ insert into public.companies (id, owner_id, name, description, contact_email, st
 insert into public.jobs (
   id, company_id, is_example, status, title, description, job_type, category, remote,
   area_id, show_exact_location, latitude, longitude, hours_per_week,
-  pay_unit, pay_min, pay_max, pay, italian_level, schedule, languages,
+  pay_unit, pay_min, pay_max, pay, italian_level, schedule, languages, frequency,
   start_date, created_at, published_at, expires_at)
 select
   ('e1000000-0000-4000-8000-0000000000' || lpad(v.n::text, 2, '0'))::uuid,
@@ -89,6 +90,8 @@ select
   v.job_type, v.category, v.remote,
   v.area_id, v.exact, v.lat, v.lng, v.hours,
   v.pay_unit, v.pay_min, v.pay_max, v.pay_note, v.italian, v.schedule, v.languages,
+  -- How often: the three-day trade fair happens once; the others are regular shifts.
+  case when v.n = 7 then 'one_off' else 'recurring' end,
   current_date + v.start_in,
   now() - make_interval(secs => (v.posted_days_ago + 1) * 86400),
   now() - make_interval(secs => v.posted_days_ago * 86400),
@@ -168,4 +171,6 @@ union all select 14, 'New (published in the last 3 days)', count(*) filter (wher
 union all select 15, 'Descriptions starting with the example line',
                     count(*) filter (where description like 'Example listing: this job isn''t real. It''s here so you can try GigoMe during our test.%')
                     || ' of ' || count(*) from ex
+union all select 16, 'How often', string_agg(distinct frequency, ', ') || '; one-off with a date: '
+                    || count(*) filter (where frequency = 'one_off' and start_date is not null) from ex
 order by n;

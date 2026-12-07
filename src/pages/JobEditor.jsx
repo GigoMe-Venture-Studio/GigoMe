@@ -9,8 +9,8 @@ import { normalizeEmail } from '../lib/auth.js';
 import { isPlainEmail } from '../lib/links.js';
 import { dailyLimitMessage } from '../lib/limits.js';
 import { useCompanyAccount } from '../lib/useCompanyAccount.js';
-import { CATEGORIES, ITALIAN_LABEL, JOB_TYPE_LABEL, JOB_TYPES, LANGUAGES, PAY_UNIT_LABEL, PAY_UNITS, SCHEDULE_HOURS, SCHEDULES, monthlyHours } from '../lib/jobs.js';
-import { HOURS_HINT_ABOVE, JOB_STATUS, fetchMyJob, normalizeUrl, saveJob } from '../lib/employer.js';
+import { CATEGORIES, FREQUENCIES, FREQUENCY_LABEL, ITALIAN_LABEL, JOB_TYPE_LABEL, JOB_TYPES, LANGUAGES, PAY_UNIT_LABEL, PAY_UNITS, SCHEDULE_HOURS, SCHEDULES, monthlyHours } from '../lib/jobs.js';
+import { HOURS_HINT_ABOVE, JOB_STATUS, fetchMyJob, normalizeUrl, saveJob, shownStatus } from '../lib/employer.js';
 import { fetchAreas } from '../lib/areas.js';
 import { findAddress } from '../lib/geocode.js';
 import { metresBetween } from '../lib/geo.js';
@@ -148,6 +148,8 @@ function JobForm({ company, job }) {
     payMin: job && job.pay_min != null ? String(Number(job.pay_min)) : '',
     payMax: job && job.pay_max != null ? String(Number(job.pay_max)) : '',
     schedule: job ? job.schedule || [] : [],
+    // How often (required to submit): empty for jobs written before it was asked.
+    frequency: job && FREQUENCY_LABEL[job.frequency] ? job.frequency : '',
     languages: job ? job.languages || [] : []
   }));
   const toggle = (key, value) => (e) =>
@@ -204,7 +206,10 @@ function JobForm({ company, job }) {
   }, [focusTry]);
 
   const current = job ? job.status : null;
-  const isLive = current === 'published';
+  // What the company sees: an expired job isn't live (shownStatus), but it's
+  // still saved from its stored status (current).
+  const shown = job ? shownStatus(job) : null;
+  const isLive = shown === 'published';
   const canSubmit = company.status === 'approved';
   const hours = Number(v.hours);
 
@@ -232,6 +237,9 @@ function JobForm({ company, job }) {
     else if (v.endDate && v.endDate > inDays(60) && v.endDate !== loadedEndDate) found.endDate = 'editor.errEndFar';
     if (submitting && !v.remote && !v.area) found.area = 'editor.errArea';
     if (submitting && !v.schedule.length) found.schedule = 'editor.errSchedule';
+    if (submitting && !v.frequency) found.frequency = 'editor.errFrequency';
+    // A one-off job needs its date (or first day) to be submitted.
+    if (submitting && v.frequency === 'one_off' && !v.startDate) found.startDate = 'editor.errOneOffDate';
     const url = normalizeUrl(v.applyUrl);
     const email = normalizeEmail(v.applyEmail);
     if (url === null || (url && url.length > 500)) found.applyUrl = 'editor.errApplyUrl';
@@ -260,6 +268,7 @@ function JobForm({ company, job }) {
       latitude: !v.onlyArea && pin ? pin.lat : null,
       longitude: !v.onlyArea && pin ? pin.lon : null,
       schedule: SCHEDULES.map(([x]) => x).filter((x) => v.schedule.includes(x)),
+      frequency: v.frequency || null,
       languages: LANGUAGES.map(([x]) => x).filter((x) => v.languages.includes(x))
     };
     // An unchanged date isn't sent again, so the saved time stays.
@@ -365,7 +374,7 @@ function JobForm({ company, job }) {
       <h1 className="page-title">{job ? t('editor.editTitle') : t('editor.newTitle')}</h1>
       {job && (
         <p className="dash-status-text">
-          {t('editor.status', { label: JOB_STATUS[current].label, text: JOB_STATUS[current].text })}
+          {t('editor.status', { label: JOB_STATUS[shown].label, text: JOB_STATUS[shown].text })}
         </p>
       )}
       {current === 'changes_requested' && job.review_note && (
@@ -491,6 +500,18 @@ function JobForm({ company, job }) {
             </div>
             {err('schedule')}
           </fieldset>
+          <fieldset className="check-group" aria-invalid={Boolean(errors.frequency)}>
+            <legend>{t('jobs.freq.label')} <span className="field-optional">{t('editor.freqRequired')}</span></legend>
+            <div className="check-grid check-grid-when">
+              {FREQUENCIES.map(([value, label]) => (
+                <label key={value} className="check check-freq">
+                  <input type="radio" name="frequency" value={value} checked={v.frequency === value} onChange={set('frequency')} />
+                  <span>{label}<span className="check-freq-def"><span className="sr-only">: </span>{t(value === 'one_off' ? 'editor.freqOneOffDef' : 'editor.freqRecurringDef')}</span></span>
+                </label>
+              ))}
+            </div>
+            {err('frequency')}
+          </fieldset>
           <label className="field">
             {t('editor.hours')}
             <input className="input hours-input" type="number" name="hours_per_week" inputMode="numeric" min={1} max={40} step={1}
@@ -540,8 +561,15 @@ function JobForm({ company, job }) {
           </fieldset>
           <div className="form-row">
             <label className="field">
-              <span>{t('editor.startDate')} <span className="field-optional">{t('editor.optional')}</span></span>
-              <input className="input" type="date" name="start_date" value={v.startDate} onChange={set('startDate')} />
+              {/* One-off: the day it happens (or its first day), needed to submit. */}
+              {v.frequency === 'one_off' ? (
+                <span>{t('editor.oneOffDate')} <span className="field-optional">{t('editor.dateRequired')}</span></span>
+              ) : (
+                <span>{t('editor.startDate')} <span className="field-optional">{t('editor.optional')}</span></span>
+              )}
+              <input className="input" type="date" name="start_date" value={v.startDate} onChange={set('startDate')}
+                aria-invalid={Boolean(errors.startDate)} />
+              {err('startDate')}
             </label>
             <label className="field">
               <span>{t('editor.showUntil')} <span className="field-optional">{t('editor.optional')}</span></span>

@@ -3,13 +3,13 @@
 
 .header-user {
   max-width: 220px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  font-size: 14px; font-weight: 600; color: var(--ink);
+  font-size: 14px; font-weight: 600; color: var(--white);
   text-decoration: underline; text-decoration-color: transparent;
   text-decoration-thickness: 1.5px; text-underline-offset: 3px;
   padding: var(--s1) 0;
 }
 /* The name links to /account: underlined on hover and while on that page. */
-.header-user:hover, .header-user[aria-current=page] { text-decoration-color: var(--accent); }
+.header-user:hover, .header-user[aria-current=page] { text-decoration-color: var(--lilac); }
 .menu-panel .menu-user { display: block; line-height: 32px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 767px) {
   .header-user { max-width: 40vw; }
@@ -24,13 +24,16 @@
 .site-logo { display: flex; align-items: center; flex: none; text-decoration: none; border-radius: var(--r-sm); }
 .site-logo img { display: block; height: 30px; width: auto; }
 .site-logo:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+/* On the plum bar, focus is drawn in white. */
+.header-bar a:focus-visible, .header-bar button:focus-visible { outline: 2px solid var(--white); outline-offset: 2px; }
 
 /* Phone menu: "Log out" comes last, set apart by a line and some space, so
    it isn't hit when aiming for the name (your account) just above it. */
 .menu-panel > .menu-logout { margin-top: var(--s3); border-top: 1px solid var(--line); border-radius: 0; }
 
 /* "EN | IT" (LangSwitch.jsx): small, but each button is 44px tall to tap.
-   The chosen language is bold and underlined in the accent. */
+   The chosen language is bold and underlined in the accent; on the plum
+   bar, white with a lilac underline. */
 .lang-switch { display: flex; align-items: center; flex: none; font-size: 13px; color: var(--muted); }
 .lang-switch button {
   min-width: 30px; min-height: 44px; padding: 0 var(--s1); border: 0; background: none;
@@ -41,6 +44,10 @@
 .lang-switch button:hover { color: var(--ink); }
 .lang-switch button[aria-pressed=true] { color: var(--ink); font-weight: 700; text-decoration-color: var(--accent); }
 .lang-switch button:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; border-radius: var(--r-sm); }
+.header-bar .lang-switch, .header-bar .lang-switch button { color: var(--white); font-family: var(--font-display); font-size: 15px; }
+.header-bar .lang-switch button:hover { color: var(--white); text-decoration-color: var(--lilac); }
+.header-bar .lang-switch button[aria-pressed=true] { color: var(--white); font-weight: 600; text-decoration-color: var(--lilac); }
+.header-bar .lang-switch button:focus-visible { outline-color: var(--white); }
 .header-actions .header-lang { margin-right: var(--s1); }
 .menu-panel > .menu-lang { padding: 0 var(--s2); font-size: 15px; }
 @media (max-width: 767px) {
@@ -74,5 +81,18 @@
 @media (max-width: 767px) { .menu-btn-wrap { display: inline-flex; } }
 .menu-dot {
   position: absolute; top: -5px; right: -5px; width: 12px; height: 12px; pointer-events: none;
-  border-radius: 50%; background: var(--warn); border: 2px solid var(--on-warn); box-sizing: border-box;
+  border-radius: 50%; background: var(--warn); border: 2px solid var(--graphite); box-sizing: border-box;
+}
+
+/* The links on the bar stay on one line (the bar is 52px tall). From 768 to
+   1023px the bar holds Jobs, Partners and a third link beside EN | IT and
+   the login, or the name and "Log out": the spacing is tighter there, and
+   the name (.header-user) is what truncates. */
+.main-nav a { white-space: nowrap; }
+@media (min-width: 768px) and (max-width: 1023px) {
+  .site-header .wrap { gap: var(--s4); }
+  .header-bar { gap: var(--s3); padding-left: var(--s4); }
+  .main-nav { gap: var(--s1); }
+  .main-nav a { padding-left: var(--s2); padding-right: var(--s2); }
+  .header-actions .header-lang { margin-right: 0; }
 }

@@ -6,7 +6,7 @@ import { supabase } from './supabase.js';
 const JOB_COLUMNS =
   'id, title, description, job_type, location, remote, hours_per_week, pay, italian_level, start_date, expires_at, ' +
   'status, created_at, review_note, reviewed_at, area_id, latitude, longitude, show_exact_location, category, schedule, languages, ' +
-  'pay_unit, pay_min, pay_max, pay_hourly, is_example, areas(name), ' +
+  'frequency, pay_unit, pay_min, pay_max, pay_hourly, is_example, areas(name), ' +
   'companies(id, name, website, description, status, is_example)';
 
 // What reviewers check, in the same words /how-it-works and /safety promise
@@ -88,7 +88,7 @@ export async function fetchPendingJobs() {
 export async function fetchLiveJobsMissingInfo() {
   const { data, error } = await supabase
     .from('jobs')
-    .select('id, title, created_at, remote, area_id, schedule, pay_unit, companies!inner(name, status)')
+    .select('id, title, created_at, remote, area_id, schedule, frequency, pay_unit, companies!inner(name, status)')
     .eq('status', 'published')
     .or('and(remote.eq.false,area_id.is.null),schedule.eq.{},pay_unit.is.null')
     .gt('expires_at', new Date().toISOString())
@@ -99,12 +99,15 @@ export async function fetchLiveJobsMissingInfo() {
 }
 
 // What the database still needs before it lets a job be published, in
-// words: "no area", "no schedule", "no structured pay".
+// words: "no area", "no schedule", "no structured pay", "not saying how often".
+// (Live jobs are listed above only for the first three: no live job had how
+// often when it became required, 20261206210000_job_frequency_required.sql.)
 export function missingInfo(job) {
   const out = [];
   if (!job.remote && job.area_id == null) out.push(t('admin.missing.area'));
   if (!job.schedule || !job.schedule.length) out.push(t('admin.missing.schedule'));
   if (!job.pay_unit) out.push(t('admin.missing.pay'));
+  if (!job.frequency) out.push(t('admin.missing.frequency'));
   return out;
 }
 

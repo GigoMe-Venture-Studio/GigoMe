@@ -22,6 +22,7 @@ const PAGES = [
   ['/privacy', 'privacy', true],
   ['/how-it-works', 'howItWorks', true],
   ['/safety', 'safety', true],
+  ['/partners', 'partners', true],
   ['/terms', 'terms', true],
   ['/login', 'login', false],
   ['/welcome', 'welcome', false],

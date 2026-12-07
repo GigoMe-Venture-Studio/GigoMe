@@ -65,6 +65,8 @@ const KEEP_CLEAR = [
   'main input',
   'main select',
   'main textarea',
+  // The questions on /how-it-works and the Terms' "On this page" open on a tap.
+  'main summary',
   '.site-footer a',
   '.site-footer button:not(.footer-link-btn)',
   '.menu-panel a',

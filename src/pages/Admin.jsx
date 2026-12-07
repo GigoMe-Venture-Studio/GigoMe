@@ -5,13 +5,14 @@ import PageShell from '../components/PageShell.jsx';
 import NotFound from './NotFound.jsx';
 import { supabase } from '../lib/supabase.js';
 import { useSession } from '../lib/useSession.js';
+import { usePageMeta } from '../lib/seo.js';
 import { labelMap, labelPairs, locale } from '../lib/i18n.js';
 import { useT } from '../lib/useLang.js';
 import ExampleTag from '../components/ExampleTag.jsx';
 import AdminAccounts from '../components/AdminAccounts.jsx';
 import CompanyLogo from '../components/CompanyLogo.jsx';
 import LogoPicker from '../components/LogoPicker.jsx';
-import { CATEGORY_LABEL, ITALIAN_LABEL, JOB_TYPE_LABEL, dateLabel, isExample, languageLabels, payLabel, payNote, placeLabel, scheduleLabels, websiteHref, websiteText } from '../lib/jobs.js';
+import { CATEGORY_LABEL, FREQUENCY_LABEL, ITALIAN_LABEL, JOB_TYPE_LABEL, dateLabel, isExample, languageLabels, payLabel, payNote, placeLabel, scheduleLabels, websiteHref, websiteText } from '../lib/jobs.js';
 import { JOB_STATUS, shownStatus } from '../lib/employer.js';
 import { REPORT_REASON_LABEL } from '../lib/reports.js';
 import {
@@ -59,6 +60,9 @@ export default function Admin() {
       active = false;
     };
   }, [userId, loading]);
+
+  // Not an admin: the 404 page, with the 404 page's title too.
+  usePageMeta(admin === false ? { title: t('seo.notFound.title'), index: false } : null);
 
   if (admin === null) return <PageShell className="admin-main"><p className="muted">{t('common.loading')}</p></PageShell>;
   if (!admin) return <NotFound />;
@@ -453,6 +457,7 @@ function JobSummary({ job }) {
         <div><dt>{t('admin.job.area')}</dt><dd>{job.areas ? job.areas.name : <span className="muted">{t('admin.notSet')}</span>}{job.areas && (job.show_exact_location ? (job.latitude != null ? t('admin.job.exactSpot') : t('admin.job.noPin')) : t('admin.job.areaOnly'))}</dd></div>
         <div><dt>{t('admin.job.italian')}</dt><dd>{ITALIAN_LABEL[job.italian_level]}</dd></div>
         <div><dt>{t('admin.job.when')}</dt><dd>{scheduleLabels(job).join(', ') || <span className="muted">{t('admin.notSet')}</span>}</dd></div>
+        <div><dt>{t('jobs.freq.label')}</dt><dd>{FREQUENCY_LABEL[job.frequency] || <span className="muted">{t('admin.notSet')}</span>}</dd></div>
         <div><dt>{t('admin.job.languages')}</dt><dd>{languageLabels(job).join(', ') || <span className="muted">{t('admin.job.notStated')}</span>}</dd></div>
         <div><dt>{t('admin.job.dates')}</dt><dd>{job.start_date ? t('admin.job.datesStart', { start: dateLabel(job.start_date), end: expires }) : t('admin.job.datesNoStart', { end: expires })}</dd></div>
         <div><dt>{t('admin.job.howToApply')}</dt><dd className="auth-email">{[job.apply_url, job.apply_email].filter(Boolean).join(' · ') || <span className="muted">{t('admin.job.nothingSet')}</span>}</dd></div>
