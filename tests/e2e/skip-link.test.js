@@ -40,7 +40,7 @@ const WORDS = { en: 'Skip to content', it: 'Vai al contenuto' };
           return { cls: a.className, text: a.textContent.trim(), first: a === document.querySelector('a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])'),
             inView: r.top >= 0 && r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight, cut: a.scrollWidth > a.clientWidth + 1, h: r.height };
         });
-        ok(f.cls === 'skip-link' && f.text === WORDS[lang] && f.first, `${where}: ${autofocus ? 'first in the focus order' : 'Tab reaches it first'}: ${f.cls} "${f.text}"`);
+        ok(f.cls === 'skip-link sr-only' && f.text === WORDS[lang] && f.first, `${where}: ${autofocus ? 'first in the focus order' : 'Tab reaches it first'}: ${f.cls} "${f.text}"`);
         ok(f.inView && !f.cut && f.h >= 44 && !(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth)), `${where}: on screen, not cut off, 44px tall: ` + JSON.stringify(f));
         if (path === '/' && (w === '375' || w === '1280')) await p.screenshot({ path: `${OUT}/skip-link-${w}-${lang}.png` });
         const before = p.url();
