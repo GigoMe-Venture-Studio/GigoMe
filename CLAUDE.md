@@ -729,7 +729,10 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   plum route with numbered stops (home "How it works", /employers' review
   steps); only for a real sequence. `src/components/HeroArt.jsx`: the one
   illustration (home and /employers heroes, from 1024px): a lilac area
-  circle, a plum metro line with three stops and a purple pin.
+  circle, a plum metro line with three stops and a purple pin. The line
+  runs off both edges of the picture, also on /employers where its height
+  is capped and the box drawn narrower than the element: it starts and
+  ends far outside the viewBox (`tests/unit/hero-art.test.mjs`).
   Design rules, checked by `tests/unit/design-rules.test.mjs` (file and
   line of each break): no `gradient(`, `backdrop-filter`, uppercase,
   `@keyframes`, movement on hover, font families other than the two
