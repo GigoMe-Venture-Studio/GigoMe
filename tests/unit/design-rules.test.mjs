@@ -108,3 +108,19 @@ test('Translations: no arrows (→ › ») added to links or buttons', () => {
   }
   assert.deepEqual(found, []);
 });
+
+// "No coloured stripes on card edges": a filled box (a background) with a thick
+// left or right border. A quote's line (no background) is fine.
+test('CSS: no coloured stripe on the edge of a filled box', () => {
+  const bad = [];
+  for (const file of CSS) {
+    const text = read(file).replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '));
+    for (const m of text.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      const body = m[2];
+      const filled = /(^|[;\s])background(-color)?\s*:\s*(?!none|transparent)/.test(body);
+      const stripe = /border-(left|right|inline-start|inline-end)\s*:\s*([2-9]|\d{2,})(\.\d+)?px\s+solid/.test(body);
+      if (filled && stripe) bad.push(`${file}:${text.slice(0, m.index + m[1].length).split('\n').length}: ${m[1].trim()}`);
+    }
+  }
+  assert.deepEqual(bad, [], 'filled boxes with a stripe on one edge:\n' + bad.join('\n'));
+});

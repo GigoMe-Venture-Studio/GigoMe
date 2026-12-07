@@ -7,7 +7,7 @@ import { t } from './i18n.js';
 
 const JOB_COLUMNS =
   'id, title, description, job_type, category, location, remote, area_id, latitude, longitude, show_exact_location, ' +
-  'hours_per_week, schedule, languages, pay_unit, pay_min, pay_max, pay, italian_level, start_date, expires_at, ' +
+  'hours_per_week, schedule, languages, frequency, pay_unit, pay_min, pay_max, pay, italian_level, start_date, expires_at, ' +
   'status, review_note, reviewed_at, published_at, created_at';
 
 async function rows(label, request) {

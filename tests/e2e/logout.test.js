@@ -67,6 +67,9 @@ const cutOff = (p, sel, vertical = false) => p.$$eval(sel, (els, v) => els.filte
     ok(await p.$$eval(DIALOG + ' button', (bs) => bs.every((x) => x.getBoundingClientRect().height >= 44)), `${width}px: dialog buttons at least 44px tall`);
     await p.click(DIALOG + ' button:has-text("Cancel")'); await p.waitForTimeout(200);
     ok(!log.logout && await p.locator('#menu-panel').count() === 1, `${width}px: Cancel keeps you logged in, the menu stays open`);
+    await p.click('#menu-panel .menu-logout'); await p.waitForTimeout(200); await p.keyboard.press('Escape'); await p.waitForTimeout(200);
+    const esc = await p.evaluate(() => ({ menu: Boolean(document.querySelector('#menu-panel')), focus: document.activeElement && document.activeElement.classList.contains('menu-logout') }));
+    ok(!log.logout && await p.locator(DIALOG).count() === 0 && esc.menu && esc.focus, `${width}px: Esc closes the dialog only: the menu stays open, focus back on Log out: ${JSON.stringify(esc)}`);
     await p.click('#menu-panel .menu-logout'); await p.click(DIALOG + ' button:has-text("Log out")'); await p.waitForTimeout(500);
     ok(log.logout === 1 && await p.locator('#menu-panel').count() === 0, `${width}px: confirmed: logged out, menu closed`);
     await ctx.close();

@@ -81,6 +81,14 @@ async function slide(p, to) { await p.focus('input[name=minpay]'); await p.keybo
     ok((await titles(p)).join('|') === 'English tutor|Weekend barista|Remote researcher|Event host|Finance assistant|Social media helper', 'highest first, then the rest most recently published first: ' + (await titles(p)).join('|'));
     ok(!(await p.locator('button:has-text("Clear filters")').count()), 'sorting is not a filter');
     await ctx.close(); }
+  // "Clear filters" (the status row's, and the no-match one) keeps "Highest pay"
+  for (const [name, start, clear] of [['status row', '/jobs?italian=none&sort=pay', '.jobs-status button:has-text("Clear filters")'], ['no match', '/jobs?freq=one_off&italian=none&remote=yes&sort=pay', '.empty-state button:has-text("Clear filters")']]) {
+    const ctx = await b.newContext(desk); await mock(ctx, {}); const p = await ctx.newPage();
+    await p.goto(E + start); await p.waitForTimeout(800);
+    await p.locator(clear).first().click(); await p.waitForTimeout(600);
+    ok(qp(p).get('sort') === 'pay' && !qp(p).get('italian') && await p.inputValue('select[name=sort]') === 'pay', `${name}: "Clear filters" clears the filters and keeps "Highest pay": ${new URL(p.url()).search}`);
+    await ctx.close();
+  }
 
   // ---- saved search wording
   { const ctx = await b.newContext(desk); await mock(ctx, {}); const p = await ctx.newPage();

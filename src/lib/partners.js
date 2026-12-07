@@ -12,18 +12,17 @@
 //            listed. Until then nothing about it is shown on the site.
 // The unit test fails if a visible partner has no website, no logo file in
 // public/partners/ or no description in both languages.
-export const PARTNERS = [
-  {
-    id: 'confcommercio-agroalimentare',
-    // TODO: the exact name, website, description (partners.confcommercio-agroalimentare
-    // in en.json and it.json) and logo file (public/partners/confcommercio-agroalimentare.png),
-    // from the partner. Set visible to true only after their written permission.
-    name: 'Confcommercio', // i18n-ignore: an organisation's name, never translated
-    url: '',
-    logo: '/partners/confcommercio-agroalimentare.png',
-    visible: false
-  }
-];
+//
+// Add a partner here only once they have agreed to be named in this public
+// repository (HANDOVER.md, "Show a partner on /partners"). For example:
+//   {
+//     id: 'example-partner',
+//     name: 'Example Partner', // i18n-ignore: an organisation's name, never translated
+//     url: 'https://example.org/',
+//     logo: '/partners/example-partner.png',
+//     visible: true
+//   }
+export const PARTNERS = [];
 
 // The partners the page shows: only those marked visible: true.
 export function visiblePartners(list = PARTNERS) {

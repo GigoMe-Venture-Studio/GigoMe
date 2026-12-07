@@ -114,6 +114,8 @@ const path = (p) => { const u = new URL(p.url()); return u.pathname + u.search +
     const j = await box(p, '.employers-jump button');
     ok(j && j.visible && j.top >= 0 && j.bottom <= h, `${at}: the button is on the first screen: ${JSON.stringify(j)}`);
     ok(j.top > (await box(p, '.employers-hero .lead')).bottom && j.bottom < (await box(p, '.employers-intro h2')).top, `${at}: right under the lead, before the rest of the pitch`);
+    const content = await p.evaluate(() => { const m = document.querySelector('main'); const cs = getComputedStyle(m); const r = m.getBoundingClientRect(); return r.right - parseFloat(cs.paddingRight); });
+    ok(j.right <= content + 0.5, `${at}: the button stays inside the page's margins: right ${j.right}, content ends at ${content}`);
     ok((await box(p, '.employers-login input[name=email]')).top > h, `${at}: before it's pressed, the login is below the first screen`);
     const before = path(p);
     await jump.click(); await p.waitForTimeout(1200);

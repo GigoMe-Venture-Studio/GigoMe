@@ -48,7 +48,12 @@ export async function saveSearch(name, filters) {
   const { error } = await supabase.from('saved_searches').insert({ name: name.trim().slice(0, 60), params: searchParamsText(filters) });
   if (error) {
     if (dailyLimitMessage(error)) throw new Error(dailyLimitMessage(error));
-    if (/up to 20/i.test(error.message || '')) throw new Error(t('student.save.limit', { max: MAX_SAVED_SEARCHES }));
+    if (/up to 20/i.test(error.message || '')) {
+      // The student's preferences (myPreferences.js) are one of the 20, but
+      // /saved doesn't list them: say so, or the count looks wrong.
+      const { data: prefs } = await supabase.from('saved_searches').select('id').eq('is_preferences', true).limit(1);
+      throw new Error(t(prefs && prefs.length ? 'student.save.limitWithPreferences' : 'student.save.limit', { max: MAX_SAVED_SEARCHES }));
+    }
     throw new Error(t('student.save.failed'));
   }
   refreshNewMatches();

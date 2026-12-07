@@ -2,10 +2,10 @@
 // monogram (first letter, a tint picked from the name, hidden from screen
 // readers, larger on job and company pages), the company on its own line
 // under the title, the pay as the most prominent text, one tag style with
-// only "New" and "No Italian needed" highlighted. And the footer's LinkedIn
-// and Instagram links.
+// only "New" and "No Italian needed" highlighted. And the footer: the logo,
+// the LinkedIn and Instagram links, and no empty band under the links.
 const { chromium, OUT } = require('./lib/browser.js');
-const { mock, ID, NEBBIA, FINTRA } = require('./lib/mock.js');
+const { mock, login, ID, NEBBIA, FINTRA } = require('./lib/mock.js');
 const { stubMap } = require('./lib/stub.js');
 const E = 'http://127.0.0.1:4402';
 let pass = 0, fail = 0;
@@ -98,16 +98,24 @@ const readCards = (p) => p.$$eval('.job-list > .job-card', (cards) => {
     ok((await p.textContent('.company-ident .monogram')) === 'F' && await p.locator('.job-card .role-mono').evaluateAll((els) => els.every((e) => e.textContent === 'F')), 'Fintra: "F" on its page and its cards');
     await ctx.close(); }
 
-  // ---- Footer: LinkedIn and Instagram, our own icons, nothing loaded from them
+  // ---- Footer: the logo; LinkedIn and Instagram, our own icons, nothing
+  // loaded from them; no empty band under the links
   for (const [lang, li, ig] of [['en', 'GigoMe on LinkedIn', 'GigoMe on Instagram'], ['it', 'GigoMe su LinkedIn', 'GigoMe su Instagram']]) {
-    for (const w of [1280, 320]) {
+    for (const w of [1280, 768, 375, 320]) for (const who of ['out', 'student']) {
       const ctx = await b.newContext({ viewport: { width: w, height: 800 }, isMobile: w < 600, hasTouch: w < 600 });
       await ctx.addInitScript((l) => { try { localStorage.setItem('gigome-lang', l); } catch (e) { /* private mode */ } }, lang);
       await mock(ctx, {}); const p = await ctx.newPage();
       const outside = []; p.on('request', (r) => { if (/linkedin|instagram/.test(r.url())) outside.push(r.url()); });
+      if (who === 'student') { await p.goto(E + '/login'); await login(p); }
       await p.goto(E + '/'); await p.waitForSelector('.footer-social a'); await p.waitForTimeout(300);
-      const links = await p.$$eval('.footer-social a', (els) => els.map((a) => { const r = a.getBoundingClientRect(); return { href: a.getAttribute('href'), target: a.target, rel: a.rel, label: a.getAttribute('aria-label'), text: a.textContent.trim(), svg: a.querySelectorAll('svg[aria-hidden="true"]').length, img: a.querySelectorAll('img').length, w: r.width, h: r.height }; }));
-      const name = `${lang} ${w}px`;
+      const links = await p.$$eval('.footer-social a', (els) => els.map((a) => { const r = a.getBoundingClientRect(); const i = a.querySelector('svg').getBoundingClientRect(); return { href: a.getAttribute('href'), target: a.target, rel: a.rel, label: a.getAttribute('aria-label'), text: a.textContent.trim(), svg: a.querySelectorAll('svg[aria-hidden="true"]').length, img: a.querySelectorAll('img').length, w: r.width, h: r.height, iw: i.width, ih: i.height }; }));
+      const name = `${lang} ${w}px ${who}`;
+      // The logo: the white wordmark, a link home, named "GigoMe".
+      const logo = p.locator('.site-footer .footer-logo img');
+      await p.locator('.site-footer').scrollIntoViewIfNeeded();
+      ok(await logo.count() === 1 && await logo.isVisible() && (await logo.getAttribute('alt')) === 'GigoMe' && await logo.evaluate((i) => i.complete && i.naturalWidth > 0 && i.getBoundingClientRect().height === 30), name + ': the footer shows the logo (alt "GigoMe", 30px high)');
+      ok(await p.locator('.site-footer a.footer-logo[href="/"]').count() === 1 &&await p.getByRole('contentinfo').getByRole('link', { name: 'GigoMe', exact: true }).count() === 1, name + ': the logo links home');
+      ok(links.every((l) => l.iw === 24 && l.ih === 24), name + ': 24px icons: ' + links.map((l) => l.iw + 'x' + l.ih).join(' '));
       ok(links.length === 2 && links[0].href === LINKEDIN && links[1].href === INSTAGRAM, name + ': the two pages: ' + links.map((l) => l.href).join(' '));
       ok(links.every((l) => l.target === '_blank' && l.rel === 'noopener noreferrer'), name + ': a new tab, noopener noreferrer');
       ok(links[0].label === li && links[1].label === ig && links.every((l) => l.text === ''), name + ': named for screen readers: ' + links.map((l) => l.label).join(' / '));
@@ -116,7 +124,16 @@ const readCards = (p) => p.$$eval('.job-list > .job-card', (cards) => {
       ok(links.every((l) => l.w >= 44 && l.h >= 44), name + ': 44px tap areas');
       ok(outside.length === 0, name + ': nothing requested from LinkedIn or Instagram: ' + outside.join(' '));
       ok(await p.$eval('body', (e) => e.scrollWidth <= innerWidth), name + ': no sideways scroll');
-      if (lang === 'en') { await p.locator('.site-footer').scrollIntoViewIfNeeded(); await p.locator('.site-footer').screenshot({ path: OUT + `/footer-${w}.png` }); }
+      // At most 32px of plum under the last link or icon (it was 76 to 88px).
+      const under = await p.$eval('.site-footer', (f) => f.getBoundingClientRect().bottom - Math.max(...[...f.querySelectorAll('a, button')].map((e) => e.getBoundingClientRect().bottom)));
+      ok(under <= 32, `${name}: no empty band under the footer's links (${Math.round(under)}px)`);
+      // At the bottom of the page the Feedback button shows and covers nothing in the footer.
+      await p.evaluate(() => window.scrollTo(0, document.body.scrollHeight)); await p.waitForTimeout(300);
+      const fab = await p.$eval('.feedback-fab', (f) => { const r = f.getBoundingClientRect();
+        const hit = [...document.querySelectorAll('.site-footer a, .site-footer button')].filter((e) => { const q = e.getBoundingClientRect(); return q.left < r.right + 8 && q.right > r.left - 8 && q.top < r.bottom + 8 && q.bottom > r.top - 8; });
+        return { away: f.hasAttribute('data-away'), hit: hit.map((e) => e.textContent.trim() || e.getAttribute('aria-label')) }; });
+      ok(!fab.away && fab.hit.length === 0, name + ': at the bottom, the Feedback button shows and covers nothing in the footer: ' + fab.hit.join(', '));
+      if (lang === 'en' && who === 'out') { await p.locator('.site-footer').scrollIntoViewIfNeeded(); await p.locator('.site-footer').screenshot({ path: OUT + `/footer-${w}.png` }); }
       await ctx.close();
     }
   }

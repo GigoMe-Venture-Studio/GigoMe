@@ -236,7 +236,12 @@ async function mock(ctx, opts = {}) {
           log.prefs = { id: 'pref' + ((log.prefReq || []).length + 1), name: pbody.name, params: pbody.params, is_preferences: true, created_at: new Date().toISOString(), last_seen_at: new Date().toISOString() };
           return single ? j(201, { id: log.prefs.id }) : j(201, [{ id: log.prefs.id }]);
         }
-        if (method === 'PATCH') { if (log.prefs && 'params' in pbody) log.prefs.params = pbody.params; return r.fulfill({ status: 204, body: '' }); }
+        if (method === 'PATCH') {
+          const row = log.prefs; if (row && 'params' in pbody) row.params = pbody.params;
+          // .select() after the update: the changed rows (none once deleted).
+          if (/return=representation/.test(req.headers()['prefer'] || '')) return j(200, row ? [{ id: row.id }] : []);
+          return r.fulfill({ status: 204, body: '' });
+        }
         if (method === 'DELETE') { log.prefs = null; return r.fulfill({ status: 204, body: '' }); }
       }
       log.searches = log.searches || (opts.searches || []).map((x) => ({ ...x })); log.searchReq = log.searchReq || [];

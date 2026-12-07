@@ -17,7 +17,9 @@ export default function SiteFooter() {
     <footer className="site-footer">
       <div className="wrap">
         <div className="brand">
-          <Link className="wordmark" to="/">GigoMe</Link>
+          <Link className="footer-logo" to="/">
+            <img src="/brand/footer-wordmark.webp" alt="GigoMe" width="132" height="30" />
+          </Link>
           <span className="muted">{t('footer.tagline')}</span>
           <p className="footer-help">
             {t('footer.help')} <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>

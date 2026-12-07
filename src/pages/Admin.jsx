@@ -5,6 +5,7 @@ import PageShell from '../components/PageShell.jsx';
 import NotFound from './NotFound.jsx';
 import { supabase } from '../lib/supabase.js';
 import { useSession } from '../lib/useSession.js';
+import { usePageMeta } from '../lib/seo.js';
 import { labelMap, labelPairs, locale } from '../lib/i18n.js';
 import { useT } from '../lib/useLang.js';
 import ExampleTag from '../components/ExampleTag.jsx';
@@ -59,6 +60,9 @@ export default function Admin() {
       active = false;
     };
   }, [userId, loading]);
+
+  // Not an admin: the 404 page, with the 404 page's title too.
+  usePageMeta(admin === false ? { title: t('seo.notFound.title'), index: false } : null);
 
   if (admin === null) return <PageShell className="admin-main"><p className="muted">{t('common.loading')}</p></PageShell>;
   if (!admin) return <NotFound />;

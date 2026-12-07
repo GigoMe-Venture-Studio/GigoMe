@@ -57,6 +57,9 @@
   grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s3);
 }
 .job-filters:not(.is-open) .job-filters-more { display: none; }
+/* Under 375px the open filters take one per row, so no choice is cut off
+   ("Qualsiasi livello" in Italian). */
+@media (max-width: 374px) { .job-filters-more { grid-template-columns: minmax(0, 1fr); } }
 @media (min-width: 768px) {
   /* The title and its lead share a line when they fit. */
   .jobs-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s1) var(--s4); }
@@ -334,6 +337,7 @@ a.save-btn { text-decoration: none; } /* logged out: a link to log in */
 
 /* "Save this search" on /jobs (students) */
 .save-search-open, .save-search-done { margin: calc(-1 * var(--s1)) 0 var(--s3); font-size: 14px; }
+.save-search-done:focus { outline: none; } /* focused by script once saved */
 /* Not saved yet: "Save this search to see new matches in Saved jobs.", the
    rest of the line muted after the button. */
 .save-search-hint-line { color: var(--muted); }

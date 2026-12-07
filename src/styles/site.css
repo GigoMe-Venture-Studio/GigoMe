@@ -105,7 +105,6 @@ svg.icon{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;str
 .site-header{background:var(--white);position:relative;z-index:20}
 .site-header .wrap{height:76px;display:flex;align-items:center;gap:var(--s5)}
 .header-bar{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:var(--s4);height:52px;padding:0 var(--s2) 0 var(--s5);border-radius:var(--r-pill);background:var(--plum);color:var(--white)}
-.wordmark{font-family:var(--font-display);font-size:20px;font-weight:700;color:var(--ink);text-decoration:none}
 .main-nav{display:flex;gap:var(--s2)}
 .main-nav a,.menu-panel a{color:var(--ink);text-decoration:none;font-weight:500;padding:var(--s2) var(--s3);border-radius:var(--r-sm);transition:background-color .15s,color .15s}
 .main-nav a{color:var(--white);font-family:var(--font-display);font-size:16px;text-decoration:underline;text-decoration-color:transparent;text-decoration-thickness:2px;text-underline-offset:8px;transition:text-decoration-color .15s}
@@ -144,16 +143,18 @@ svg.icon{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;str
 .site-footer a:hover,.site-footer .footer-link-btn:hover{text-decoration-color:var(--white)}
 .site-footer a:focus-visible,.site-footer button:focus-visible{outline:2px solid var(--white);outline-offset:2px}
 .site-footer .brand{display:flex;flex-direction:column;align-items:flex-start;gap:var(--s2)}
-.site-footer .brand .wordmark{font-size:20px;color:var(--white);text-decoration:none}
+.site-footer .footer-logo{display:block;border-radius:var(--r-sm)}
+.site-footer .footer-logo img{display:block;height:30px;width:auto}
 .site-footer .brand .muted{color:var(--white)}
 .site-footer nav{display:flex;flex-direction:column;align-items:flex-start;gap:var(--s2)}
 .site-footer .footer-help{margin-top:var(--s2)}
-/* LinkedIn and Instagram (SiteFooter.jsx): our own inline icons, 44px tap
-   areas; the icons line up with the text around them. */
-.footer-social{display:flex;gap:var(--s1);margin:calc(-1 * var(--s3));list-style:none}
+/* LinkedIn and Instagram (SiteFooter.jsx): our own inline icons, 24px in
+   44px tap areas; the icons line up with the text around them (the margin
+   is (44 - 24) / 2). */
+.footer-social{display:flex;gap:var(--s1);margin:-10px;list-style:none}
 .footer-social-link{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;color:var(--white);transition:background-color .15s,color .15s}
 .footer-social-link:hover{background:var(--lilac);color:var(--graphite)}
-.footer-social-icon{width:20px;height:20px;stroke-width:1.75}
+.footer-social .footer-social-icon{width:24px;height:24px;stroke-width:1.75}
 
 /* buttons: one primary per view (purple, white text), secondary (white
    with a plum border). Hover and focus change colour or border only. */

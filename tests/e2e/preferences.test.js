@@ -231,6 +231,16 @@ const ALL = 'area=&category=&when=&freq=&italian=&minpay=&lang=';
     ok(first && first.y + first.height <= 568, '320x568 logged out: the first job fits: bottom ' + Math.round(first.y + first.height));
     await ctx.close(); }
 
+  // Cleared in another tab, then saved here: they're saved anew, not lost.
+  { const { ctx, p, log } = await ctxWith(b, desk, { preferences: 'italian=none' });
+    await p.goto(E + '/login'); await login(p); await p.goto(E + '/account'); await p.waitForSelector('#preferences form');
+    const other = await ctx.newPage(); await other.goto(E + '/account'); await other.waitForSelector('#preferences form');
+    await other.click('#preferences button:has-text("Clear my preferences")'); await other.waitForTimeout(600);
+    await p.bringToFront(); await p.selectOption('select[name=pref_category]', 'events');
+    await p.click('#preferences button[type=submit]'); await p.waitForTimeout(800);
+    ok(log.prefs && /category=events/.test(log.prefs.params) && (await txt(p, '#preferences')).includes('Your preferences are saved.'), 'cleared in another tab, saved here: stored again: ' + JSON.stringify(log.prefs));
+    await ctx.close(); }
+
   console.log(`${pass} passed, ${fail} failed`);
   await b.close();
   if (fail) process.exitCode = 1;

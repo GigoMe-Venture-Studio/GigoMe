@@ -13,7 +13,9 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   Grotesk for body text, tags, inputs and long texts; Poppins 500, 600 and
   700 for h1 to h3, the header nav, buttons and pay) are self-hosted:
   `@fontsource-variable/schibsted-grotesk` and `@fontsource/poppins`
-  (latin subsets only), imported in `src/main.jsx` and bundled into
+  (Poppins: the latin subset only; Schibsted's file also declares latin-ext,
+  which browsers download only for characters outside latin), imported in
+  `src/main.jsx` and bundled into
   `/assets/`. Don't load fonts or other
   files from third-party servers (no Google Fonts): each one is another
   service visitors' browsers talk to (HANDOVER.md, section 7b).
@@ -161,8 +163,11 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   a partner is set visible only after its written permission: until then
   nothing about it is shown or requested (checked in `partners.test.js`).
   With none visible, the page is the lead and "Become a partner" only.
+  The list is empty for now: the repository is public, so a partner's
+  entry, name, line and logo go in only once they agree to be named.
   `tests/unit/partners.test.mjs` fails if a visible partner has no https
-  website, no logo file or no line in both languages.
+  website, no logo file or no line in both languages (its checks run on a
+  made-up fixture partner too, so they work with an empty list).
 - `/how-it-works` (`src/pages/HowItWorks.jsx`: questions that open, native
   `<details>` in `Faq.jsx`, for students and for employers) and `/safety`
   ("Staying safe", `src/pages/Safety.jsx`), styles in `info.css`, loaded only
@@ -196,7 +201,7 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
 - Job cards (`JobCard.jsx`, `.role-row` in site.css, a grid): the company's
   monogram, the title, the company on its own line under it (with the
   "Example" tag after it), the pay at the right (on phones right under the
-  company) as the most prominent text (Poppins 600 18px plum; "Pay not listed" muted,
+  company) as the most prominent text (Poppins 700 18px plum; "Pay not listed" muted,
   `.pay-none`) with "Posted ...", then the tags and type · category · place
   · hours on one line when they fit (desktop), the facts on the next line
   when not.
@@ -412,11 +417,18 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   Checked in `frequency.test.js`.
 - `src/components/PageShell.jsx`: the `<main>` frame for every page except
   the home page. `src/components/SiteFooter.jsx`: the footer on every page
-  (rendered once in `App.jsx`: "For employers" when logged out, "How it
+  (rendered once in `App.jsx`: the logo, `public/brand/footer-wordmark.webp`
+  (the wordmark in white for the plum footer, 30px high, alt "GigoMe",
+  links to `/`; rebuilt from `logo-wordmark.png` by `node
+  scripts/build-footer-logo.mjs`), "For employers" when logged out, "How it
   works", "Staying safe", "Partners", the legal texts and "Give feedback", and icon
-  links to GigoMe's LinkedIn and Instagram: our own inline SVGs, named for
+  links to GigoMe's LinkedIn and Instagram: our own inline SVGs, 24px in
+  44px tap areas, named for
   screen readers (`footer.linkedin` / `footer.instagram`), a new tab with
-  `rel="noopener noreferrer"`; nothing is loaded from either site). Their
+  `rel="noopener noreferrer"`; nothing is loaded from either site). No
+  extra room under the links: at the bottom of the page the Feedback
+  button sits beside the last line, in the empty right-hand side, and
+  covers nothing (checked with the logo and icons in `cards.test.js`). Their
   addresses are set in `src/lib/social.js` only; `index.html` repeats them
   as `sameAs` in the WebSite block (`tests/unit/social.test.mjs` fails if
   the two differ).
@@ -671,13 +683,17 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   through `sendFeedback()` in `src/lib/feedback.js`; the database sets
   `user_id`. Logged-out visitors get "Log in ... or write to" instead, since
   the database refuses their feedback. The button fades out whenever it would
-  overlap a button, link or field (`KEEP_CLEAR`, except the footer's "Give
+  overlap a button, link, field or question that opens (`<summary>`) (`KEEP_CLEAR`, except the footer's "Give
   feedback", which opens the same panel), so it never covers "Apply" or
   "Search jobs" on a phone: keep that working when adding pages.
 - `src/pages/Home.jsx`: hero on the tint (two-tone headline: "Your" / "Il
   tuo", "Le tue" in plum through `<accent>` inside `home.title`'s `<line>`s,
   the only heading with a coloured word; the search as a white card with
-  `--float`; from 1024px a 7/5 split with `HeroArt`), keyword + "No Italian
+  `--float`; from 1024px a 7/5 split with `HeroArt`; under 768px the
+  headline at `--t-page` and only the first intro line, `home.subline`
+  (`home.lead` from 768px), so the first job card starts on the first
+  screen at 390x844 and 375x667 for logged-out visitors, English and
+  Italian, checked in `home-map.test.js`), keyword + "No Italian
   needed" search that opens `/jobs` with those filters, for logged-in
   students the preferences invitation and "For you" ("Preferences" above),
   the 5 newest live jobs (cards
@@ -725,10 +741,14 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   plum route with numbered stops (home "How it works", /employers' review
   steps); only for a real sequence. `src/components/HeroArt.jsx`: the one
   illustration (home and /employers heroes, from 1024px): a lilac area
-  circle, a plum metro line with three stops and a purple pin.
+  circle, a plum metro line with three stops and a purple pin. The line
+  runs off both edges of the picture, also on /employers where its height
+  is capped and the box drawn narrower than the element: it starts and
+  ends far outside the viewBox (`tests/unit/hero-art.test.mjs`).
   Design rules, checked by `tests/unit/design-rules.test.mjs` (file and
   line of each break): no `gradient(`, `backdrop-filter`, uppercase,
-  `@keyframes`, movement on hover, font families other than the two
+  `@keyframes`, movement on hover, a filled box with a stripe on one edge,
+  font families other than the two
   tokens, colours outside the token block, box shadows other than
   `var(--float)`, banned fonts (Inter, Roboto, Geist, Space Grotesk,
   Instrument Serif, Fraunces, Syne), or →, › and » in the translations.
@@ -779,7 +799,8 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   referenced from `index.html` with absolute https://gigome.org URLs, with
   `og:image:alt`; `tests/unit/share-preview.test.mjs` checks both and that
   the line matches the headline), and `brand/` (the
-  original logo JPEGs, transparent PNGs cut from them, and the header WebPs).
+  original logo JPEGs, transparent PNGs cut from them, the header WebPs and
+  the footer's white `footer-wordmark.webp`).
   Don't put the logo or other images in auth emails: they get blocked and
   hurt deliverability.
 - `wrangler.jsonc`: assets from `./dist`, `not_found_handling`

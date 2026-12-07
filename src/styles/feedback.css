@@ -27,8 +27,6 @@
 }
 .feedback-fab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-/* Room under the footer so the button never has to sit on its last line. */
-.site-footer .wrap { padding-bottom: calc(var(--s6) + 56px); }
 
 .footer-link-btn {
   padding: 0;

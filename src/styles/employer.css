@@ -3,7 +3,7 @@
 
 /* /employers: the pitch next to the login on wide screens */
 .employers-main { padding-top: var(--s5); padding-bottom: var(--s7); }
-.employers { display: grid; gap: var(--s7); }
+.employers { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s7); } /* one column under 900px: never wider than the screen */
 .employers-hero { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; padding-bottom: var(--s6); margin-bottom: var(--s6); }
 .employers-hero h1 { font-size: var(--t-page); font-weight: 700; line-height: 1.1; }
 .employers-hero .lead { margin-top: var(--s3); color: var(--muted); max-width: 60ch; }
@@ -22,6 +22,7 @@
    while the login is below the pitch. The login is focused after the jump:
    no outline round the whole card, and a little space above it. */
 .employers-jump { margin-top: var(--s4); }
+.employers-jump .btn { white-space: normal; height: auto; min-height: 44px; max-width: 100%; padding-top: 10px; padding-bottom: 10px; line-height: 1.25; text-align: center; } /* fits a 320px screen */
 .employers-jump.is-pending { visibility: hidden; }
 .employers-login { scroll-margin-top: var(--s4); }
 .employers-login:focus { outline: none; }
@@ -71,6 +72,8 @@
 .dash-empty { margin-top: var(--s4); }
 .dash-card .company-form { margin-top: var(--s4); }
 .locked-hint { margin-top: calc(-1 * var(--s2)); }
+/* "Edit description and contact email": long in Italian, wraps on narrow phones */
+.dash-edit-btn { white-space: normal; height: auto; min-height: 36px; max-width: 100%; padding-top: 8px; padding-bottom: 8px; line-height: 1.25; text-align: center; }
 .locked-hint + .dash-facts { margin-top: var(--s4); }
 .locked-fields .dash-facts { margin: 0 0 var(--s2); }
 
@@ -128,12 +131,12 @@
 .check-when input, .check-freq input { margin-top: 4px; }
 .check-freq input { accent-color: var(--accent); }
 .check-when-def, .check-freq-def { display: block; font-size: 14px; color: var(--muted); }
-.dash-followers-hint { display: block; margin-top: 2px; font-weight: 400; }
+.dash-followers-hint { display: block; margin-top: 2px; font-weight: 400; font-variant-numeric: normal; } /* the count above is tabular, not this sentence */
 
 /* The job form's "Preview": the real job page under a banner. */
 .preview-banner {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3);
-  margin-bottom: var(--s5); padding: var(--s3) var(--s4); background: var(--paper); border-left: 3px solid var(--accent); border-radius: var(--r-sm);
+  margin-bottom: var(--s5); padding: var(--s3) var(--s4); background: var(--paper); border-radius: var(--r-sm);
   font-size: 14px;
 }
 .preview-banner p { flex: 1 1 280px; }

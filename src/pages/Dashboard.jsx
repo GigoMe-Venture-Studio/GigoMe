@@ -103,7 +103,7 @@ function CompanySection({ company, onSaved }) {
             {company.status === 'approved' && <Followers />}
           </dl>
           {saved && <p className="dash-saved" role="status">{t('dashboard.saved')}</p>}
-          <button type="button" className="btn btn-secondary btn-sm" onClick={() => { setSaved(false); setEditing(true); }}>
+          <button type="button" className="btn btn-secondary btn-sm dash-edit-btn" onClick={() => { setSaved(false); setEditing(true); }}>
             {locked ? t('dashboard.editLocked') : t('dashboard.editCompany')}
           </button>
         </>

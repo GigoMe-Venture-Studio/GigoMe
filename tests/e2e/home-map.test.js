@@ -186,6 +186,28 @@ const scrollMapTo = (p, below) => p.evaluate((d) => { const t = document.querySe
     ok(await p.locator('.home-map .save-btn').count() === 0, 'student: no Save buttons in the map');
     await ctx.close(); }
 
+  // ---- 5. Phones: the first job card starts on the first screen (a smaller
+  // headline, only the first intro line); from 768px the second line is back.
+  for (const lang of ['en', 'it']) {
+    for (const [w, h] of [[390, 844], [375, 667], [768, 1024]]) {
+      const name = `${lang} ${w}x${h}`;
+      const { ctx, p } = await newPage(b, { viewport: { width: w, height: h }, isMobile: w < 768, hasTouch: w < 768 });
+      await ctx.addInitScript((l) => { try { localStorage.setItem('gigome-lang', l); } catch (e) { /* private mode */ } }, lang);
+      await p.goto(E + '/'); await p.waitForSelector('.home-newest .job-list .role-row'); await p.waitForTimeout(400);
+      const r = await p.evaluate(() => ({ card: document.querySelector('.role-row').getBoundingClientRect().top, h: innerHeight,
+        lead: !!document.querySelector('.hero-lead').offsetParent, note: !!document.querySelector('.hero-note').offsetParent,
+        h1: parseFloat(getComputedStyle(document.querySelector('.hero h1')).fontSize), wide: document.documentElement.scrollWidth > innerWidth }));
+      ok(r.lead, name + ': the first intro line shows');
+      ok(!r.wide, name + ': no sideways scroll');
+      if (w < 768) {
+        ok(r.card < r.h, `${name}: the first job card starts on the first screen (top ${Math.round(r.card)} < ${r.h})`);
+        ok(!r.note, name + ': only the first intro line on phones');
+        ok(r.h1 <= 31, name + ': a smaller headline on phones: ' + r.h1 + 'px');
+      } else ok(r.note && r.h1 > 31, name + ': the second intro line and the full headline from 768px');
+      await ctx.close();
+    }
+  }
+
   console.log(`${pass} passed, ${fail} failed`);
   await b.close();
 })();

@@ -156,7 +156,7 @@ Job lists and job pages (labels),area.elsewhere,Elsewhere in Milan,Altrove a Mil
 /jobs,jobs.lead,Part-time jobs and gigs for students in Milan.,Lavori part-time e lavoretti per studenti a Milano.
 /jobs,jobs.filtersLabel,Filter jobs,Filtra le offerte
 /jobs,jobs.keyword,Keyword,Parola chiave
-/jobs,jobs.keywordPlaceholder,"e.g. barista, tutor","es. barista, ripetizioni"
+/jobs,jobs.keywordPlaceholder,"e.g. barista, tutor",es. barista
 /jobs,jobs.filters,Filters,Filtri
 /jobs,jobs.filtersActive_one,", {count} active",", {count} attivo"
 /jobs,jobs.filtersActive_other,", {count} active",", {count} attivi"
@@ -1087,6 +1087,7 @@ Dettagli pratici:
 /saved,student.summary.minPayAndOthers,€{amount}/h or more (and jobs without an hourly pay),€{amount}/h o più (e offerte senza paga oraria)
 /saved,student.summary.all,All jobs,Tutte le offerte
 /saved,student.save.limit,You can save up to {max} searches. Delete one on Saved jobs first.,Puoi salvare fino a {max} ricerche. Prima eliminane una su Offerte salvate.
+/saved,student.save.limitWithPreferences,"You can save up to {max} searches, and your preferences count as one of them. Delete a search on Saved jobs first.",Puoi salvare fino a {max} ricerche e le tue preferenze contano come una di queste. Prima elimina una ricerca su Offerte salvate.
 /saved,student.save.failed,We couldn't save this search. Try again.,Non siamo riusciti a salvare questa ricerca. Riprova.
 /saved,student.opened,You opened the application on {date},Hai aperto la candidatura il {date}
 / (home page),home.title,<line><accent>Your</accent> time.</line> <line><accent>Your</accent> opportunities.</line>,<line><accent>Il tuo</accent> tempo.</line> <line><accent>Le tue</accent> opportunità.</line>
@@ -1105,7 +1106,7 @@ Dettagli pratici:
 / (home page),home.safety,Staying safe,Sicurezza
 / (home page),home.deleted,Your account has been deleted.,Il tuo account è stato eliminato.
 / (home page),home.keywordLabel,Role or keyword,Ruolo o parola chiave
-/ (home page),home.keywordPlaceholder,"Role or keyword, e.g. tutor","Ruolo o parola chiave, es. tutor"
+/ (home page),home.keywordPlaceholder,"Role or keyword, e.g. tutor",Ruolo o parola chiave
 / (home page),home.areaLabel,Area,Zona
 / (home page),home.allAreas,All areas,Tutte le zone
 / (home page),home.search,Search jobs,Cerca offerte
@@ -1190,7 +1191,6 @@ Dettagli pratici:
 /partners,partners.joinTitle,Become a partner,Diventa partner
 /partners,partners.joinText,"Associations, student groups and business networks that share GigoMe with students or with their member businesses can become partners.","Associazioni, gruppi studenteschi e reti di imprese che fanno conoscere GigoMe agli studenti o alle aziende associate possono diventare partner."
 /partners,partners.joinContact,Write to us at {email}.,Scrivici a {email}.
-/partners,partners.confcommercio-agroalimentare,"Description to come, written with the partner.","Descrizione in arrivo, scritta insieme al partner."
 /employers/setup and /dashboard (company logo),logo.title,Logo,Logo
 /employers/setup and /dashboard (company logo),logo.hint,"Your logo, not a photo of a person.","Il tuo logo, non la foto di una persona."
 /employers/setup and /dashboard (company logo),logo.terms,"By sending a logo you confirm that you own it or may use it, and you accept clauses 17.4 and 17.5 of the <link>Terms</link>.",Inviando un logo confermi che è tuo o che puoi usarlo e accetti i punti 17.4 e 17.5 dei <link>Termini</link>.
