@@ -308,7 +308,7 @@ function JobForm({ company, job }) {
       setSaveError(
         dailyLimitMessage(e) || (e && /at most 60 days/.test(e.message || '') && t('editor.err60Days')) ||
         (submitting && !canSubmit
-          ? t('editor.errNotApproved')
+          ? t(priv ? 'editor.errNotApprovedPrivate' : 'editor.errNotApproved')
           : e && e.savedJobId
             ? t('editor.errContact')
             : t('editor.errSave'))
@@ -624,8 +624,8 @@ function JobForm({ company, job }) {
         {!canSubmit && (
           <p className="field-hint">
             {company.status === 'pending'
-              ? t('editor.pendingCompany')
-              : t('editor.notApproved')}
+              ? t(priv ? 'editor.pendingProfile' : 'editor.pendingCompany')
+              : t(priv ? 'editor.notApprovedPrivate' : 'editor.notApproved')}
           </p>
         )}
         <div className="form-buttons">

@@ -85,10 +85,14 @@ function CompanySection({ company, onSaved }) {
   return (
     <section className="dash-card" aria-labelledby="company-title">
       <div className="dash-card-head">
-        <h2 id="company-title">{t('dashboard.yourCompany')}</h2>
+        <h2 id="company-title">{t(priv ? 'dashboard.yourProfile' : 'dashboard.yourCompany')}</h2>
         <StatusTag status={company.status} table={COMPANY_STATUS} />
       </div>
-      <p className="dash-status-text">{COMPANY_STATUS[company.status].text}</p>
+      <p className="dash-status-text">
+        {priv && company.status !== 'approved'
+          ? t(`employer.companyStatus.${company.status}.textPrivate`, { email: CONTACT_EMAIL })
+          : COMPANY_STATUS[company.status].text}
+      </p>
       {editing ? (
         <CompanyForm initial={company} identityLocked={locked} chooseType={company.status === 'pending'} submitLabel={t('dashboard.saveChanges')} onSave={onSave} onCancel={() => setEditing(false)} />
       ) : (
@@ -106,11 +110,11 @@ function CompanySection({ company, onSaved }) {
           <dl className="dash-facts">
             <div><dt>{t('dashboard.description')}</dt><dd>{company.description || <span className="muted">{t('dashboard.descriptionNone')}</span>}</dd></div>
             <div><dt>{t('dashboard.contactEmail')}</dt><dd className="auth-email">{company.contact_email}</dd></div>
-            {company.status === 'approved' && <Followers />}
+            {company.status === 'approved' && <Followers privatePoster={priv} />}
           </dl>
-          {saved && <p className="dash-saved" role="status">{t('dashboard.saved')}</p>}
+          {saved && <p className="dash-saved" role="status">{t(priv ? 'dashboard.savedPrivate' : 'dashboard.saved')}</p>}
           <button type="button" className="btn btn-secondary btn-sm dash-edit-btn" onClick={() => { setSaved(false); setEditing(true); }}>
-            {locked ? t('dashboard.editLocked') : t('dashboard.editCompany')}
+            {locked ? t('dashboard.editLocked') : t(priv ? 'dashboard.editProfile' : 'dashboard.editCompany')}
           </button>
         </>
       )}
@@ -120,6 +124,7 @@ function CompanySection({ company, onSaved }) {
 
 function JobsSection({ company }) {
   const t = useT();
+  const priv = company.advertiser_type === 'private';
   const [state, setState] = useState({ status: 'loading', jobs: [], clicks: {} });
   const [version, setVersion] = useState(0);
   const [actionError, setActionError] = useState('');
@@ -172,8 +177,8 @@ function JobsSection({ company }) {
       {company.status !== 'approved' && (
         <p className="dash-status-text">
           {company.status === 'pending'
-            ? t('dashboard.pendingNote')
-            : t('dashboard.notApprovedNote')}
+            ? t(priv ? 'dashboard.pendingNotePrivate' : 'dashboard.pendingNote')
+            : t(priv ? 'dashboard.notApprovedNotePrivate' : 'dashboard.notApprovedNote')}
         </p>
       )}
       {actionError && <p className="err" role="alert">{actionError}</p>}
@@ -279,7 +284,7 @@ function JobRow({ job, clicks, onAct }) {
 
 // How many students follow the company: a number only. GigoMe never shows
 // companies who follows them.
-function Followers() {
+function Followers({ privatePoster }) {
   const t = useT();
   const [count, setCount] = useState(null);
   useEffect(() => {
@@ -293,7 +298,7 @@ function Followers() {
     <div>
       <dt>{t('dashboard.followers')}</dt>
       <dd className="tnum">
-        {count === null ? '…' : count < 0 ? <span className="muted">{t('dashboard.followersError')}</span> : t('dashboard.followersCount', { count })}
+        {count === null ? '…' : count < 0 ? <span className="muted">{t('dashboard.followersError')}</span> : t(privatePoster ? 'dashboard.followersCountPrivate' : 'dashboard.followersCount', { count })}
         <span className="field-hint dash-followers-hint">{t('dashboard.followersHint')}</span>
       </dd>
     </div>

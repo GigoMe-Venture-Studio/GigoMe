@@ -645,7 +645,11 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   name and area), no website, no logo (`CompanyForm` `advertiserType`;
   the dashboard has no Logo card for them and shows "Who's posting",
   changeable in the edit form only while pending: `chooseType`). Everything
-  else, review included, is the same. Their job form: no category picker
+  else, review included, is the same, except the words: they read "your
+  profile" wherever a business reads "your company" (the confirmation after
+  the setup, `CompanySubmitted privatePoster`; the dashboard's heading,
+  status, notes and followers; the job form's approval lines; the
+  `...Private` / `...Profile` keys), checked in `private.test.js`. Their job form: no category picker
   (always `tutoring_education`, one line says so), no place field, pin or
   "Only show the area" (area only; the database drops them too: trigger
   `job_area_only_private`), and "Don't include your child's name, age,

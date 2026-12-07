@@ -69,18 +69,20 @@ export function StudentReady({ firstName, email, next, withPassword = true }) {
 // same promise as /employers and the dashboard); drafts can be written meanwhile; jobs
 // are submitted only once it's approved and each is reviewed too; nobody is
 // emailed about it, the dashboard shows the status.
-export function CompanySubmitted({ companyName, email, withPassword = true, logoFailed = false }) {
+// privatePoster: a private person or family (advertiser_type 'private'):
+// "your profile" instead of "your company".
+export function CompanySubmitted({ companyName, email, withPassword = true, logoFailed = false, privatePoster = false }) {
   const heading = useHeadingFocus();
   const t = useT();
   return (
     <div className="auth-card signup-done">
-      <h1 ref={heading} tabIndex={-1}>{t('signup.companyTitle')}</h1>
-      <p className="lead">{t('signup.companyLead', { name: <span className="signup-done-name">{companyName}</span> })}</p>
+      <h1 ref={heading} tabIndex={-1}>{t(privatePoster ? 'signup.profileTitle' : 'signup.companyTitle')}</h1>
+      <p className="lead">{t(privatePoster ? 'signup.profileLead' : 'signup.companyLead', { name: <span className="signup-done-name">{companyName}</span> })}</p>
       <h2 className="signup-done-h2">{t('signup.nextTitle')}</h2>
       <ul className="signup-done-steps">
         <li>{t('signup.step1')}</li>
-        <li>{t('signup.step2')}</li>
-        <li>{t('signup.step3')}</li>
+        <li>{t(privatePoster ? 'signup.step2Private' : 'signup.step2')}</li>
+        <li>{t(privatePoster ? 'signup.step3Private' : 'signup.step3')}</li>
       </ul>
       {logoFailed && <p className="err" role="alert">{t('signup.logoFailed')}</p>}
       <NextLogin email={email} page={t('signup.pageEmployers')} withPassword={withPassword} />
