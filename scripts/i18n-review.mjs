@@ -52,7 +52,8 @@ const PAGES = [
   [/^(saved|student)\./, '/saved'],
   [/^admin\./, '/admin (moderation)'],
   [/^(how|faq)\./, '/how-it-works'],
-  [/^safety\./, '/safety']
+  [/^safety\./, '/safety'],
+  [/^partners\./, '/partners']
 ];
 export const pageOf = (key) => (PAGES.find(([re]) => re.test(key)) || [null, 'Other'])[1];
 

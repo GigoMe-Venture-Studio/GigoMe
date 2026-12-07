@@ -77,6 +77,7 @@ Header,header.savedJobsNew_other,"Saved jobs, {count} new","Offerte salvate, {co
 Header,header.mainNav,Main,Principale
 Header,header.mobileNav,Mobile,Menu mobile
 Header,header.jobs,Jobs,Offerte
+Header,header.partners,Partners,Partner
 Header,header.accountTitle,{name}: your account,{name}: il tuo account
 Header,header.accountLabel,Your account ({name}),Il tuo account ({name})
 Header,header.studentLogin,Student login,Area studenti
@@ -131,6 +132,8 @@ Browser tab titles and search results,seo.howItWorks.title,How GigoMe works,Come
 Browser tab titles and search results,seo.howItWorks.description,"How GigoMe works for students and employers: finding jobs, applying directly with employers, company and job review, and what GigoMe sees.","Come funziona GigoMe per studenti e aziende: trovare offerte, candidarsi direttamente con il datore di lavoro, la revisione di aziende e offerte e cosa vede GigoMe."
 Browser tab titles and search results,seo.safety.title,Staying safe,Sicurezza
 Browser tab titles and search results,seo.safety.description,"What GigoMe checks and what it can't, tips for meeting an employer, and what to do if something is wrong.","Cosa controlla GigoMe e cosa non può controllare, consigli per incontrare un datore di lavoro e cosa fare se qualcosa non va."
+Browser tab titles and search results,seo.partners.title,Partners,Partner
+Browser tab titles and search results,seo.partners.description,"Organisations that help GigoMe reach students and employers in Milan, and how to become a partner.","Le organizzazioni che aiutano GigoMe a raggiungere studenti e aziende a Milano, e come diventare partner."
 Browser tab titles and search results,seo.terms.title,Terms and Conditions,Termini e condizioni
 Browser tab titles and search results,seo.terms.description,"The terms for using GigoMe, for students and for employers and other advertisers.","Le condizioni per usare GigoMe, per gli studenti, per le aziende e per gli altri inserzionisti."
 Browser tab titles and search results,seo.login.title,Log in,Accedi
@@ -1147,6 +1150,14 @@ Dettagli pratici:
 /safety,safety.wrong2,Or write to {email}.,Oppure scrivi a {email}.
 /safety,safety.wrong3,"<strong>In an emergency, call 112.</strong> It's free.","<strong>In caso di emergenza, chiama il 112.</strong> È gratuito."
 /safety,safety.more,See also <link>How GigoMe works</link>.,Vedi anche <link>Come funziona GigoMe</link>.
+/partners,partners.title,Partners,Partner
+/partners,partners.lead,Organisations that help GigoMe reach students and employers in Milan. They don't run GigoMe.,Organizzazioni che aiutano GigoMe a raggiungere studenti e aziende a Milano. Non gestiscono GigoMe.
+/partners,partners.visit,Visit website,Visita il sito
+/partners,partners.visitLabel,Visit the {name} website (opens in a new tab),Visita il sito di {name} (si apre in una nuova scheda)
+/partners,partners.joinTitle,Become a partner,Diventa partner
+/partners,partners.joinText,"Associations, student groups and business networks that share GigoMe with students or with their member businesses can become partners.","Associazioni, gruppi studenteschi e reti di imprese che fanno conoscere GigoMe agli studenti o alle aziende associate possono diventare partner."
+/partners,partners.joinContact,Write to us at {email}.,Scrivici a {email}.
+/partners,partners.confcommercio-agroalimentare,"Description to come, written with the partner.","Descrizione in arrivo, scritta insieme al partner."
 /employers/setup and /dashboard (company logo),logo.title,Logo,Logo
 /employers/setup and /dashboard (company logo),logo.hint,"Your logo, not a photo of a person.","Il tuo logo, non la foto di una persona."
 /employers/setup and /dashboard (company logo),logo.terms,"By sending a logo you confirm that you own it or may use it, and you accept clauses 17.4 and 17.5 of the <link>Terms</link>.",Inviando un logo confermi che è tuo o che puoi usarlo e accetti i punti 17.4 e 17.5 dei <link>Termini</link>.

@@ -19,7 +19,7 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   service visitors' browsers talk to (HANDOVER.md, section 7b).
 - `src/main.jsx`, `src/App.jsx`: entry point and router. Routes: `/` (home),
   `/jobs`, `/jobs/:id`, `/companies/:id`, `/saved`, `/account`, `/login`, `/welcome`, `/privacy`, `/terms`,
-  `/how-it-works`, `/safety`,
+  `/how-it-works`, `/safety`, `/partners`,
   `/employers`, `/employers/setup`, `/dashboard`, `/dashboard/jobs/new`,
   `/dashboard/jobs/:id/edit`, `/admin` and `*` (404). `/about` only
   redirects to `/`: there is no About page, and no team names, biographies or
@@ -142,6 +142,25 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   inside each "When" tag on job pages (the tag may wrap, never cut off), on
   each box of the job form, and for screen readers on job cards (no room:
   the first job must fit on a 320×568 screen).
+- `/partners` (`src/pages/Partners.jsx`, styles in `partners.css`, loaded
+  only when opened; "Partners" / "Partner" in the header, the Menu panel
+  and the footer): the title and the lead "Organisations that help GigoMe
+  reach students and employers in Milan. They don't run GigoMe." in the
+  tint band, then the visible partners as rows (not cards): the logo in
+  its own colours on white, never recoloured or filtered, at most 64px
+  tall, `alt=""` (the name is next to it), the name, one line
+  (`partners.<id>` in en.json and it.json; the name is never translated)
+  and "Visit website" (`safeHttpUrl()`, a new tab, `rel="noopener
+  noreferrer"`); then "Become a partner" (associations, student groups
+  and business networks write to `CONTACT_EMAIL`). The list is
+  `src/lib/partners.js` (no imports, unit-tested): `{ id, name, url, logo,
+  visible }`, logos are files in `public/partners/` (never from another
+  host). Only `visible: true` partners render (`visiblePartners()`), and
+  a partner is set visible only after its written permission: until then
+  nothing about it is shown or requested (checked in `partners.test.js`).
+  With none visible, the page is the lead and "Become a partner" only.
+  `tests/unit/partners.test.mjs` fails if a visible partner has no https
+  website, no logo file or no line in both languages.
 - `/how-it-works` (`src/pages/HowItWorks.jsx`: questions that open, native
   `<details>` in `Faq.jsx`, for students and for employers) and `/safety`
   ("Staying safe", `src/pages/Safety.jsx`), styles in `info.css`, loaded only
@@ -346,7 +365,7 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
 - `src/components/PageShell.jsx`: the `<main>` frame for every page except
   the home page. `src/components/SiteFooter.jsx`: the footer on every page
   (rendered once in `App.jsx`: "For employers" when logged out, "How it
-  works", "Staying safe", the legal texts and "Give feedback", and icon
+  works", "Staying safe", "Partners", the legal texts and "Give feedback", and icon
   links to GigoMe's LinkedIn and Instagram: our own inline SVGs, named for
   screen readers (`footer.linkedin` / `footer.instagram`), a new tab with
   `rel="noopener noreferrer"`; nothing is loaded from either site). Their
@@ -575,7 +594,7 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   `App.jsx`): the logo (`public/brand/header-wordmark.webp`, 30px high, or
   `header-mark.webp` under 360px; alt "GigoMe", links to `/`), the "EN | IT"
   switch (from 440px; under 440px only in the Menu panel), Jobs
-  (`/jobs`), then: logged out, "For employers" and "Student login" ("Area
+  (`/jobs`), Partners (`/partners`), then: logged out, "For employers" and "Student login" ("Area
   studenti" in Italian; the button opens `/login`, the student login only,
   a white pill on the plum bar, and on `/employers` outlined like Menu, so
   "Log in or register your company" is the filled one there); a
@@ -588,7 +607,12 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   EN | IT with a lilac underline on the active one, the login as a white
   pill). Under 768px the bar is a compact plum pill holding "Student login"
   and Menu, and the header stays 64px tall; the links move into a Menu
-  panel (with a dot on Menu while "Saved jobs" has a number). Don't add links for
+  panel (with a dot on Menu while "Saved jobs" has a number). The bar's
+  links never wrap (`white-space: nowrap`); from 768 to 1023px their
+  spacing is tighter (header.css) so Jobs, Partners and the third link fit
+  beside EN | IT and the login or the name and "Log out", in Italian too,
+  and the name is what truncates (checked at 768px in `partners.test.js`).
+  Don't add links for
   features that don't exist yet (no "Create profile" or "Post a role").
 - Feedback: `src/components/Feedback.jsx` (`FeedbackProvider` in `App.jsx`)
   puts a fixed "Feedback" button at the bottom right of every page (under
@@ -627,7 +651,8 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   and at 375px (checked in `feedback.test.js`).
 - `src/styles/site.css`: tokens, base styles and shared components; page
   styles live next to it (`auth.css`, `header.css`, `jobs.css`, `examples.css`, `monogram.css`, `logos.css`, `home.css`, `feedback.css`,
-  `account.css`, `employer.css`, `admin.css`, `error.css`, `signup.css`, `info.css`).
+  `account.css`, `employer.css`, `admin.css`, `error.css`, `signup.css`, `info.css`,
+  `partners.css`).
   No CSS framework. Palette (tokens in site.css, nothing outside them):
   `--plum` #49326A (header bar, footer, the home hero's accent word, route
   lines and stops, secondary buttons), `--purple` #845AB4 (`--accent`:
@@ -643,7 +668,7 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   `--t-page` 31 / 39 from 768px, `--t-hero` clamp(39px, 6vw, 61px)),
   sentence case, left-aligned. Page titles sit in a full-width tint band:
   `.page-head` on the block holding the title and lead (/jobs, job pages,
-  company pages, /saved, /how-it-works, /safety). Job cards are white with
+  company pages, /saved, /how-it-works, /safety, /partners). Job cards are white with
   a mist hairline and 12px corners; the edge turns plum on hover, nothing
   moves. `src/components/RouteSteps.jsx`: steps that happen in order as a
   plum route with numbered stops (home "How it works", /employers' review
