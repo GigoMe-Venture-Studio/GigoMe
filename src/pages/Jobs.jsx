@@ -10,6 +10,7 @@ import { distanceLabel, inBounds, inLimits, mapParam, metresBetween, readMapPara
 import { useSavedJobs } from '../lib/saved.js';
 import { useNewMatches } from '../lib/newMatches.js';
 import { useMyPreferences } from '../lib/myPreferences.js';
+import { matches, useMedia } from '../lib/useMedia.js';
 import { hasPreferences, toJobsParams } from '../lib/preferences.js';
 import { useT } from '../lib/useLang.js';
 import { labelMap } from '../lib/i18n.js';
@@ -44,19 +45,6 @@ const DESKTOP = '(min-width: 900px)'; // list and map side by side
 const WIDE = '(min-width: 768px)'; // the area next to the keyword
 const isSet = (filters, name) => (Array.isArray(filters[name]) ? filters[name].length > 0 : Boolean(filters[name]));
 const behindButton = (wide) => (wide ? FOLDED_FILTERS.filter((name) => name !== 'area') : FOLDED_FILTERS);
-const matches = (query) => typeof window !== 'undefined' && Boolean(window.matchMedia) && window.matchMedia(query).matches;
-
-function useMedia(query) {
-  const [match, setMatch] = useState(() => matches(query));
-  useEffect(() => {
-    if (!window.matchMedia) return undefined;
-    const mq = window.matchMedia(query);
-    const on = () => setMatch(mq.matches);
-    mq.addEventListener('change', on);
-    return () => mq.removeEventListener('change', on);
-  }, [query]);
-  return match;
-}
 
 export default function Jobs() {
   const t = useT();
@@ -397,7 +385,7 @@ function JobBoard() {
         </div>
       </form>
 
-      <div className="jobs-status">
+      <div className={withPrefs ? 'jobs-status with-prefs' : 'jobs-status'}>
         <span className="muted tnum" aria-live="polite">
           {status === 'ready'
             ? box
@@ -407,9 +395,13 @@ function JobBoard() {
             : status === 'loading' ? t('jobs.loading') : ''}
         </span>
         {withPrefs && (
-          <div className="prefs-match">
-            <button type="button" className="btn btn-secondary btn-sm" onClick={matchPreferences}>{t('prefs.match')}</button>
-          </div>
+          <>
+            <div className="prefs-match">
+              <button type="button" className="btn btn-secondary btn-sm" onClick={matchPreferences}>{t('prefs.match')}</button>
+            </div>
+            {/* Phones: the count and the button on one line, the rest under them (preferences.css). */}
+            <span className="jobs-status-break" aria-hidden="true" />
+          </>
         )}
         {box && !desktop && (
           <button type="button" className="btn-link" onClick={() => setBox(null)}>{t('jobs.showAll')}</button>

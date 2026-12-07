@@ -167,6 +167,19 @@ export function canExtend(job, now = Date.now()) {
   return job.status === 'published' && new Date(job.expires_at).getTime() >= now - EXTEND_GRACE_DAYS * 86400000;
 }
 
+// Today's date on this device as YYYY-MM-DD, like a date field's value.
+export function todayInput(now = new Date()) {
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
+
+// A one-off job whose date (start_date: the day, or its first day) is before
+// today. The job form refuses such a date; the dashboard asks the company to
+// update it or close the job while it's live.
+export function oneOffDatePassed(job, now = new Date()) {
+  return job.frequency === 'one_off' && Boolean(job.start_date) && String(job.start_date).slice(0, 10) < todayInput(now);
+}
+
 // "Expires today", "Expires tomorrow", "Expires in 12 days" (null once past).
 export function expiresInLabel(iso, now = Date.now()) {
   const ms = new Date(iso).getTime() - now;

@@ -26,7 +26,8 @@ async function amock(ctx, opts = {}) {
     studentAccounts: Array.from({ length: 30 }, (_, i) => ({
       id: 's' + i, email: `student${i}@studbocconi.it`, full_name: i === 1 ? null : `Student ${i}`,
       university: i === 2 ? null : 'Bocconi University', other_university: i === 2 ? 'Accademia di Brera' : null,
-      verification: i === 2 ? 'self_declared' : 'university_email', signed_up_at: ago(i * 24), last_login_at: i === 3 ? null : ago(i * 24 - 1)
+      verification: i === 2 ? 'self_declared' : 'university_email', signed_up_at: ago(i * 24), last_login_at: i === 3 ? null : ago(i * 24 - 1),
+      entered_code: i !== 4 && i !== 7  // two sign-ups that never entered their code
     })),
     employerAccounts: [
       { id: 'e1', email: 'owner@nebbia.it', company_id: 'c1', company_name: 'Nebbia Coffee Bar', company_status: 'approved', jobs: 3, live_jobs: 1, signed_up_at: ago(30), last_login_at: ago(2) },
@@ -62,7 +63,9 @@ async function amock(ctx, opts = {}) {
         const all = name === 'admin_list_students' ? db.studentAccounts : db.employerAccounts;
         const q = (b.p_search || '').trim().toLowerCase();
         const hit = all.filter((a) => !q || [a.email, a.full_name, a.university, a.other_university, a.company_name].some((v) => (v || '').toLowerCase().includes(q)));
-        return j(200, hit.slice(b.p_offset, b.p_offset + b.p_limit).map((a) => ({ ...a, total: hit.length })));
+        // Students: counted = the matches that entered their code (admin_list_students()).
+        const counted = name === 'admin_list_students' ? { counted: hit.filter((a) => a.entered_code !== false).length } : {};
+        return j(200, hit.slice(b.p_offset, b.p_offset + b.p_limit).map((a) => ({ ...a, total: hit.length, ...counted })));
       }
       if (name === 'admin_other_universities') return j(200, opts.otherUniversities || [{ name: 'Accademia di Brera', students: 3 }, { name: 'NABA', students: 1 }]);
       if (name === 'admin_stats') return j(200, [opts.stats || { students: 41, companies_approved: 7, companies_with_live_job: 5, live_jobs: 12, apply_clicks_this_week: 33, students_clicked_this_week: 19 }]);

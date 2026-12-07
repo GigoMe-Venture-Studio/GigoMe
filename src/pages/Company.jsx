@@ -1,5 +1,5 @@
 import JobText from '../components/JobText.jsx';
-import { Suspense, lazy, useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import PageShell from '../components/PageShell.jsx';
 import ConfigError from '../components/ConfigError.jsx';
@@ -129,6 +129,8 @@ function FollowButton({ company }) {
   const { session, loading } = useSession();
   const { canSave, loaded } = useSavedJobs(); // students only
   const [state, setState] = useState({ status: 'loading', following: false, error: '' });
+  // A follow or unfollow on its way: further taps send nothing until it's answered.
+  const sending = useRef(false);
   useEffect(() => {
     if (!canSave) return undefined;
     let active = true;
@@ -150,6 +152,8 @@ function FollowButton({ company }) {
   }
   if (!canSave || state.status === 'loading') return null;
   async function toggle() {
+    if (sending.current) return;
+    sending.current = true;
     const next = !state.following;
     setState({ status: 'ready', following: next, error: '' });
     try {
@@ -157,6 +161,8 @@ function FollowButton({ company }) {
     } catch (e) {
       setState({ status: 'ready', following: !next,
         error: e && e.limit ? e.message : next ? t('company.followError') : t('company.unfollowError') });
+    } finally {
+      sending.current = false;
     }
   }
   return (

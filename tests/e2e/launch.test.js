@@ -25,6 +25,10 @@ async function downloadJson(p, click) {
 
   // ---- Security headers, robots.txt, sitemap
   { const ctx = await b.newContext(desk); await mock(ctx, {}); const p = await ctx.newPage();
+    // Chrome reports a feature it doesn't know in Permissions-Policy on every page (it did for bluetooth).
+    const policyMsgs = []; p.on('console', (m) => { if (/Permissions-Policy|Unrecognized feature/i.test(m.text())) policyMsgs.push(m.text()); });
+    await p.goto(E + '/'); await p.waitForTimeout(500);
+    ok(policyMsgs.length === 0, 'no Permissions-Policy warning in the console: ' + policyMsgs.join(' | '));
     for (const path of ['/', '/jobs/' + ID(1), '/does-not-exist']) {
       const h = (await p.request.get(E + path)).headers();
       const csp = h['content-security-policy'] || '';

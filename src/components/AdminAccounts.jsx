@@ -6,7 +6,9 @@ import { ACCOUNTS_PAGE, VERIFICATION_LABELS, fetchEmployerAccounts, fetchStudent
 // /admin: read-only lists of student and employer accounts, newest sign-ups
 // first, searched and paged in the database (admin_list_students(),
 // admin_list_employers(): admins only). No editing and no export. Each list
-// loads on its own: if one fails, the rest of /admin still works.
+// loads on its own: if one fails, the rest of /admin still works. Students
+// who never entered their code are listed, marked "Didn't finish sign-up",
+// and left out of the count, as admin_stats() leaves them out.
 export default function AdminAccounts() {
   const t = useT();
   return (
@@ -102,6 +104,12 @@ function AccountList({ kind, fetch, Head, Row }) {
       {page === 0 && !hasNext && rows.length > 0 && (
         <p className="field-hint tnum">{t('admin.accounts.count', { count: data.total })}</p>
       )}
+      {kind === 'students' && data.counted != null && rows.length > 0 && data.status !== 'error' && (
+        <p className="field-hint tnum admin-accounts-counted">
+          {t('admin.accounts.students.counted', { count: data.counted })}
+          {data.total > data.counted && <> {t('admin.accounts.students.notCounted', { count: data.total - data.counted })}</>}
+        </p>
+      )}
     </div>
   );
 }
@@ -136,7 +144,10 @@ function StudentRow({ row }) {
     || (row.other_university ? t('admin.accounts.otherUni', { name: row.other_university }) : null);
   return (
     <tr>
-      <td className="auth-email">{row.email}</td>
+      <td className="auth-email">
+        {row.email}
+        {row.entered_code === false && <span className="tag admin-unfinished">{t('admin.accounts.unfinished')}</span>}
+      </td>
       <td>{row.full_name || <span className="muted">{t('admin.accounts.noName')}</span>}</td>
       <td>{uni || <span className="muted">{t('admin.students.notAnswered')}</span>}</td>
       <td>{VERIFICATION_LABELS[row.verification] || row.verification}</td>

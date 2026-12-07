@@ -26,7 +26,8 @@
 .auth-form .prefs-chips .chip { height: auto; min-height: 36px; padding: var(--s2) var(--s3); line-height: 1.25; }
 .prefs .field-hint { font-size: 14px; font-weight: 400; color: var(--muted); }
 
-/* Home, above "Newest jobs": the invitation on the tint (not a card), and
+/* Home: the invitation on the tint (not a card; above "Newest jobs" from
+   768px, under them on phones), and
    "For you". */
 .home-prefs { padding-top: var(--s6); }
 .prefs-nudge {
@@ -47,9 +48,14 @@
 .home-for-you .newest-head { margin-bottom: var(--s3); }
 .home-for-you .empty-state { padding: var(--s4) 0 0; }
 
-/* /jobs: "Match my preferences" next to the count; on phones its own line
-   under the count, sort and List | Map. */
+/* /jobs: "Match my preferences" next to the count. On phones the count and
+   the button share the first line, and the sort and List | Map go together
+   on the line under them, on the right (the break below). */
 .prefs-match { display: inline-flex; }
+.jobs-status-break { display: none; }
 @media (max-width: 767px) {
-  .prefs-match { order: 1; flex-basis: 100%; }
+  /* A line of its own with no height; the negative margin takes back one
+     of the two row gaps around it. */
+  .jobs-status-break { display: block; flex-basis: 100%; height: 0; margin-top: calc(-1 * var(--s2)); }
+  .with-prefs .prefs-match { margin-right: auto; }
 }

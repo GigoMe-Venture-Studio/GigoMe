@@ -205,6 +205,8 @@ export async function fetchStats() {
 // The student and employer account lists (admin_list_students(),
 // admin_list_employers()): read only, newest sign-ups first, searched and
 // paged in the database. Admins only; the database refuses anyone else.
+// A student row's entered_code is false for a sign-up that never entered its
+// code: listed, but not counted (as admin_stats() counts).
 export const ACCOUNTS_PAGE = 25;
 async function accountPage(fn, search, page) {
   const { data, error } = await supabase.rpc(fn, {
@@ -214,7 +216,13 @@ async function accountPage(fn, search, page) {
   });
   if (error) throw error;
   const rows = data || [];
-  return { rows, total: rows.length ? Number(rows[0].total) : null };
+  // Students also carry `counted`: how many of the matches entered their
+  // code (the others are listed as "Didn't finish sign-up" and not counted).
+  return {
+    rows,
+    total: rows.length ? Number(rows[0].total) : null,
+    counted: rows.length && rows[0].counted != null ? Number(rows[0].counted) : null
+  };
 }
 export const fetchStudentAccounts = (search, page) => accountPage('admin_list_students', search, page);
 export const fetchEmployerAccounts = (search, page) => accountPage('admin_list_employers', search, page);

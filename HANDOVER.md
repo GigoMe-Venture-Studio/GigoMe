@@ -184,7 +184,8 @@ able to do, and then undoes all of it. It leaves nothing behind.
 For numbers, paste `supabase/queries/kpis.sql` into the SQL Editor:
 students, students per university, approved companies, companies with a live
 job, live jobs, apply clicks per week and distinct students who clicked per
-week. It only reads.
+week. It only reads. Students count once they entered their code, there and
+everywhere on /admin; sign-ups that never did are a separate line.
 
 ## 4. Everyday tasks
 
@@ -296,7 +297,10 @@ the `moderation_log` table).
   frequency" and can't be published: request changes.
 - **Students:** how many signed up with a university email on the list
   (verified) and how many with another email and told us their university
-  (not checked), per university. Under it, the names typed under "Other",
+  (not checked), per university, counting only students who entered their
+  code (like the number at the top). In "Student accounts", people who
+  asked for a code and never entered it are still listed, marked "Didn't
+  finish sign-up", and not counted. Under it, the names typed under "Other",
   most common first: once a month, look up the student email domain of the
   top ones on the university's own site and add it (SUPABASE.md,
   "Universities"); those students then become verified automatically when

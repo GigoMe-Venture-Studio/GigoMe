@@ -4,7 +4,8 @@
 # Fails if any row is false, except "Automatic RLS", which only exists on the
 # real Supabase project. For tests only: never point it at the real project.
 #
-# Then older internships and unpaid jobs (tests/db/legacy-internships.sql),
+# Then kpis.sql with two test sign-ups (only the one who entered the code
+# counts), older internships and unpaid jobs (tests/db/legacy-internships.sql),
 # jobs live before "how often" was required (legacy-frequency.sql),
 # and the example listings: supabase/seed/examples.sql, the security check
 # again with them loaded (as on the live project while testers use them),
@@ -52,6 +53,23 @@ left_behind() { # <when>
 
 checks "Security check" supabase/checks/security_check.sql
 left_behind "The check"
+
+# kpis.sql counts students as admin_stats() does: only those who entered
+# their code. Two Bocconi sign-ups, one of whom entered it; rolled back.
+if ! out=$("${P[@]}" -U supa -d "$DB" -At -F '|' 2>&1 <<'SQL'
+begin;
+insert into auth.users (id, email, email_confirmed_at) values
+  (gen_random_uuid(), 'kpis.in@studbocconi.it', now()),
+  (gen_random_uuid(), 'kpis.out@studbocconi.it', null);
+\i supabase/queries/kpis.sql
+rollback;
+SQL
+); then echo "kpis.sql failed:"; echo "$out"; exit 1; fi
+for want in 'Students registered||1' 'Started sign-up, never entered the code|Students|1' 'Students per university|Bocconi University|1'; do
+  if ! grep -qxF "$want" <<<"$out"; then echo "kpis.sql: expected the row \"$want\", got:"; echo "$out"; exit 1; fi
+done
+echo "kpis.sql: counts only students who entered their code"
+left_behind "The kpis.sql test"
 
 # Internships and unpaid jobs written before the rule against them
 checks "Older internships and unpaid jobs" tests/db/legacy-internships.sql
@@ -139,8 +157,15 @@ mistake "Preferences: the filters of any other saved search can't be changed, no
   'drop trigger saved_search_params_locked on public.saved_searches'
 mistake 'Preferences: a student saves one preferences row, never a second' \
   'drop index public.saved_searches_one_preferences_idx'
-mistake 'admin_stats counts only students who entered their code (the test students never did)' \
+mistake 'admin_stats counts only students who entered their code (most test students never did)' \
   "$(break_function 'public.admin_stats()' 'and u.email_confirmed_at is not null' '')"
 mistake 'How often: an owner cannot submit a job without it' \
   'drop trigger job_frequency_required on public.jobs'
+# December 2026: the dropped snapshot, students who never entered their code.
+mistake 'The snapshot of 6 December 2026 is gone: no schema snapshot_20261206' \
+  'create schema snapshot_20261206'
+mistake 'admin_other_universities groups the "Other" names (capitals ignored); admin_student_counts splits students by method and university; both count only students who entered their code' \
+  "$(break_function 'public.admin_student_counts()' 'and au.email_confirmed_at is not null' '')"
+mistake 'admin_list_students lists sign-ups that never entered their code, marked, and counts only students who entered it' \
+  "$(break_function 'public.admin_list_students(text,integer,integer)' 'count(*) filter (where u.email_confirmed_at is not null) over ()' 'count(*) over ()')"
 echo "All checks passed (except Automatic RLS, which only exists on Supabase); nothing left behind."

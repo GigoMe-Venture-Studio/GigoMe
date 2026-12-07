@@ -215,14 +215,42 @@ const ALL = 'area=&category=&when=&freq=&italian=&minpay=&lang=';
       const c3 = await cut(p, '.jobs-status, .jobs-status *');
       ok(c3.length === 0 && !(await sideways(p)), `${w} ${lang} /jobs: the count row fits: ${c3.join(' | ')}`);
       const count = await p.locator('.jobs-status > span').first().boundingBox(); const btn = await p.locator('.prefs-match button').boundingBox();
-      const view = await p.locator('.view-toggle').boundingBox();
-      if (Number(w) < 768) ok(btn.y > count.y + count.height - 1 && btn.y >= view.y + view.height - 1, `${w} ${lang} /jobs: the button on its own line under the count, sort and List | Map`);
-      else ok(Math.abs((btn.y + btn.height / 2) - (count.y + count.height / 2)) < 20, `${w} ${lang} /jobs: the button next to the count`);
+      const view = await p.locator('.view-toggle').boundingBox(); const sort = await p.locator('.sort-select').boundingBox();
+      const sameLine = Math.abs((btn.y + btn.height / 2) - (count.y + count.height / 2)) < 20;
+      if (Number(w) < 768) {
+        // Phones: the count and the button on the first line, the button right after the count; the sort and
+        // List | Map together on the line under them, on the right.
+        ok(sameLine && btn.x > count.x + count.width && btn.x - (count.x + count.width) < 24 && btn.height <= 36, `${w} ${lang} /jobs: a small button right after the count, on its line`);
+        ok(sort.y >= btn.y + btn.height - 1 && view.y >= btn.y + btn.height - 1 && Math.abs(sort.y - view.y) < 4 && view.x + view.width > Number(w) - 17, `${w} ${lang} /jobs: the sort and List | Map together on the next line, on the right`);
+      } else ok(sameLine, `${w} ${lang} /jobs: the button next to the count`);
       await p.locator('.jobs-status').screenshot({ path: `${OUT}/prefs-jobs-${w}-${lang}.png` });
       ok(errs.length === 0, `${w} ${lang}: no page errors: ` + errs.join('; '));
       await ctx.close();
     }
   }
+
+  // ---- Phones, logged-in students: the first job starts on the first screen; the invitation goes under
+  // "Newest jobs" there (from 768px it stays above them).
+  for (const [name, dev] of [['375x667', PHONES[1][1]], ['390x844', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }]]) {
+    for (const prefs of [null, 'area=3&when=weekends']) {
+      for (const lang of ['en', 'it']) {
+        const { ctx, p } = await ctxWith(b, dev, prefs ? { preferences: prefs } : { searches: [] }, lang);
+        await p.goto(E + '/login'); await login(p);
+        await p.goto(E + '/'); await p.waitForSelector('.home-newest .job-list .role-row'); await p.waitForSelector('.prefs-nudge'); await p.waitForTimeout(300);
+        const first = await p.$eval('main .role-row', (e) => e.getBoundingClientRect().top);
+        const what = `${name} ${lang} ${prefs ? 'with preferences' : 'without preferences'}`;
+        ok(first < dev.viewport.height, `${what}: the first job starts on the first screen: top ${Math.round(first)}`);
+        ok(await p.locator('.prefs-nudge').evaluate((e) => Boolean(document.querySelector('.home-newest').compareDocumentPosition(e) & Node.DOCUMENT_POSITION_FOLLOWING)), `${what}: the invitation under "Newest jobs"`);
+        if (prefs) ok(await p.locator('.home-for-you').evaluate((e) => Boolean(e.compareDocumentPosition(document.querySelector('.home-newest')) & Node.DOCUMENT_POSITION_FOLLOWING)), `${what}: "For you" stays above "Newest jobs"`);
+        await ctx.close();
+      }
+    }
+  }
+  { const { ctx, p } = await ctxWith(b, TABLET[1], { searches: [] });
+    await p.goto(E + '/login'); await login(p);
+    await p.goto(E + '/'); await p.waitForSelector('.home-newest .job-list'); await p.waitForSelector('.prefs-nudge');
+    ok(await p.locator('.prefs-nudge').evaluate((e) => Boolean(e.compareDocumentPosition(document.querySelector('.home-newest')) & Node.DOCUMENT_POSITION_FOLLOWING)), '768: the invitation above "Newest jobs"');
+    await ctx.close(); }
 
   // ---- 320x568, logged out: the first job still fits (no button)
   { const { ctx, p } = await ctxWith(b, PHONES[0][1]);

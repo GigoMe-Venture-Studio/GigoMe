@@ -24,7 +24,8 @@ import {
   canExtend,
   EXTEND_GRACE_DAYS,
   expiresInLabel,
-  updateCompany
+  updateCompany,
+  oneOffDatePassed
 } from '../lib/employer.js';
 
 // /dashboard: a company account's company and jobs.
@@ -219,6 +220,10 @@ function JobRow({ job, clicks, onAct }) {
               {t('dashboard.addFrequency')}
             </Link>
           </p>
+        )}
+        {/* A live one-off job whose day has passed: students would still see it. */}
+        {live && oneOffDatePassed(job) && (
+          <p className="dash-expiry dash-expiry-soon dash-date-passed">{t('dashboard.oneOffPassed')}</p>
         )}
         {status === 'expired' && extendable && (
           <p className="dash-expiry dash-expiry-soon">{t('dashboard.canStillExtend', { date: lastExtendDay })}</p>

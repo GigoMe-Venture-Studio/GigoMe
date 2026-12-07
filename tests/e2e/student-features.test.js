@@ -153,6 +153,17 @@ async function ctxWith(b, opts = {}, mopts = {}, dev = desk) {
     await p.click('button[aria-label="Unfollow Nebbia Coffee Bar"]'); await p.waitForTimeout(600);
     ok(log.followReq.some((x) => x.method === 'DELETE') && (await txt(p, '#following')).includes("You don't follow any companies yet"), 'unfollow from /saved');
     await ctx.close(); }
+  // A second tap while the first is still on its way sends nothing (slow connection, double tap).
+  { const { ctx, p, log } = await ctxWith(b, {}, { followDelay: 800 });
+    await p.goto(E + '/login'); await login(p); await p.goto(E + '/companies/' + NEBBIA.id); await p.waitForSelector('button.follow-btn');
+    await p.click('button.follow-btn'); await p.waitForTimeout(100); await p.click('button.follow-btn'); await p.waitForTimeout(100); await p.click('button.follow-btn');
+    await p.waitForTimeout(1200);
+    const sent = log.followReq.filter((x) => x.method !== 'GET').map((x) => x.method);
+    ok(sent.join(',') === 'POST' && (await txt(p, 'button.follow-btn')) === 'Following', 'Follow tapped three times while the first is on its way: one request, following: ' + sent.join(','));
+    await p.click('button.follow-btn'); await p.waitForTimeout(100); await p.click('button.follow-btn'); await p.waitForTimeout(1200);
+    const sent2 = log.followReq.filter((x) => x.method !== 'GET').map((x) => x.method);
+    ok(sent2.join(',') === 'POST,DELETE' && (await txt(p, 'button.follow-btn')) === 'Follow', 'then Unfollow tapped twice: one request: ' + sent2.join(','));
+    await ctx.close(); }
   { const { ctx, p } = await ctxWith(b, {}, { accountType: 'company' });
     await p.goto(E + '/employers'); await login(p, 'owner@cafe.it'); await p.goto(E + '/companies/' + NEBBIA.id); await p.waitForSelector('.company-page'); await p.waitForTimeout(600);
     ok(await p.locator('.follow-btn').count() === 0, 'company accounts: no Follow');
