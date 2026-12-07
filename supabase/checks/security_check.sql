@@ -3407,7 +3407,7 @@ begin
       perform set_config('request.jwt.claims', jsonb_build_object('sub', v_other, 'role', 'authenticated')::text, true);
       perform set_config('role', 'authenticated', true);
       select string_agg(email || ' ' || case when entered_code then 'entered the code' else 'didn''t finish sign-up' end
-                        || ', total ' || total || ', counted ' || counted, '; ' order by email)
+                        || ', total ' || total || ', counted ' || counted, '; ' order by email collate "C")
         into v_text from public.admin_list_students('check@gmail.example');
       select v_text || ' | all: total ' || max(total) || ', counted ' || max(counted) || ', ' || count(*) filter (where not entered_code) || ' marked on the first page'
         into v_text from public.admin_list_students(null, 0, 100);
