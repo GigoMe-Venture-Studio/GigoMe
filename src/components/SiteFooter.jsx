@@ -27,6 +27,7 @@ export default function SiteFooter() {
           {!session && !loading && <Link to="/employers">{t('header.forEmployers')}</Link>}
           <Link to="/how-it-works">{t('footer.howItWorks')}</Link>
           <Link to="/safety">{t('footer.safety')}</Link>
+          <Link to="/partners">{t('header.partners')}</Link>
           <Link to="/privacy">{t('footer.privacy')}</Link>
           <Link to="/terms">{t('footer.terms')}</Link>
           <button type="button" className="footer-link-btn" onClick={openFeedback}>{t('footer.feedback')}</button>

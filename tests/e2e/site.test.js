@@ -136,7 +136,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     await p.goto(ENV + '/terms'); await p.waitForTimeout(400); await p.click('#menu-btn');
     // The EN | IT switch in the menu is checked in i18n.test.js.
     const items = await p.$$eval('#menu-panel a, #menu-panel button:not(.lang-switch button)', (els) => els.map((e) => e.textContent.trim()).join(', '));
-    ok(items === 'Jobs, For employers', 'phone menu: Jobs, For employers');
+    ok(items === 'Jobs, Partners, For employers', 'phone menu: Jobs, Partners, For employers');
     for (const path of ['/', '/terms', '/privacy', '/jobs']) {
       await p.goto(ENV + path); await p.waitForTimeout(400);
       if (path === '/terms' || path === '/privacy') await p.waitForSelector('.legal-doc');

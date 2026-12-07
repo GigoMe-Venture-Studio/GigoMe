@@ -230,6 +230,16 @@ week. It only reads.
   to update the contact email. The old owner's account is then a company
   account without a company: delete it if they ask. Note the change
   somewhere (it isn't in the moderation log).
+- **Show a partner on `/partners`:** only after the partner's written
+  permission. In `src/lib/partners.js`, fill in its entry (`name` as they
+  write it, `url` with https://, `logo`), put the logo file in
+  `public/partners/` (from them, never linked from their site; it's shown
+  as is, at most 64px tall), write its one line as
+  `partners.<id>` in `src/i18n/en.json` and `it.json` (then `node
+  scripts/i18n-review.mjs`), and set `visible: true`. The unit tests fail
+  if the website, the logo file or a line is missing. To take a partner
+  down, set `visible: false`: nothing about it shows any more. The
+  Confcommercio entry is there, hidden, with a TODO for its details.
 - **Give a partner a link in Italian (or English):** add `?hl=it` (or
   `?hl=en`) to any page's address: https://gigome.org/?hl=it,
   https://gigome.org/employers?hl=it, or `&hl=it` after an address that

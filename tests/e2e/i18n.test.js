@@ -113,7 +113,7 @@ async function audit(p, label, { layout = true } = {}) {
   }
 }
 
-const PUBLIC = ['/', '/jobs', `/jobs/${ID(1)}`, `/jobs/${ID(2)}`, `/companies/${NEBBIA.id}`, '/login', '/employers', '/how-it-works', '/safety', '/privacy', '/terms', '/nope'];
+const PUBLIC = ['/', '/jobs', `/jobs/${ID(1)}`, `/jobs/${ID(2)}`, `/companies/${NEBBIA.id}`, '/login', '/employers', '/how-it-works', '/safety', '/partners', '/privacy', '/terms', '/nope'];
 
 (async () => {
   const b = await chromium.launch();

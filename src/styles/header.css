@@ -83,3 +83,16 @@
   position: absolute; top: -5px; right: -5px; width: 12px; height: 12px; pointer-events: none;
   border-radius: 50%; background: var(--warn); border: 2px solid var(--graphite); box-sizing: border-box;
 }
+
+/* The links on the bar stay on one line (the bar is 52px tall). From 768 to
+   1023px the bar holds Jobs, Partners and a third link beside EN | IT and
+   the login, or the name and "Log out": the spacing is tighter there, and
+   the name (.header-user) is what truncates. */
+.main-nav a { white-space: nowrap; }
+@media (min-width: 768px) and (max-width: 1023px) {
+  .site-header .wrap { gap: var(--s4); }
+  .header-bar { gap: var(--s3); padding-left: var(--s4); }
+  .main-nav { gap: var(--s1); }
+  .main-nav a { padding-left: var(--s2); padding-right: var(--s2); }
+  .header-actions .header-lang { margin-right: 0; }
+}

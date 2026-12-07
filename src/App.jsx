@@ -29,6 +29,7 @@ const Privacy = lazy(() => import('./pages/Privacy.jsx'));
 const Terms = lazy(() => import('./pages/Terms.jsx'));
 const HowItWorks = lazy(() => import('./pages/HowItWorks.jsx'));
 const Safety = lazy(() => import('./pages/Safety.jsx'));
+const Partners = lazy(() => import('./pages/Partners.jsx'));
 function LoadingPage() {
   const t = useT();
   return <main className="wrap legal-main"><p className="muted">{t('common.loading')}</p></main>;
@@ -68,6 +69,7 @@ export default function App() {
             <Route path="/terms" element={<Suspense fallback={loadingPage}><Terms /></Suspense>} />
             <Route path="/how-it-works" element={<Suspense fallback={loadingPage}><HowItWorks /></Suspense>} />
             <Route path="/safety" element={<Suspense fallback={loadingPage}><Safety /></Suspense>} />
+            <Route path="/partners" element={<Suspense fallback={loadingPage}><Partners /></Suspense>} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </TermsGate>

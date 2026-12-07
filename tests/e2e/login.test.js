@@ -93,7 +93,7 @@ async function mockSupabase(ctx, opts = {}) {
     await ctx.close(); }
   { const { ctx, p } = await newPage();
     await p.goto(ENV + '/'); await p.waitForTimeout(400); await p.click('#menu-btn');
-    ok((await p.$$eval('#menu-panel a, #menu-panel button:not(.lang-switch button)', els => els.map(e => e.textContent.trim()).join(', '))) === 'Jobs, For employers', 'phone menu when logged out: Jobs, For employers');
+    ok((await p.$$eval('#menu-panel a, #menu-panel button:not(.lang-switch button)', els => els.map(e => e.textContent.trim()).join(', '))) === 'Jobs, Partners, For employers', 'phone menu when logged out: Jobs, Partners, For employers');
     await p.click('#menu-btn'); await p.click('.site-header >> text=Student login'); await p.waitForTimeout(400);
     ok(new URL(p.url()).pathname === '/login', 'phone: Student login button opens /login');
     await ctx.close(); }
@@ -177,7 +177,7 @@ async function mockSupabase(ctx, opts = {}) {
   await p.goto(ENV + '/login'); await p.waitForTimeout(300);
   ok((await txt(p, 'h1')) === "You're logged in", '/login while logged in offers "Go to GigoMe" and "Log out"');
   await p.goto(ENV + '/'); await p.waitForTimeout(400);
-  await p.click('#menu-btn'); ok((await p.$$eval('#menu-panel > a, #menu-panel > button', els => els.map(e => e.textContent.trim()).join(', '))) === 'Jobs, Saved jobs, Ana Rossi, Log out', 'phone menu when logged in: Jobs, Saved jobs, name, Log out');
+  await p.click('#menu-btn'); ok((await p.$$eval('#menu-panel > a, #menu-panel > button', els => els.map(e => e.textContent.trim()).join(', '))) === 'Jobs, Partners, Saved jobs, Ana Rossi, Log out', 'phone menu when logged in: Jobs, Partners, Saved jobs, name, Log out');
   await p.click('#menu-panel >> text=Log out'); await p.waitForTimeout(200);
   ok(log.logout.length === 0 && await p.locator('#menu-panel dialog.logout-dialog[open]').count() === 1, 'phone menu Log out: asks first, nothing logged out yet');
   await p.click('dialog.logout-dialog[open] button:has-text("Log out")'); await p.waitForTimeout(400);

@@ -1,0 +1,36 @@
+/* /partners (src/pages/Partners.jsx), loaded only with the page. The title
+   and lead in the tint band (.page-head, as on /how-it-works), then the
+   partners as rows split by hairlines (not cards), then "Become a partner". */
+.partners-main { padding-top: var(--s5); padding-bottom: var(--s8); }
+.partners { max-width: 760px; }
+.partners h1 { font-size: 28px; font-weight: 700; line-height: 1.2; letter-spacing: -0.01em; }
+.partners .lead { margin-top: var(--s3); color: var(--muted); }
+
+/* A row: logo, name and line, "Visit website". Phones: stacked. */
+.partner-list { list-style: none; border-top: 1px solid var(--line); }
+.partner-row {
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s3);
+  padding: var(--s4) 0; border-bottom: 1px solid var(--line);
+}
+/* The logo as supplied: its own colours on white, never recoloured, filtered
+   or cropped; at most 64px tall and 160px wide. */
+.partner-logo {
+  display: flex; align-items: center; width: 160px; max-width: 100%; height: 64px;
+  background: var(--white);
+}
+.partner-logo img { display: block; width: auto; height: auto; max-width: 100%; max-height: 64px; object-fit: contain; }
+.partner-text { min-width: 0; }
+.partner-name { font-size: var(--t-h3); font-weight: 600; overflow-wrap: anywhere; }
+.partner-line { margin-top: var(--s1); color: var(--muted); overflow-wrap: anywhere; }
+.partner-visit { justify-self: start; }
+
+/* "Become a partner" */
+.partner-join { margin-top: var(--s6); }
+.partner-join h2 { font-size: 20px; font-weight: 700; }
+.partner-join p { margin-top: var(--s3); }
+.partner-join p + p { margin-top: var(--s2); }
+
+@media (min-width: 600px) {
+  .partners h1 { font-size: 32px; }
+  .partner-row { grid-template-columns: 160px minmax(0, 1fr) auto; align-items: center; column-gap: var(--s5); }
+}
