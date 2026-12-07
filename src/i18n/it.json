@@ -1069,6 +1069,7 @@
   "student.summary.minPayAndOthers": "€{amount}/h o più (e offerte senza paga oraria)",
   "student.summary.all": "Tutte le offerte",
   "student.save.limit": "Puoi salvare fino a {max} ricerche. Prima eliminane una su Offerte salvate.",
+  "student.save.limitWithPreferences": "Puoi salvare fino a {max} ricerche e le tue preferenze contano come una di queste. Prima elimina una ricerca su Offerte salvate.",
   "student.save.failed": "Non siamo riusciti a salvare questa ricerca. Riprova.",
   "student.opened": "Hai aperto la candidatura il {date}",
   "home.title": "<line><accent>Il tuo</accent> tempo.</line> <line><accent>Le tue</accent> opportunità.</line>",

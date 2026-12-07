@@ -107,6 +107,12 @@ async function ctxWith(b, opts = {}, mopts = {}, dev = desk) {
     await p.click('button:has-text("Save this search")'); await p.click('.save-search button[type=submit]'); await p.waitForTimeout(500);
     ok((await txt(p, '.save-search')).includes('You can save up to 20 searches'), 'limit explained');
     await ctx.close(); }
+  // With preferences saved, /saved lists 19: the message says the preferences count as one.
+  { const { ctx, p } = await ctxWith(b, {}, { searchFail: 'You can save up to 20 searches. Delete one to save another.', preferences: 'area=3' });
+    await p.goto(E + '/login'); await login(p); await p.goto(E + '/jobs?q=tutor'); await p.waitForTimeout(700);
+    await p.click('button:has-text("Save this search")'); await p.click('.save-search button[type=submit]'); await p.waitForTimeout(500);
+    ok((await txt(p, '.save-search')).includes('your preferences count as one of them'), 'limit with preferences: says they count as one');
+    await ctx.close(); }
   { const { ctx, p } = await ctxWith(b, {}, { accountType: 'company' });
     await p.goto(E + '/employers'); await login(p, 'owner@cafe.it'); await p.goto(E + '/jobs?q=tutor'); await p.waitForTimeout(700);
     ok(await p.locator('button:has-text("Save this search")').count() === 0, 'company accounts: no Save this search');

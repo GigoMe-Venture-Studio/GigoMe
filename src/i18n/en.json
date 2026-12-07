@@ -1069,6 +1069,7 @@
   "student.summary.minPayAndOthers": "€{amount}/h or more (and jobs without an hourly pay)",
   "student.summary.all": "All jobs",
   "student.save.limit": "You can save up to {max} searches. Delete one on Saved jobs first.",
+  "student.save.limitWithPreferences": "You can save up to {max} searches, and your preferences count as one of them. Delete a search on Saved jobs first.",
   "student.save.failed": "We couldn't save this search. Try again.",
   "student.opened": "You opened the application on {date}",
   "home.title": "<line><accent>Your</accent> time.</line> <line><accent>Your</accent> opportunities.</line>",
