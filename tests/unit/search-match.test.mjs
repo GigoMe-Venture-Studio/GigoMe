@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { BADGE_MAX, badgeText, newMatchesFilter, searchConditions } from '../../src/lib/searchMatch.js';
 
-const none = { q: '', area: '', category: '', type: '', remote: '', italian: '', hours: '', when: [], lang: [], minpay: '', nohourly: '' };
+const none = { q: '', area: '', category: '', type: '', remote: '', italian: '', hours: '', when: [], lang: [], freq: '', minpay: '', nohourly: '' };
 const SEEN = '2026-12-01T10:00:00.123456+00:00';
 
 test('the badge: nothing at 0, the number up to 9, then "9+"', () => {
@@ -33,6 +33,8 @@ test('each filter as /jobs sends it, written for a logic tree', () => {
   assert.deepEqual(c({ when: ['weekends'] }), ['schedule.ov.{weekends,flexible}'], 'flexible jobs always fit');
   assert.deepEqual(c({ when: ['flexible'] }), ['schedule.ov.{flexible}']);
   assert.deepEqual(c({ lang: ['en', 'es'] }), ['languages.ov.{en,es}']);
+  assert.deepEqual(c({ freq: 'one_off' }), ['frequency.eq.one_off'], 'jobs without a value never match');
+  assert.deepEqual(c({ freq: 'recurring' }), ['frequency.eq.recurring']);
   assert.deepEqual(c({ minpay: '12' }), ['pay_hourly.gte.12']);
   assert.deepEqual(c({ minpay: '12', nohourly: 'yes' }), ['or(pay_hourly.gte.12,pay_hourly.is.null)']);
 });
@@ -43,6 +45,7 @@ test('anything that could break the question leaves that search out', () => {
   assert.equal(c({ q: 'a,b)' }), null);
   assert.equal(c({ category: 'x.eq.y' }), null);
   assert.equal(c({ when: ['weekends}'] }), null);
+  assert.equal(c({ freq: 'one_off,x' }), null);
   assert.equal(c({ area: '3,4' }), null);
 });
 
@@ -65,7 +68,7 @@ test('every filter filtered() in jobs.js reads has a condition here', () => {
   const read = [...new Set([...body.matchAll(/filters\.(\w+)/g)].map((m) => m[1]))];
   // Not part of a saved search: /jobs never puts them in the address.
   const notSearches = ['companyId', 'companyIds', 'ids'];
-  const SAMPLE = { q: 'tutor', area: '2', category: 'events', type: 'gig', remote: 'no', italian: 'basic', hours: '10', when: ['weekends'], lang: ['it'], minpay: '9', nohourly: 'yes' };
+  const SAMPLE = { q: 'tutor', area: '2', category: 'events', type: 'gig', remote: 'no', italian: 'basic', hours: '10', when: ['weekends'], lang: ['it'], freq: 'recurring', minpay: '9', nohourly: 'yes' };
   for (const key of read.filter((k) => !notSearches.includes(k))) {
     assert.ok(key in SAMPLE, `filtered() reads filters.${key}: add it to searchConditions() in src/lib/searchMatch.js (and here)`);
     const base = key === 'nohourly' ? { ...none, minpay: '9' } : none;

@@ -26,6 +26,7 @@ const PAGES = [
   [/^seo\./, 'Browser tab titles and search results'],
   [/^legal\./, '/privacy and /terms'],
   [/^home\./, '/ (home page)'],
+  [/^jobs\.freq\./, 'How often: /jobs filter, job cards, job pages, the job form and preferences'],
   [/^jobs\./, '/jobs'],
   [/^jobPage\./, '/jobs/<id> (job page)'],
   [/^jobCard\./, 'Job cards'],

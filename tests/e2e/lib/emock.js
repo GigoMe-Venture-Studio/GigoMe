@@ -15,7 +15,7 @@ async function emock(ctx, opts = {}) {
   const log = await mock(ctx, { accountType: 'company', fullName: opts.fullName === undefined ? null : opts.fullName, ...opts });
   const db = {
     company: opts.company === undefined ? null : { id: 'c1', owner_id: 'u1', contact_email: 'owner@cafe.it', ...opts.company },
-    jobs: (opts.jobs || []).map((j, i) => ({ id: 'j' + (i + 1), company_id: 'c1', description: null, location: null, remote: false, pay: null, schedule: ['weekends'], languages: [], pay_unit: 'hour', pay_min: 11, pay_max: null,
+    jobs: (opts.jobs || []).map((j, i) => ({ id: 'j' + (i + 1), company_id: 'c1', description: null, location: null, remote: false, pay: null, schedule: ['weekends'], frequency: 'recurring', languages: [], pay_unit: 'hour', pay_min: 11, pay_max: null,
       italian_level: 'none', start_date: null, expires_at: new Date(Date.now() + 30 * 864e5).toISOString(), created_at: new Date(Date.now() - i * 864e5).toISOString(),
       review_note: null, reviewed_at: null, ...j })),
     contacts: opts.contacts || {},

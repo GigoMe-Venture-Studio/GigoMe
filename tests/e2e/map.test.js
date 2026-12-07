@@ -91,7 +91,7 @@ const ready = (p, sel = '.jobs-map') => p.waitForFunction((s) => { const el = do
     await p.fill('input[name=location]', '  via lazzaretto   10 '); await p.click('button:has-text("Find address")'); await p.waitForTimeout(600);
     ok(log.nominatim.length === 1 && await p.getAttribute('.picker-map', 'data-pin') === '45.47801,9.20555', 'the same address again (other case and spaces): answered from the cache, no second Nominatim request: ' + log.nominatim.length);
     ok((await txt(p, 'main')).includes('Nominatim, © OpenStreetMap contributors'), 'Nominatim attribution on the form');
-    await p.check('input[name=schedule][value=weekends]');
+    await p.check('input[name=schedule][value=weekends]'); await p.check('input[name=frequency][value=recurring]');
     await p.selectOption('select[name=pay_unit]', 'hour'); await p.fill('input[name=pay_min]', '11');
     await p.click('button:has-text("Submit for review")'); await p.waitForTimeout(900);
     const post = log.req.find((x) => x.method === 'POST' && x.path === '/rest/v1/jobs');

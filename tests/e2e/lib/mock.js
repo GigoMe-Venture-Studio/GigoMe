@@ -45,9 +45,12 @@ const PAY = {
   'Social media helper': ['project', 300, null, null]
   // 'Finance assistant': from before structured pay (none)
 };
+// How often (jobs.frequency): the others have none (written before it was asked).
+const FREQ = { 'Event host': 'one_off', 'English tutor': 'recurring' };
 const hourly = (j) => (j.pay_unit === 'hour' ? j.pay_min : j.pay_unit === 'month' ? Math.round((j.pay_min / (j.hours_per_week * 52 / 12)) * 100) / 100 : null);
 for (const j of JOBS) { const pp = PAY[j.title]; if (pp) Object.assign(j, { pay_unit: pp[0], pay_min: pp[1], pay_max: pp[2], pay: pp[3] }); else Object.assign(j, { pay_unit: null, pay_min: null, pay_max: null }); j.pay_hourly = hourly(j); }
 for (const j of JOBS) { Object.assign(j, { category: 'other', published_at: null, nearest_station_m: null, metro_stations: null }, EXTRA[j.title] || {}); j.company_id = j.companies.id; j.schedule = (WHEN[j.title] || [[]])[0]; j.languages = (WHEN[j.title] || [[], ['en', 'it']])[1]; }
+for (const j of JOBS) j.frequency = FREQ[j.title] || null;
 for (const j of JOBS) { j.is_example = false; j.area_id = j.area_id || null; j.latitude = j.latitude ?? null; j.longitude = j.longitude ?? null; if (j.show_exact_location === undefined) j.show_exact_location = true; const a = AREAS.find((x) => x.id === j.area_id); j.areas = a ? { name: a.name } : null; }
 const CONTACT = { [ID(1)]: { apply_url: 'https://nebbia-example.it/jobs', apply_email: 'jobs@nebbia-example.it' } };
 // Example listings (supabase/seed/examples.sql), only with { examples: true }:
@@ -133,6 +136,7 @@ function apply(url, rows) {
   f('hours_per_week', (v, r) => r.hours_per_week <= Number(v.slice(4)));
   f('area_id', (v, r) => String(r.area_id) === v.slice(3));
   f('category', (v, r) => r.category === v.slice(3));
+  f('frequency', (v, r) => { if (!v.startsWith('eq.')) throw new Error('unexpected frequency filter: ' + v); return r.frequency === v.slice(3); });
   f('company_id', (v, r) => (v.startsWith('in.') ? v.slice(4, -1).split(',').includes(r.company_id) : r.company_id === v.slice(3)));
   const ov = (v, list) => { if (!v.startsWith('ov.{')) throw new Error('unexpected array filter: ' + v); const want = v.slice(4, -1).split(','); return list.some((x) => want.includes(x)); };
   f('schedule', (v, r) => ov(v, r.schedule)); f('languages', (v, r) => ov(v, r.languages));

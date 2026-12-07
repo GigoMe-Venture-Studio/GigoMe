@@ -46,10 +46,12 @@ export function searchConditions(f) {
   // When: any chosen time, and flexible jobs always fit.
   if (f.when && f.when.length) c.push(`schedule.ov.{${[...new Set([...f.when, 'flexible'])].join(',')}}`);
   if (f.lang && f.lang.length) c.push(`languages.ov.{${f.lang.join(',')}}`);
+  // How often: jobs without a value don't match.
+  if (f.freq) c.push(`frequency.eq.${f.freq}`);
   if (f.minpay) {
     c.push(f.nohourly ? `or(pay_hourly.gte.${Number(f.minpay)},pay_hourly.is.null)` : `pay_hourly.gte.${Number(f.minpay)}`);
   }
-  const values = [f.category, f.type, ...(f.when || []), ...(f.lang || [])].filter(Boolean);
+  const values = [f.category, f.type, f.freq, ...(f.when || []), ...(f.lang || [])].filter(Boolean);
   if (!values.every((v) => LIST_VALUE.test(v))) return null;
   if ([f.area, f.hours, f.minpay].some((v) => v && !/^\d+$/.test(v))) return null;
   return c;

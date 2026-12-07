@@ -14,8 +14,8 @@ insert into auth.users (id, email) values
 insert into public.admins (user_id) values ('d0000000-0000-4000-8000-000000000002');
 insert into public.companies (id, owner_id, name, status) values
   ('d0000000-0000-4000-8000-0000000000c1', 'd0000000-0000-4000-8000-000000000003', 'Check real company', 'approved');
-insert into public.jobs (id, company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit, pay_min) values
-  ('d0000000-0000-4000-8000-0000000000a1', 'd0000000-0000-4000-8000-0000000000c1', 'Check real job', 'gig', 10, 'published', 1, array['flexible'], 'hour', 10);
+insert into public.jobs (id, company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit, pay_min, frequency) values
+  ('d0000000-0000-4000-8000-0000000000a1', 'd0000000-0000-4000-8000-0000000000c1', 'Check real job', 'gig', 10, 'published', 1, array['flexible'], 'hour', 10, 'recurring');
 insert into public.job_contacts (job_id, apply_email) values ('d0000000-0000-4000-8000-0000000000a1', 'jobs@check-examples.example');
 
 -- The student: saves, follows and reports an example and a real listing,
@@ -54,11 +54,11 @@ with co as (
   insert into public.companies (owner_id, name, status, is_example)
   values (null, 'Check example from an older seed', 'approved', true) returning id
 )
-insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit, pay_min, is_example)
-select co.id, 'Check example job from an older seed', 'gig', 10, 'published', 1, array['flexible'], 'hour', 10, true from co;
+insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit, pay_min, is_example, frequency)
+select co.id, 'Check example job from an older seed', 'gig', 10, 'published', 1, array['flexible'], 'hour', 10, true, 'recurring' from co;
 -- An example job on a real company's page: flagged, so it goes too.
-insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit, pay_min, is_example)
-values ('d0000000-0000-4000-8000-0000000000c1', 'Check example job of a real company', 'gig', 10, 'published', 1, array['flexible'], 'hour', 10, true);
+insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit, pay_min, is_example, frequency)
+values ('d0000000-0000-4000-8000-0000000000c1', 'Check example job of a real company', 'gig', 10, 'published', 1, array['flexible'], 'hour', 10, true, 'recurring');
 
 -- An example job deleted by hand in the Table Editor: its report stays, with
 -- only the title and company name (job_reports_keep_job).
