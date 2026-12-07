@@ -9,7 +9,11 @@ export async function fetchAccount(userId) {
     .eq('id', userId)
     .maybeSingle();
   if (error) throw error;
-  return data;
+  if (!data || data.account_type !== 'company') return data;
+  // Who's posting, for the wording only ("your poster profile" for a private
+  // person): if it can't be read, the page uses the business wording.
+  const company = await supabase.from('companies').select('advertiser_type').eq('owner_id', userId).maybeSingle();
+  return { ...data, advertiser_type: (company.data && company.data.advertiser_type) || null };
 }
 
 // Deletes the caller's own account: the database function works only on the

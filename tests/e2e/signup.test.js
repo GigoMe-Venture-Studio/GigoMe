@@ -112,7 +112,7 @@ async function fillWelcome(p, name = 'Ana Maria Rossi') {
        && t.includes('Once your company is approved, submit each job. Students see a job only after it has been reviewed too.')
        && t.includes("Your dashboard shows your company's status. We don't send an email when it changes, so check there."), 'what happens next, as the review flow works');
     ok((t.match(/working days/g) || []).length === 1 && !/\bhours\b|we'll email|we will email|notify/i.test(t), 'only the usual review promise: no other timings, no emails');
-    ok(t.includes("You're logged in as owner@cafe.it.") && t.includes("Next time, log in on the For employers page with this email and your password. Forgot it? You can always ask for a code by email instead."), 'signed-in email and how login works next time');
+    ok(t.includes("You're logged in as owner@cafe.it.") && t.includes("Next time, log in on the Post a job page with this email and your password. Forgot it? You can always ask for a code by email instead."), 'signed-in email and how login works next time');
     ok((await buttons(p)).join(' | ') === 'Go to your dashboard /dashboard | Write a draft job /dashboard/jobs/new', 'buttons: dashboard, draft job: ' + (await buttons(p)).join(' | '));
     ok(await p.getAttribute('.signup-done-account a', 'href') === '/account', 'small link to /account');
     await p.click('text=Write a draft job'); await p.waitForTimeout(600);

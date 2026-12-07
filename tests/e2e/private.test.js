@@ -130,9 +130,7 @@ const tagText = (loc) => loc.evaluate((e) => {
       await employerLogin(p, E); await setLang(p); await p.goto(E + '/employers/setup'); await chooseWho(p, type);
       await p.fill('input[name=company_name]', type === 'private' ? 'Giulia, Città Studi' : 'Nebbia Coffee'); await p.check('input[name=accept_terms]');
       await p.click('.company-form button[type=submit]'); await p.waitForSelector('.signup-done');
-      // "Per le aziende" is the name of the /employers page (the nav label, kept
-      // as it is), where the next login happens: not "your company".
-      const done = (await txt(p, '.signup-done')).replace('Per le aziende', '');
+      const done = await txt(p, '.signup-done');
       if (type === 'private') {
         ok(db.company && (await txt(p, '.signup-done h1')) === w.submitted && done.includes(w.review) && !COMPANY_WORD.test(done),
           `${lang} private confirmation: "${w.submitted}", "your profile" throughout, never "company": ` + done.replace(/\s+/g, ' '));
@@ -163,6 +161,31 @@ const tagText = (loc) => loc.evaluate((e) => {
       await employerLogin(p, E); await setLang(p); await p.goto(E + '/dashboard'); await p.waitForSelector('#company-title');
       ok((await txt(p, '#company-title')) === w.bizTitle && (await txt(p, 'main')).includes(w.bizReview), `${lang} business dashboard: "${w.bizTitle}" as before`);
       await ctx.close(); }
+  }
+
+  // ---- /account: a private poster reads "profile" wording, never "company" /
+  // "azienda" (also once "Delete my account" is opened); a business reads
+  // exactly what it read before.
+  const ACCOUNT = {
+    en: { private: ['None (you post as a private person)', 'your poster profile, its jobs with how to apply', 'Your poster profile, its jobs and how to apply for them are deleted too.'],
+      business: ['None (company account)', 'your company with its logo, its jobs with how to apply', 'Your company, its jobs and how to apply for them are deleted too.'] },
+    it: { private: ['Nessuna (pubblichi come privato)', 'il tuo profilo da inserzionista, le sue offerte', 'Verranno eliminati anche il tuo profilo da inserzionista, le sue offerte e le indicazioni per candidarsi.'],
+      business: ['Nessuna (account aziendale)', 'la tua azienda con il suo logo, le sue offerte', 'Verranno eliminate anche la tua azienda, le sue offerte e le indicazioni per candidarsi.'] }
+  };
+  for (const lang of ['en', 'it']) {
+    for (const type of ['private', 'business']) {
+      const ctx = await b.newContext(desk);
+      await emock(ctx, { company: { name: type === 'private' ? 'Giulia, Città Studi' : 'Nebbia', status: 'approved', website: null, description: null, advertiser_type: type } });
+      const p = await ctx.newPage();
+      await employerLogin(p, E); if (lang === 'it') await p.evaluate(() => localStorage.setItem('gigome-lang', 'it'));
+      await p.goto(E + '/account'); await p.waitForSelector('.account-danger');
+      await p.click('.account-choice button:nth-child(2)'); await p.waitForSelector('input[name=confirm]');
+      const main = await txt(p, 'main');
+      const want = ACCOUNT[lang][type];
+      ok(want.every((x) => main.includes(x)), `${lang} ${type} /account: ` + want.join(' / ') + (want.every((x) => main.includes(x)) ? '' : ': ' + main.replace(/\s+/g, ' ')));
+      if (type === 'private') ok(!COMPANY_WORD.test(main), `${lang} private /account: never "company" / "azienda": ` + (main.match(/.{0,60}(compan|aziend).{0,60}/i) || [''])[0]);
+      await ctx.close();
+    }
   }
 
   // ---- The job form for a private poster
