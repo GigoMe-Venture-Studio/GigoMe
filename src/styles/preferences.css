@@ -39,7 +39,9 @@
 @media (max-width: 599px) {
   .prefs-nudge { padding: var(--s4); }
   .prefs-nudge .profile-progress { flex-basis: 100%; }
-  .prefs-nudge-btn { width: 100%; white-space: normal; text-align: center; }
+  /* Not full width: it leaves the bottom-right corner free, so the
+     Feedback button is never faded on the first screen (Pixel 7). */
+  .prefs-nudge-btn { max-width: 100%; white-space: normal; text-align: center; }
 }
 .home-for-you { padding-top: var(--s6); }
 .home-for-you .newest-head { margin-bottom: var(--s3); }
