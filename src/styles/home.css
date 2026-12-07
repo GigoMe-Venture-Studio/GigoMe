@@ -13,6 +13,13 @@
 .hero-accent { color: var(--plum); }
 .hero-lead { font-size: 18px; color: var(--muted); margin-top: var(--s5); max-width: 60ch; }
 .hero-note { color: var(--muted); margin-top: var(--s2); max-width: 60ch; }
+/* Phones: a smaller headline and only the first intro line, so the first
+   job card starts on the first screen (390x844 and 375x667, checked in
+   home-map.test.js). The second line shows from 768px. */
+@media (max-width: 767px) {
+  .hero h1 { font-size: var(--t-page); }
+  .hero-note { display: none; }
+}
 
 /* The search: a white card, keyword and area on the first row, "No Italian
    needed" and "Search jobs" on the second (phones: one column). */

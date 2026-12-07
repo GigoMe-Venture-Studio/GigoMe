@@ -1,8 +1,9 @@
 // /partners: "Partners" in the header, the phone menu and the footer (English
-// and Italian), the page (title, lead, "Become a partner"), a partner that
-// isn't visible yet never shows up (not its name, its line or its logo, not
-// even as a request), and the header still fits at 768px with the extra
-// link for every kind of account.
+// and Italian), the page (title, lead, "Become a partner"), with no partner
+// listed yet: no rows and no logo, not even as a request (that a partner
+// that isn't visible never renders is checked in tests/unit/partners.test.mjs),
+// and the header still fits at 768px with the extra link for every kind of
+// account.
 const { chromium } = require('./lib/browser.js');
 const { mock, login } = require('./lib/mock.js');
 const { emock, employerLogin } = require('./lib/emock.js');
@@ -22,9 +23,9 @@ const cutOff = (p, sel) => p.$$eval(sel, (els) => els.filter((e) => e.offsetPare
 const setLang = (ctx, lang) => ctx.addInitScript((l) => { try { if (!localStorage.getItem('gigome-lang')) localStorage.setItem('gigome-lang', l); } catch {} }, lang);
 const T = { en, it };
 
-// The hidden partner (src/lib/partners.js, visible: false).
-const HIDDEN_ID = 'confcommercio-agroalimentare';
-const HIDDEN = [/confcommercio/i, /agroalimentare/i, new RegExp(`/partners/${HIDDEN_ID}`)];
+// A partner logo (public/partners/): none is requested while no partner is
+// visible.
+const LOGO_REQ = /\/partners\/[^/?#]+\.(png|webp|jpe?g|svg)([?#]|$)/i;
 
 // The bar's links and buttons: on one line, inside the bar, not overlapping.
 const barProblems = (p) => p.evaluate(() => {
@@ -70,11 +71,8 @@ const barProblems = (p) => p.evaluate(() => {
     const join = await txt(p, '.partner-join');
     ok(join.includes('Associations, student groups and business networks') && join.includes('hello@gigome.org'), 'who can write, and where');
     ok(await p.getAttribute('.partner-join a', 'href') === 'mailto:hello@gigome.org', 'hello@gigome.org is a mail link');
-    // The hidden partner: nowhere on the page, nothing requested for it.
-    const html = await p.content();
-    for (const re of HIDDEN) ok(!re.test(html), 'hidden partner not on the page: ' + re);
-    for (const lang of ['en', 'it']) ok(!html.includes(T[lang][`partners.${HIDDEN_ID}`]), `hidden partner's line (${lang}) not on the page`);
-    ok(!urls.some((u) => HIDDEN.some((re) => re.test(u))), 'nothing requested for the hidden partner: ' + urls.filter((u) => /partners\//.test(u)).join(', '));
+    // No partner logo requested.
+    ok(!urls.some((u) => LOGO_REQ.test(u)), 'no partner logo requested: ' + urls.filter((u) => /partners\//.test(u)).join(', '));
     ok(await p.locator('.partners img').count() === 0, 'no logo at all');
     ok(errs.length === 0, 'no page errors: ' + errs.join('; '));
     // From the footer, too.
@@ -90,8 +88,7 @@ const barProblems = (p) => p.evaluate(() => {
     ok((await txt(p, '.main-nav a[href="/partners"]')) === 'Partner' && (await txt(p, '.site-footer a[href="/partners"]')) === 'Partner', 'IT: "Partner" in the header and the footer');
     ok((await txt(p, '.partners h1')) === 'Partner' && (await p.title()) === 'Partner | GigoMe', 'IT: title');
     ok((await txt(p, '.partners .lead')) === it['partners.lead'] && (await txt(p, '#partner-join-title')) === 'Diventa partner', 'IT: lead and "Diventa partner"');
-    const html = await p.content();
-    ok(!HIDDEN.some((re) => re.test(html)) && !html.includes(it[`partners.${HIDDEN_ID}`]) && !urls.some((u) => HIDDEN.some((re) => re.test(u))), 'IT: nothing about the hidden partner');
+    ok(await p.locator('.partner-row, .partners img').count() === 0 && !urls.some((u) => LOGO_REQ.test(u)), 'IT: no partner row or logo, none requested');
     await ctx.close(); }
 
   // ---- Phones: in the Menu panel, the page fits
