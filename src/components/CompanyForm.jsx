@@ -82,7 +82,7 @@ export default function CompanyForm({ initial, defaultEmail = '', submitLabel, b
       if (requireTerms) fields.terms_accepted_at = new Date().toISOString();
       await onSave(fields, passwordFor ? pw.password : undefined, withLogo && !priv && logo ? logo.base64 : null);
     } catch (err) {
-      setSaveError((err && err.userMessage) || t('companyForm.saveError'));
+      setSaveError((err && err.userMessage) || t(priv ? 'companyForm.saveErrorPrivate' : 'companyForm.saveError'));
       setBusy(false);
     }
   }

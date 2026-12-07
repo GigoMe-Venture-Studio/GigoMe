@@ -49,7 +49,7 @@ function Setup() {
   const [whoDone, setWhoDone] = useState(false);
   const [whoError, setWhoError] = useState('');
 
-  if (created) return <CompanySubmitted companyName={created.name} email={created.email} withPassword={created.withPassword} logoFailed={created.logoFailed} />;
+  if (created) return <CompanySubmitted companyName={created.name} email={created.email} withPassword={created.withPassword} logoFailed={created.logoFailed} privatePoster={created.private} />;
 
   const gate = <EmployerGate account={account} here="/employers/setup" allowNoCompany />;
   if (account.status !== 'noCompany' && account.status !== 'ready') return gate;
@@ -78,7 +78,13 @@ function Setup() {
       }
     }
     announceProfileChange();
-    setCreated({ name: company.name || fields.name, email: account.session.user.email, withPassword: !needsPassword || state === 'set', logoFailed });
+    setCreated({
+      name: company.name || fields.name,
+      email: account.session.user.email,
+      withPassword: !needsPassword || state === 'set',
+      logoFailed,
+      private: (company.advertiser_type || fields.advertiser_type) === 'private'
+    });
   }
 
   if (!whoDone) {

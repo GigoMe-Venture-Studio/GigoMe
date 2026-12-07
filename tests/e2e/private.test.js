@@ -89,7 +89,7 @@ const tagText = (loc) => loc.evaluate((e) => {
     const facts = await txt(p, '.dash-card');
     ok(facts.includes("Who's posting") && facts.includes('A private person or family') && facts.includes('Name shown on your listings') && !/Website/.test(facts), 'dashboard: who is posting, the listing name, no website');
     ok(await p.locator('#logo-title, .logo-section').count() === 0, 'dashboard: no logo section for a private person');
-    await p.click('text=Edit company details'); await p.waitForTimeout(200);
+    await p.click('text=Edit profile details'); await p.waitForTimeout(200);
     ok(await p.locator('.company-form .who-choice input[value=private]:checked').count() === 1, 'pending: the form shows "Who\'s posting?"');
     await p.check('.company-form input[name=advertiser_type][value=business]');
     ok(await p.locator('input[name=website]').count() === 1, 'switching to a business brings the website back');
@@ -105,6 +105,65 @@ const tagText = (loc) => loc.evaluate((e) => {
     const patch = log.req.find((x) => x.method === 'PATCH' && x.path === '/rest/v1/companies');
     ok(patch && !('advertiser_type' in patch.body), 'approved: who is posting is not sent');
     await ctx.close(); }
+
+  // ---- "Your profile", never "your company", for a private poster (English and
+  // Italian): the confirmation after the setup, the dashboard in each status
+  // and the job form. A business sees exactly the company wording as before.
+  const COMPANY_WORD = /compan|aziend/i;
+  const WORDS = {
+    en: { submitted: 'Your profile is submitted', profile: 'Your profile', review: "We'll review your profile",
+      rejected: "We couldn't approve your profile", draftsNote: 'once your profile is approved', followers: '3 students follow your profile',
+      editor: 'You can submit jobs for review once your profile is approved.',
+      bizSubmitted: 'Your company is submitted', bizTitle: 'Your company', bizReview: "We'll review your company" },
+    it: { submitted: 'Il tuo profilo è stato inviato', profile: 'Il tuo profilo', review: 'Controlleremo il tuo profilo',
+      rejected: 'Non abbiamo potuto approvare il tuo profilo', draftsNote: 'quando il tuo profilo sarà approvato', followers: '3 studenti seguono il tuo profilo',
+      editor: 'Potrai inviare offerte per la revisione quando il tuo profilo sarà approvato.',
+      bizSubmitted: 'La tua azienda è stata inviata', bizTitle: 'La tua azienda', bizReview: 'Controlleremo la tua azienda' }
+  };
+  const PRIV = { name: 'Giulia, Città Studi', website: null, description: null, advertiser_type: 'private' };
+  for (const lang of ['en', 'it']) {
+    const w = WORDS[lang];
+    const setLang = async (p) => { if (lang === 'it') await p.evaluate(() => localStorage.setItem('gigome-lang', 'it')); };
+    // The confirmation right after the setup
+    for (const type of ['private', 'business']) {
+      const ctx = await b.newContext(desk); const { db } = await emock(ctx); const p = await ctx.newPage();
+      await employerLogin(p, E); await setLang(p); await p.goto(E + '/employers/setup'); await chooseWho(p, type);
+      await p.fill('input[name=company_name]', type === 'private' ? 'Giulia, Città Studi' : 'Nebbia Coffee'); await p.check('input[name=accept_terms]');
+      await p.click('.company-form button[type=submit]'); await p.waitForSelector('.signup-done');
+      // "Per le aziende" is the name of the /employers page (the nav label, kept
+      // as it is), where the next login happens: not "your company".
+      const done = (await txt(p, '.signup-done')).replace('Per le aziende', '');
+      if (type === 'private') {
+        ok(db.company && (await txt(p, '.signup-done h1')) === w.submitted && done.includes(w.review) && !COMPANY_WORD.test(done),
+          `${lang} private confirmation: "${w.submitted}", "your profile" throughout, never "company": ` + done.replace(/\s+/g, ' '));
+      } else {
+        ok(db.company && (await txt(p, '.signup-done h1')) === w.bizSubmitted && done.includes(w.bizReview),
+          `${lang} business confirmation: "${w.bizSubmitted}" as before`);
+      }
+      await ctx.close();
+    }
+    // The dashboard, pending, approved and rejected, and the job form while pending
+    for (const status of ['pending', 'approved', 'rejected']) {
+      const ctx = await b.newContext(desk); await emock(ctx, { company: { ...PRIV, status } }); const p = await ctx.newPage();
+      await employerLogin(p, E); await setLang(p); await p.goto(E + '/dashboard'); await p.waitForSelector('#company-title');
+      await p.waitForTimeout(500);
+      const main = await txt(p, 'main');
+      ok((await txt(p, '#company-title')) === w.profile && !COMPANY_WORD.test(main), `${lang} private dashboard (${status}): "${w.profile}", never "company": ` + main.replace(/\s+/g, ' ').slice(0, 400));
+      const want = status === 'pending' ? [w.review, w.draftsNote] : status === 'rejected' ? [w.rejected] : [w.followers];
+      ok(want.every((x) => main.includes(x)), `${lang} private dashboard (${status}): ${want.join(' / ')}`);
+      if (status === 'pending') {
+        await stubMap(ctx); await p.goto(E + '/dashboard/jobs/new'); await p.waitForSelector('input[name=title]');
+        const form = await txt(p, 'main');
+        ok(form.includes(w.editor) && !COMPANY_WORD.test(form), `${lang} private job form while in review: "${w.editor}", never "company"`);
+      }
+      await ctx.close();
+    }
+    // A business dashboard keeps the company wording.
+    { const ctx = await b.newContext(desk); await emock(ctx, { company: { name: 'Nebbia', status: 'pending', website: null, description: null } }); const p = await ctx.newPage();
+      await employerLogin(p, E); await setLang(p); await p.goto(E + '/dashboard'); await p.waitForSelector('#company-title');
+      ok((await txt(p, '#company-title')) === w.bizTitle && (await txt(p, 'main')).includes(w.bizReview), `${lang} business dashboard: "${w.bizTitle}" as before`);
+      await ctx.close(); }
+  }
 
   // ---- The job form for a private poster
   { const ctx = await b.newContext(desk); const { log, db } = await emock(ctx, { company: { name: 'Giulia, Città Studi', status: 'approved', website: null, description: null, advertiser_type: 'private' } });
