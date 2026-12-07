@@ -327,6 +327,36 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   search" into "Save this search to see new matches in Saved jobs."
   (`jobs.saveSearchHint`, the first words the button). Checked in
   `notifications.test.js`.
+- Preferences (students only; no change at sign-up, /welcome stays as it
+  is): `src/lib/preferences.js` (no imports, unit-tested: the seven keys
+  `area`, `category`, `when`, `freq`, `italian`, `minpay`, `lang`, the same
+  names and values as the /jobs filters; a key with an empty value is "No
+  preference" and counts as answered; `toJobsParams()` keeps only the ones
+  with a value, a /jobs query as it stands; `completeness()`: full name,
+  degree, graduation year and the seven, 10% each) and
+  `src/lib/myPreferences.js` (the database: one `saved_searches` row with
+  `is_preferences`, name "Preferences", never shown; a new row the first
+  time, then only `params`; "Clear my preferences" deletes it;
+  `useMyPreferences()`). Store nothing that isn't a /jobs filter. The row is
+  never on /saved, never in the "Saved jobs" number and never a saved
+  search for "Save this search" (`student.js` and `newMatches.js` ask for
+  `is_preferences=eq.false`); "Download my data" includes it with
+  `is_preferences`. /account: "What you're looking for" (`#preferences`,
+  `PreferencesSection.jsx`): "Your profile is {n}% complete" with a native
+  `<progress>` (`ProfileProgress.jsx`), the lead "Optional. We use this only
+  to show you matching jobs first. Employers never see it.", the seven
+  fields each with "No preference" (selects; chips for When and Languages
+  at work), "Save preferences" and "Clear my preferences". Home, logged-in
+  students only, above "Newest jobs" and never in the hero: under 100% the
+  invitation on the tint (bar, sentence, "Add preferences" to
+  /account#preferences); with a preference that has a value, "For you"
+  (up to 3 live jobs from `fetchJobs()` with those filters, cards without
+  Save, "See all" to /jobs with them; none: "Nothing matches all your
+  preferences right now." and "See all jobs"). /jobs: "Match my
+  preferences" (secondary) next to the count, on its own line under it on
+  phones; it sets the filters to the preferences and keeps the order.
+  Logged out and company accounts see none of it and nothing is asked.
+  Styles in `preferences.css`. Checked in `preferences.test.js`.
 - Paid part-time jobs and gigs only: no internships and nothing unpaid
   anywhere (job types gig, part-time, other; pay per hour, month or
   project). GigoMe is for all university students in Milan, not only
@@ -533,7 +563,8 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   header and the phone menu; logged out goes to `/login?next=/account`).
   Email and university are read-only; students also see "Student status"
   ("Verified by your university email" or "Not verified: you told us when
-  you signed up"). "Delete my account" first shows a
+  you signed up") and, under their details, "What you're looking for"
+  (#preferences, "Preferences" above). "Delete my account" first shows a
   reminder with "Keep my account" and "Delete my account" side by side, then
   needs DELETE typed,
   calls `delete_my_account()` (`src/lib/account.js`), goes to `/` with "Your
@@ -647,7 +678,9 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   tuo", "Le tue" in plum through `<accent>` inside `home.title`'s `<line>`s,
   the only heading with a coloured word; the search as a white card with
   `--float`; from 1024px a 7/5 split with `HeroArt`), keyword + "No Italian
-  needed" search that opens `/jobs` with those filters, the 5 newest live jobs (cards
+  needed" search that opens `/jobs` with those filters, for logged-in
+  students the preferences invitation and "For you" ("Preferences" above),
+  the 5 newest live jobs (cards
   without Save buttons), "Map of current jobs" (`HomeMap`), "How it works"
   (a tint band: the student steps as `RouteSteps`, the employer block
   beside them from 768px).
@@ -670,7 +703,7 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
 - `src/styles/site.css`: tokens, base styles and shared components; page
   styles live next to it (`auth.css`, `header.css`, `jobs.css`, `examples.css`, `monogram.css`, `logos.css`, `home.css`, `feedback.css`,
   `account.css`, `employer.css`, `admin.css`, `error.css`, `signup.css`, `info.css`,
-  `partners.css`).
+  `partners.css`, `preferences.css`).
   No CSS framework. Palette (tokens in site.css, nothing outside them):
   `--plum` #49326A (header bar, footer, the home hero's accent word, route
   lines and stops, secondary buttons), `--purple` #845AB4 (`--accent`:

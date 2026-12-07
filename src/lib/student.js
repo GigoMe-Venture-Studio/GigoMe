@@ -55,11 +55,13 @@ export async function saveSearch(name, filters) {
 }
 
 // Each saved search with how many matching live jobs were published since
-// the student last opened it.
+// the student last opened it. Not the student's preferences (the row with
+// is_preferences, myPreferences.js): they aren't a saved search here.
 export async function fetchSavedSearches() {
   const { data, error } = await supabase
     .from('saved_searches')
     .select('id, name, params, created_at, last_seen_at')
+    .eq('is_preferences', false)
     .order('created_at', { ascending: false });
   if (error) throw error;
   return Promise.all(

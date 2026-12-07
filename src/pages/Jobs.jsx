@@ -9,6 +9,8 @@ import { fetchAreas } from '../lib/areas.js';
 import { distanceLabel, inBounds, inLimits, mapParam, metresBetween, readMapParam } from '../lib/geo.js';
 import { useSavedJobs } from '../lib/saved.js';
 import { useNewMatches } from '../lib/newMatches.js';
+import { useMyPreferences } from '../lib/myPreferences.js';
+import { hasPreferences, toJobsParams } from '../lib/preferences.js';
 import { useT } from '../lib/useLang.js';
 import { labelMap } from '../lib/i18n.js';
 import { saveSearch, searchParamsText, searchSummary } from '../lib/student.js';
@@ -154,6 +156,15 @@ function JobBoard() {
   }, [key]);
   const { canSave } = useSavedJobs(); // students only
   const savedSearches = useNewMatches(canSave);
+  // "Match my preferences": the student's preferences (/account) as the
+  // filters, the order kept. Only when one of them has a value.
+  const myPrefs = useMyPreferences(canSave);
+  const withPrefs = myPrefs.loaded && hasPreferences(myPrefs.prefs);
+  function matchPreferences() {
+    setBox(null);
+    const prefs = readFilters(new URLSearchParams(toJobsParams(myPrefs.prefs)));
+    setParams(withView(filtersToParams({ ...prefs, sort: filters.sort })), { replace: true });
+  }
 
   // ---- The map: where it looks, and searching the area it shows.
   const desktop = useMedia(DESKTOP);
@@ -394,6 +405,11 @@ function JobBoard() {
               : t('jobs.count', { count: jobs.length })
             : status === 'loading' ? t('jobs.loading') : ''}
         </span>
+        {withPrefs && (
+          <div className="prefs-match">
+            <button type="button" className="btn btn-secondary btn-sm" onClick={matchPreferences}>{t('prefs.match')}</button>
+          </div>
+        )}
         {box && !desktop && (
           <button type="button" className="btn-link" onClick={() => setBox(null)}>{t('jobs.showAll')}</button>
         )}
