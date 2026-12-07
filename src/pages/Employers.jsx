@@ -33,8 +33,8 @@ export default function Employers() {
         <HeroArt />
       </div>
       <div className="employers">
-        <section className="employers-intro" aria-labelledby="employers-title">
-          <h2 className="employers-first">{t('employers.freeTitle')}</h2>
+        <section className="employers-intro" aria-labelledby="employers-intro-title">
+          <h2 className="employers-first" id="employers-intro-title">{t('employers.freeTitle')}</h2>
           <p>{t('employers.freeText')}</p>
           <h2>{t('employers.reviewTitle')}</h2>
           <RouteSteps className="employers-steps" steps={[t('employers.step1'), t('employers.step2'), t('employers.step3')]} />

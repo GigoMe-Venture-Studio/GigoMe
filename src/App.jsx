@@ -1,6 +1,7 @@
 import { Suspense, lazy } from 'react';
 import { Navigate, Routes, Route } from 'react-router';
 import SiteHeader from './components/SiteHeader.jsx';
+import SkipLink from './components/SkipLink.jsx';
 import SiteFooter from './components/SiteFooter.jsx';
 import { FeedbackProvider } from './components/Feedback.jsx';
 import ScrollToTop from './components/ScrollToTop.jsx';
@@ -42,6 +43,7 @@ export default function App() {
   useLang();
   return (
     <FeedbackProvider>
+      <SkipLink />
       <ScrollToTop />
       <EmailLanguageSync />
       <RouteMeta />
