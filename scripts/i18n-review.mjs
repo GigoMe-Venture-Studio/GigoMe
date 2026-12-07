@@ -26,6 +26,7 @@ const PAGES = [
   [/^seo\./, 'Browser tab titles and search results'],
   [/^legal\./, '/privacy and /terms'],
   [/^home\./, '/ (home page)'],
+  [/^jobs\.freq\./, 'How often: /jobs filter, job cards, job pages, the job form and preferences'],
   [/^jobs\./, '/jobs'],
   [/^jobPage\./, '/jobs/<id> (job page)'],
   [/^jobCard\./, 'Job cards'],
@@ -40,6 +41,7 @@ const PAGES = [
   [/^welcome\./, '/welcome'],
   [/^(account|myData)\./, '/account'],
   [/^profile\./, '/welcome and /account (profile fields)'],
+  [/^prefs\./, '/account, / and /jobs (student preferences)'],
   [/^signup\./, 'After signing up (confirmation)'],
   [/^termsBox\./, 'Terms checkbox'],
   [/^logout\./, 'Log out'],
@@ -52,7 +54,8 @@ const PAGES = [
   [/^(saved|student)\./, '/saved'],
   [/^admin\./, '/admin (moderation)'],
   [/^(how|faq)\./, '/how-it-works'],
-  [/^safety\./, '/safety']
+  [/^safety\./, '/safety'],
+  [/^partners\./, '/partners']
 ];
 export const pageOf = (key) => (PAGES.find(([re]) => re.test(key)) || [null, 'Other'])[1];
 

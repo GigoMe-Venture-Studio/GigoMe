@@ -5,6 +5,7 @@ import SaveButton from './SaveButton.jsx';
 import {
   CATEGORY_LABEL,
   ITALIAN_LABEL,
+  frequencyTag,
   JOB_TYPE_LABEL,
   hoursLabel,
   isExample,
@@ -34,6 +35,8 @@ export default function JobCard({ job, distance = null, save = true }) {
   const t = useT();
   const metro = metroLabel(job);
   const when = scheduleItems(job);
+  // "One-off, Sat 13 Dec" or "Recurring", with the schedule tags so it wraps with them.
+  const freq = frequencyTag(job);
   const example = isExample(job);
   const company = job.companies ? job.companies.name : '';
   const pay = payLabel(job);
@@ -64,6 +67,7 @@ export default function JobCard({ job, distance = null, save = true }) {
             {ITALIAN_LABEL[job.italian_level]}
           </span>
           {when.map((w) => <span key={w.value} className="tag tag-when">{w.label}<span className="sr-only">, {w.hours}</span></span>)}
+          {freq && <span className="tag tag-freq">{freq}</span>}
           {metro && <span className="tag tag-metro">{metro}</span>}
         </div>
         <div className="role-meta">

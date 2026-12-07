@@ -85,6 +85,7 @@
 .dash-expiry { margin-top: var(--s1); font-size: 14px; color: var(--muted); }
 .dash-expiry-soon { color: var(--ink); font-weight: 600; }
 .dash-expiry-old { color: var(--ink); }
+.dash-freq { margin-top: var(--s1); font-size: 14px; }
 .dash-action-done { font-weight: 600; }
 .dash-action-done:empty { display: none; }
 .dash-job-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
@@ -123,9 +124,10 @@
    so one column on phones and two from 560px, to keep each definition on one line. */
 .check-grid-when { grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 560px) { .check-grid-when { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.check-when { align-items: flex-start; padding: 4px 0; }
-.check-when input { margin-top: 4px; }
-.check-when-def { display: block; font-size: 14px; color: var(--muted); }
+.check-when, .check-freq { align-items: flex-start; padding: 4px 0; }
+.check-when input, .check-freq input { margin-top: 4px; }
+.check-freq input { accent-color: var(--accent); }
+.check-when-def, .check-freq-def { display: block; font-size: 14px; color: var(--muted); }
 .dash-followers-hint { display: block; margin-top: 2px; font-weight: 400; }
 
 /* The job form's "Preview": the real job page under a banner. */

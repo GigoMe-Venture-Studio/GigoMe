@@ -205,7 +205,7 @@ async function newPage(b, opts = {}, mockOpts = {}) {
   // ---- 6. /admin: flags
   { const ctx = await b.newContext(desk);
     const { log } = await amock(ctx, { admin: true, noAreaLive: [{ id: ID(9), title: 'Old cashier job', created_at: new Date(Date.now() - 864e5 * 20).toISOString(), companies: { name: 'Old Shop', status: 'approved' } }],
-      extraJobs: [{ id: 'pj9', title: 'On-site, no area', description: 'x', job_type: 'gig', location: 'Navigli', remote: false, hours_per_week: 5, pay: '€10/h', italian_level: 'none', start_date: null, expires_at: new Date(Date.now() + 864e5 * 30).toISOString(), status: 'pending', created_at: new Date().toISOString(), review_note: null, reviewed_at: null, company_id: 'c3', area_id: null, schedule: ['weekends'], pay_unit: 'hour', pay_min: 10 }] });
+      extraJobs: [{ id: 'pj9', title: 'On-site, no area', description: 'x', job_type: 'gig', location: 'Navigli', remote: false, hours_per_week: 5, pay: '€10/h', italian_level: 'none', start_date: null, expires_at: new Date(Date.now() + 864e5 * 30).toISOString(), status: 'pending', created_at: new Date().toISOString(), review_note: null, reviewed_at: null, company_id: 'c3', area_id: null, schedule: ['weekends'], frequency: 'recurring', pay_unit: 'hour', pay_min: 10 }] });
     const p = await ctx.newPage(); await p.goto(E + '/login'); await login(p); await p.goto(E + '/admin'); await p.waitForSelector('#admin-no-area');
     ok((await p.innerText('#admin-no-area')).includes('Old cashier job') && (await p.innerText('#admin-no-area')).includes('Old Shop'), 'live job without an area listed');
     ok((await p.innerText('.admin-summary')).includes('1 live job is missing an area, a schedule or structured pay'), 'summary mentions it');

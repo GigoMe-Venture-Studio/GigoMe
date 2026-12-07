@@ -11,6 +11,7 @@ import { deleteMyAccount, endDeletedSession, fetchAccount } from '../lib/account
 import { collectMyData, downloadJson } from '../lib/myData.js';
 import { CONTACT_EMAIL } from '../lib/contact.js';
 import PasswordFields from '../components/PasswordFields.jsx';
+import PreferencesSection from '../components/PreferencesSection.jsx';
 import { hasPassword, passwordProblem, passwordProblemMessage, setPassword } from '../lib/password.js';
 import { useT } from '../lib/useLang.js';
 
@@ -80,7 +81,10 @@ function AccountPage({ user, onLeaving }) {
           : t('account.fixedNoteDeclared', { email: CONTACT_EMAIL })}
       </p>
 
-      <ProfileForm userId={user.id} account={account} student={!isCompany} />
+      <ProfileForm userId={user.id} account={account} student={!isCompany}
+        onSaved={(fields) => setState((s) => ({ ...s, account: { ...s.account, ...fields } }))} />
+
+      {!isCompany && <PreferencesSection profile={account} />}
 
       <PasswordSection email={user.email} />
 
@@ -91,7 +95,7 @@ function AccountPage({ user, onLeaving }) {
   );
 }
 
-function ProfileForm({ userId, account, student }) {
+function ProfileForm({ userId, account, student, onSaved }) {
   const [values, setValues] = useState({
     fullName: account.full_name || '',
     degree: account.degree_level || '',
@@ -116,6 +120,7 @@ function ProfileForm({ userId, account, student }) {
       await saveProfile(userId, fields);
       setValues((v) => ({ ...v, fullName: fields.full_name }));
       announceProfileChange();
+      onSaved(fields);
       setStatus({ kind: 'saved', message: 'account.saved' });
     } catch {
       setStatus({ kind: 'error', message: 'account.saveError' });

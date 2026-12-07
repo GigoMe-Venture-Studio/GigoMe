@@ -19,7 +19,7 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   service visitors' browsers talk to (HANDOVER.md, section 7b).
 - `src/main.jsx`, `src/App.jsx`: entry point and router. Routes: `/` (home),
   `/jobs`, `/jobs/:id`, `/companies/:id`, `/saved`, `/account`, `/login`, `/welcome`, `/privacy`, `/terms`,
-  `/how-it-works`, `/safety`,
+  `/how-it-works`, `/safety`, `/partners`,
   `/employers`, `/employers/setup`, `/dashboard`, `/dashboard/jobs/new`,
   `/dashboard/jobs/:id/edit`, `/admin` and `*` (404). `/about` only
   redirects to `/`: there is no About page, and no team names, biographies or
@@ -38,7 +38,9 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   e.g. a job list still loading, is tall enough). Don't
   add placeholder pages for features that aren't built.
 - Job board: `src/pages/Jobs.jsx` (list, filters kept in the URL:
-  `?q=&area=&category=&type=&remote=yes|no&italian=none|basic&hours=&when=&lang=`
+  `?q=&area=&category=&type=&remote=yes|no&italian=none|basic&hours=&freq=one_off|recurring&when=&lang=`
+  (`freq`: "How often", a select in the folded panel, `frequency=eq.`;
+  jobs without a value never match it);
   (`when` and `lang`: comma lists from `SCHEDULES` and `LANGUAGES` in
   `src/lib/jobs.js`, written in list order, matched with PostgREST `ov`;
   flexible jobs always match a `when` filter; `minpay` = 1–30 €/h on
@@ -142,6 +144,25 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   inside each "When" tag on job pages (the tag may wrap, never cut off), on
   each box of the job form, and for screen readers on job cards (no room:
   the first job must fit on a 320×568 screen).
+- `/partners` (`src/pages/Partners.jsx`, styles in `partners.css`, loaded
+  only when opened; "Partners" / "Partner" in the header, the Menu panel
+  and the footer): the title and the lead "Organisations that help GigoMe
+  reach students and employers in Milan. They don't run GigoMe." in the
+  tint band, then the visible partners as rows (not cards): the logo in
+  its own colours on white, never recoloured or filtered, at most 64px
+  tall, `alt=""` (the name is next to it), the name, one line
+  (`partners.<id>` in en.json and it.json; the name is never translated)
+  and "Visit website" (`safeHttpUrl()`, a new tab, `rel="noopener
+  noreferrer"`); then "Become a partner" (associations, student groups
+  and business networks write to `CONTACT_EMAIL`). The list is
+  `src/lib/partners.js` (no imports, unit-tested): `{ id, name, url, logo,
+  visible }`, logos are files in `public/partners/` (never from another
+  host). Only `visible: true` partners render (`visiblePartners()`), and
+  a partner is set visible only after its written permission: until then
+  nothing about it is shown or requested (checked in `partners.test.js`).
+  With none visible, the page is the lead and "Become a partner" only.
+  `tests/unit/partners.test.mjs` fails if a visible partner has no https
+  website, no logo file or no line in both languages.
 - `/how-it-works` (`src/pages/HowItWorks.jsx`: questions that open, native
   `<details>` in `Faq.jsx`, for students and for employers) and `/safety`
   ("Staying safe", `src/pages/Safety.jsx`), styles in `info.css`, loaded only
@@ -306,6 +327,36 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   search" into "Save this search to see new matches in Saved jobs."
   (`jobs.saveSearchHint`, the first words the button). Checked in
   `notifications.test.js`.
+- Preferences (students only; no change at sign-up, /welcome stays as it
+  is): `src/lib/preferences.js` (no imports, unit-tested: the seven keys
+  `area`, `category`, `when`, `freq`, `italian`, `minpay`, `lang`, the same
+  names and values as the /jobs filters; a key with an empty value is "No
+  preference" and counts as answered; `toJobsParams()` keeps only the ones
+  with a value, a /jobs query as it stands; `completeness()`: full name,
+  degree, graduation year and the seven, 10% each) and
+  `src/lib/myPreferences.js` (the database: one `saved_searches` row with
+  `is_preferences`, name "Preferences", never shown; a new row the first
+  time, then only `params`; "Clear my preferences" deletes it;
+  `useMyPreferences()`). Store nothing that isn't a /jobs filter. The row is
+  never on /saved, never in the "Saved jobs" number and never a saved
+  search for "Save this search" (`student.js` and `newMatches.js` ask for
+  `is_preferences=eq.false`); "Download my data" includes it with
+  `is_preferences`. /account: "What you're looking for" (`#preferences`,
+  `PreferencesSection.jsx`): "Your profile is {n}% complete" with a native
+  `<progress>` (`ProfileProgress.jsx`), the lead "Optional. We use this only
+  to show you matching jobs first. Employers never see it.", the seven
+  fields each with "No preference" (selects; chips for When and Languages
+  at work), "Save preferences" and "Clear my preferences". Home, logged-in
+  students only, above "Newest jobs" and never in the hero: under 100% the
+  invitation on the tint (bar, sentence, "Add preferences" to
+  /account#preferences); with a preference that has a value, "For you"
+  (up to 3 live jobs from `fetchJobs()` with those filters, cards without
+  Save, "See all" to /jobs with them; none: "Nothing matches all your
+  preferences right now." and "See all jobs"). /jobs: "Match my
+  preferences" (secondary) next to the count, on its own line under it on
+  phones; it sets the filters to the preferences and keeps the order.
+  Logged out and company accounts see none of it and nothing is asked.
+  Styles in `preferences.css`. Checked in `preferences.test.js`.
 - Paid part-time jobs and gigs only: no internships and nothing unpaid
   anywhere (job types gig, part-time, other; pay per hour, month or
   project). GigoMe is for all university students in Milan, not only
@@ -343,10 +394,26 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   `navigator.share`, else "Copy link" with a confirmation (or the link shown
   to copy by hand). Schedule tags sit next to the Italian tag on cards so the
   first job still fits on a 320×568 screen.
+- "How often" (`jobs.frequency`: `one_off`, `recurring`; `FREQUENCIES`,
+  `FREQUENCY_LABEL` in `src/lib/jobs.js`; the words are `jobs.freq.*`,
+  shared with the student preferences: "Una tantum" / "Ricorrente" in
+  Italian, never "occasionale", which suggests the "prestazione
+  occasionale" contract). A plain `.tag-freq` right after the schedule tags
+  on cards (same row, so it wraps with them) and job pages:
+  `frequencyTag()`, "One-off, Sat 13 Dec" (`shortDateLabel()` of
+  `start_date`, in the current language: "Una tantum, sab 13 dic"), "One-off"
+  without a date, "Recurring"; no tag without a value. The job form asks
+  it with two radios that say what each means (required to submit, like
+  the database); for one-off, the start date is "Date (or first day)" and
+  required to submit (the form's rule only). The dashboard shows "Add how
+  often this job happens" (a link to the edit page) on every job without a
+  value except rejected ones; /admin shows it in the review and flags a
+  pending job without it ("No frequency", Publish off: `missingInfo()`).
+  Checked in `frequency.test.js`.
 - `src/components/PageShell.jsx`: the `<main>` frame for every page except
   the home page. `src/components/SiteFooter.jsx`: the footer on every page
   (rendered once in `App.jsx`: "For employers" when logged out, "How it
-  works", "Staying safe", the legal texts and "Give feedback", and icon
+  works", "Staying safe", "Partners", the legal texts and "Give feedback", and icon
   links to GigoMe's LinkedIn and Instagram: our own inline SVGs, named for
   screen readers (`footer.linkedin` / `footer.instagram`), a new tab with
   `rel="noopener noreferrer"`; nothing is loaded from either site). Their
@@ -496,7 +563,8 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   header and the phone menu; logged out goes to `/login?next=/account`).
   Email and university are read-only; students also see "Student status"
   ("Verified by your university email" or "Not verified: you told us when
-  you signed up"). "Delete my account" first shows a
+  you signed up") and, under their details, "What you're looking for"
+  (#preferences, "Preferences" above). "Delete my account" first shows a
   reminder with "Keep my account" and "Delete my account" side by side, then
   needs DELETE typed,
   calls `delete_my_account()` (`src/lib/account.js`), goes to `/` with "Your
@@ -575,7 +643,7 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   `App.jsx`): the logo (`public/brand/header-wordmark.webp`, 30px high, or
   `header-mark.webp` under 360px; alt "GigoMe", links to `/`), the "EN | IT"
   switch (from 440px; under 440px only in the Menu panel), Jobs
-  (`/jobs`), then: logged out, "For employers" and "Student login" ("Area
+  (`/jobs`), Partners (`/partners`), then: logged out, "For employers" and "Student login" ("Area
   studenti" in Italian; the button opens `/login`, the student login only,
   a white pill on the plum bar, and on `/employers` outlined like Menu, so
   "Log in or register your company" is the filled one there); a
@@ -588,7 +656,12 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   EN | IT with a lilac underline on the active one, the login as a white
   pill). Under 768px the bar is a compact plum pill holding "Student login"
   and Menu, and the header stays 64px tall; the links move into a Menu
-  panel (with a dot on Menu while "Saved jobs" has a number). Don't add links for
+  panel (with a dot on Menu while "Saved jobs" has a number). The bar's
+  links never wrap (`white-space: nowrap`); from 768 to 1023px their
+  spacing is tighter (header.css) so Jobs, Partners and the third link fit
+  beside EN | IT and the login or the name and "Log out", in Italian too,
+  and the name is what truncates (checked at 768px in `partners.test.js`).
+  Don't add links for
   features that don't exist yet (no "Create profile" or "Post a role").
 - Feedback: `src/components/Feedback.jsx` (`FeedbackProvider` in `App.jsx`)
   puts a fixed "Feedback" button at the bottom right of every page (under
@@ -605,7 +678,9 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   tuo", "Le tue" in plum through `<accent>` inside `home.title`'s `<line>`s,
   the only heading with a coloured word; the search as a white card with
   `--float`; from 1024px a 7/5 split with `HeroArt`), keyword + "No Italian
-  needed" search that opens `/jobs` with those filters, the 5 newest live jobs (cards
+  needed" search that opens `/jobs` with those filters, for logged-in
+  students the preferences invitation and "For you" ("Preferences" above),
+  the 5 newest live jobs (cards
   without Save buttons), "Map of current jobs" (`HomeMap`), "How it works"
   (a tint band: the student steps as `RouteSteps`, the employer block
   beside them from 768px).
@@ -627,7 +702,8 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   and at 375px (checked in `feedback.test.js`).
 - `src/styles/site.css`: tokens, base styles and shared components; page
   styles live next to it (`auth.css`, `header.css`, `jobs.css`, `examples.css`, `monogram.css`, `logos.css`, `home.css`, `feedback.css`,
-  `account.css`, `employer.css`, `admin.css`, `error.css`, `signup.css`, `info.css`).
+  `account.css`, `employer.css`, `admin.css`, `error.css`, `signup.css`, `info.css`,
+  `partners.css`, `preferences.css`).
   No CSS framework. Palette (tokens in site.css, nothing outside them):
   `--plum` #49326A (header bar, footer, the home hero's accent word, route
   lines and stops, secondary buttons), `--purple` #845AB4 (`--accent`:
@@ -643,7 +719,7 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   `--t-page` 31 / 39 from 768px, `--t-hero` clamp(39px, 6vw, 61px)),
   sentence case, left-aligned. Page titles sit in a full-width tint band:
   `.page-head` on the block holding the title and lead (/jobs, job pages,
-  company pages, /saved, /how-it-works, /safety). Job cards are white with
+  company pages, /saved, /how-it-works, /safety, /partners). Job cards are white with
   a mist hairline and 12px corners; the edge turns plum on hover, nothing
   moves. `src/components/RouteSteps.jsx`: steps that happen in order as a
   plum route with numbered stops (home "How it works", /employers' review
@@ -1002,6 +1078,12 @@ Schema rules
   `saved_search_params_locked`, everyone included).
 - `jobs.frequency` (`one_off`, `recurring`, nullable): readable like the
   rest of a job, written by owners (same column grants as `schedule`).
+  Required to submit or publish (trigger `job_frequency_required`,
+  migration `20261206210000`, admins included; fires only when status or
+  frequency change, so jobs live or in review before it keep working and
+  can be edited or closed; nothing was filled in for them). The security
+  check gives every test job a frequency (keep doing that for new test
+  jobs); `tests/db/legacy-frequency.sql` covers jobs from before the rule.
 - `admin_stats()` and `kpis.sql` count as students only student accounts
   that entered their code (`auth.users.email_confirmed_at` set): a profile
   is created as soon as someone asks for a code.

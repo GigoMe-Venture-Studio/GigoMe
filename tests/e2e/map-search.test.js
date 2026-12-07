@@ -57,7 +57,7 @@ const card = (p, t) => p.locator('.job-list li', { hasText: t });
     await p.selectOption('select[name=area_id]', '16'); await p.fill('input[name=apply_url]', 'nebbia.it/jobs');
     await p.click('button:has-text("Submit for review")'); await p.waitForTimeout(300);
     ok((await txt(p, 'main')).includes('Choose the category.'), 'submit needs a category');
-    await p.check('input[name=schedule][value=weekends]');
+    await p.check('input[name=schedule][value=weekends]'); await p.check('input[name=frequency][value=recurring]');
     await p.selectOption('select[name=pay_unit]', 'hour'); await p.fill('input[name=pay_min]', '11');
     await p.selectOption('select[name=category]', 'hospitality'); await p.click('button:has-text("Submit for review")'); await p.waitForTimeout(900);
     const post = log.req.find((x) => x.method === 'POST' && x.path === '/rest/v1/jobs');

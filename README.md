@@ -25,8 +25,8 @@ reach them.
 ## What GigoMe does
 
 - **For students:** browse paid part-time jobs, gigs and tutoring,
-  filtered by keyword, area, job type, schedule, pay, hours and how much
-  Italian is needed (including "No Italian needed"). No internships and
+  filtered by keyword, area, job type, schedule, how often (one-off or
+  recurring), pay, hours and how much Italian is needed (including "No Italian needed"). No internships and
   no unpaid roles.
 - **For employers:** businesses and private people (a family looking for a
   tutor, someone who needs a dog walker) list roles for free from their
@@ -52,15 +52,17 @@ What exists today:
 | Students | Employers | Platform |
 | --- | --- | --- |
 | Log in with a university email and a 6-digit code, no password | Log in at `/employers` with a work email and a 6-digit code, set up the company | The team approves companies and reviews every job (publish, request changes, reject) |
-| Browse live jobs by keyword, area, category, job type, remote, Italian level and hours, as a list or on a map with the metro lines (search as the map moves, sort by distance from your location, which stays on your device); "New" and nearest-metro badges; a small map on each job page; public company pages | Company name, description and website shown on each job | Only emails from listed university domains get a student account |
+| Browse live jobs by keyword, area, category, job type, remote, Italian level, hours and how often (one-off or recurring, with the date of a one-off on its tag), as a list or on a map with the metro lines (search as the map moves, sort by distance from your location, which stays on your device); "New" and nearest-metro badges; a small map on each job page; public company pages | Company name, description and website shown on each job | Only emails from listed university domains get a student account |
 | "Apply" on each job once logged in: opens the employer's application page or an email to them | Dashboard: company status, jobs with their status and reviewer notes, apply clicks on live jobs | Jobs disappear from the site when they expire or are closed |
-| | Write jobs (drafts while the company is in review), with the area (required for on-site jobs) and an optional pin on the map (or the area only, for a private home), submit, edit, close, delete drafts | |
+| | Write jobs (drafts while the company is in review), with the area (required for on-site jobs) and an optional pin on the map (or the area only, for a private home), how often it happens (one-off, with its date, or recurring; required to submit), submit, edit, close, delete drafts | |
 | Free, always | | Apply clicks are counted per job (never "applications": GigoMe doesn't see whether anyone applied) |
 | Send feedback from any page (logged-in users) | | Feedback is readable only by admins |
 | Save jobs, save searches (with "N new since your last visit"), follow companies, and see the jobs you opened, all under "Saved jobs" and only for you; no emails | Follower count on the dashboard (never who) | |
 | Filter by minimum pay (€/h, with monthly pay counted by its hourly equivalent) and sort by highest pay; filter by when the job happens and the languages used at work; share a job (the phone's share sheet, or "Copy link") | Preview a job exactly as students will see it before submitting | |
 | Report a job (scam, illegal, misleading, discriminatory, other) | | `/admin`: review companies and jobs with a checklist, handle reports; every decision logged with who and when |
+| Optional preferences on `/account` ("What you're looking for": area, category, when, how often, Italian, minimum pay, languages, each with "No preference") with how complete the profile is; logged-in students then get "For you" (up to 3 matching jobs) on the home page and "Match my preferences" on `/jobs`. Only for them: employers never see it | | |
 | Edit your profile, download your data (a JSON file) and delete your account on `/account` | "Expires in N days" and "Extend by 60 days" on the dashboard; download the company's data | Deleting an account removes the profile and feedback; apply clicks stay, anonymous |
+| A `/partners` page: the organisations that help GigoMe reach students and employers, and how to become a partner | Business networks can become partners too (write to hello@gigome.org) | A partner is listed only once it is marked visible, after its written permission; logos are our own files |
 | | | Security headers (a strict Content-Security-Policy), daily limits against abuse, links and emails checked by the database; our numbers at the top of `/admin`; a friendly error page; titles, descriptions and job data for search engines |
 
 
@@ -119,8 +121,8 @@ companies and a compliant way of operating.
 | Path | What it is |
 | --- | --- |
 | [`index.html`](index.html) | The page shell: `<head>` (title, link previews) and the `#root` element React mounts into. The fonts are self-hosted (`@fontsource-variable/schibsted-grotesk` for text, `@fontsource/poppins` for headings, buttons and pay, imported in `src/main.jsx`). |
-| [`src/main.jsx`](src/main.jsx), [`src/App.jsx`](src/App.jsx) | React entry point and router: `/` (home), `/jobs`, `/jobs/:id`, `/companies/:id`, `/saved`, `/account`, `/employers`, `/employers/setup`, `/dashboard` (and its job form), `/admin`, `/login`, `/welcome`, `/privacy`, `/terms`, and a 404 page for any other path. `/about` redirects to the home page. |
-| [`src/pages/`](src/pages) | `Home.jsx` (hero search, the newest jobs, how it works), `Jobs.jsx` and `JobDetail.jsx` (the job board), `Company.jsx` (public company pages, with Follow), `Saved.jsx` (saved jobs, saved searches, followed companies, jobs you opened), `Login.jsx` (student login with a 6-digit email code), `Welcome.jsx` (first-time profile details), `Account.jsx` (edit your profile, delete your account), `Employers.jsx`, `EmployerSetup.jsx`, `Dashboard.jsx` and `JobEditor.jsx` (the employer side), `Admin.jsx` (moderation, admins only), `Privacy.jsx` and `Terms.jsx` (placeholders) and `NotFound.jsx`. |
+| [`src/main.jsx`](src/main.jsx), [`src/App.jsx`](src/App.jsx) | React entry point and router: `/` (home), `/jobs`, `/jobs/:id`, `/companies/:id`, `/saved`, `/account`, `/employers`, `/employers/setup`, `/dashboard` (and its job form), `/admin`, `/login`, `/welcome`, `/privacy`, `/terms`, `/how-it-works`, `/safety`, `/partners`, and a 404 page for any other path. `/about` redirects to the home page. |
+| [`src/pages/`](src/pages) | `Home.jsx` (hero search, the newest jobs, how it works), `Jobs.jsx` and `JobDetail.jsx` (the job board), `Company.jsx` (public company pages, with Follow), `Saved.jsx` (saved jobs, saved searches, followed companies, jobs you opened), `Login.jsx` (student login with a 6-digit email code), `Welcome.jsx` (first-time profile details), `Account.jsx` (edit your profile, delete your account), `Employers.jsx`, `EmployerSetup.jsx`, `Dashboard.jsx` and `JobEditor.jsx` (the employer side), `Admin.jsx` (moderation, admins only), `Privacy.jsx` and `Terms.jsx` (placeholders), `Partners.jsx` (the organisations that help GigoMe, and how to become one) and `NotFound.jsx`. |
 | [`src/components/`](src/components) | Shared React parts: the site header and footer (every page), the feedback button and panel (every page), the page frame, the job card used on the home page and `/jobs`, the hero illustration (`HeroArt.jsx`), the numbered route of steps (`RouteSteps.jsx`), the configuration error message. |
 | [`src/lib/`](src/lib) | `supabase.js` (the Supabase client), `auth.js` (login logic), `jobs.js` (job board queries), `links.js` (safe links, emails and redirects), `seo.js` (titles and search-engine data), `myData.js` ("Download my data"), `feedback.js` (sends feedback), `useSession.js`, `contact.js`, and more. |
 | [`src/styles/`](src/styles) | `site.css` (tokens, base styles and shared components), `auth.css` (login, privacy and terms pages), `header.css` (the site header), `jobs.css` (the job board), `home.css` (the home page), `feedback.css` (the feedback button and panel), `account.css` (the account page), `employer.css` (the employer side) and `admin.css` (moderation and job reports). |

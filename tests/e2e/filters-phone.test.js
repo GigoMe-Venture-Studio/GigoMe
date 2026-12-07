@@ -35,7 +35,7 @@ const shownSelects = (p) => p.$$eval('.job-filters select', (els) => els.filter(
     if (name === 'iPhone SE') await p.screenshot({ path: OUT + '/se-closed.png' });
     await t.click();
     ok(await t.getAttribute('aria-expanded') === 'true', name + ': expanded after tap');
-    ok((await shownSelects(p)).join() === 'area,category,type,italian,remote,hours', name + ': all six selects shown: ' + (await shownSelects(p)).join());
+    ok((await shownSelects(p)).join() === 'area,category,type,italian,remote,hours,freq', name + ': all seven selects shown: ' + (await shownSelects(p)).join());
     await p.selectOption('select[name=italian]', 'none'); await p.waitForTimeout(400);
     await p.selectOption('select[name=type]', 'part_time'); await p.waitForTimeout(400);
     ok(await t.getAttribute('aria-expanded') === 'true', name + ': stays open while choosing');
@@ -78,7 +78,7 @@ const shownSelects = (p) => p.$$eval('.job-filters select', (els) => els.filter(
     ok(await p.getByLabel('Keyword').count() === 1 && await p.getByLabel('Area').count() === 1, w + ': keyword and area still labelled for screen readers');
     ok(await p.$eval('body', (e) => e.scrollWidth <= innerWidth), w + ': no sideways scroll');
     await t.click();
-    ok(await t.getAttribute('aria-expanded') === 'true' && (await shownSelects(p)).join() === 'area,category,type,italian,remote,hours', w + ': open: every select shown: ' + (await shownSelects(p)).join());
+    ok(await t.getAttribute('aria-expanded') === 'true' && (await shownSelects(p)).join() === 'area,category,type,italian,remote,hours,freq', w + ': open: every select shown: ' + (await shownSelects(p)).join());
     await p.selectOption('select[name=italian]', 'none'); await p.waitForTimeout(400);
     await p.click('.job-filters .chip:has-text("Weekends")'); await p.waitForTimeout(400);
     ok((await p.innerText('.job-filters-toggle .filter-count')) === '2' && (await p.innerText('.job-filters-toggle .sr-only')).trim() === ', 2 active', w + ': count 2');

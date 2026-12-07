@@ -6,9 +6,14 @@ import RouteSteps from '../components/RouteSteps.jsx';
 import { SectionErrorBoundary } from '../components/ErrorBoundary.jsx';
 import { supabase } from '../lib/supabase.js';
 import { CONTACT_EMAIL } from '../lib/contact.js';
-import { cleanKeyword, fetchJobs, fetchMapJobs, filtersToParams } from '../lib/jobs.js';
+import { cleanKeyword, fetchJobs, fetchMapJobs, filtersToParams, readFilters } from '../lib/jobs.js';
 import { fetchAreas } from '../lib/areas.js';
 import { useT } from '../lib/useLang.js';
+import { useSession } from '../lib/useSession.js';
+import { fetchProfile } from '../lib/auth.js';
+import { useMyPreferences } from '../lib/myPreferences.js';
+import { completeness, hasPreferences, toJobsParams } from '../lib/preferences.js';
+import ProfileProgress from '../components/ProfileProgress.jsx';
 
 // The map code (MapLibre) is only downloaded once the map is about to scroll
 // into view: see HomeMap.
@@ -40,6 +45,8 @@ export default function Home() {
           <HeroArt />
         </section>
       </div>
+
+      <StudentHome />
 
       <section className="wrap home-newest" aria-labelledby="newest-title">
         <div className="newest-head">
@@ -146,6 +153,97 @@ function HeroSearch() {
       </label>
       <button type="submit" className="btn btn-primary btn-lg">{t('home.search')}</button>
     </form>
+  );
+}
+
+// Logged-in students only, above "Newest jobs" (never in the hero, so the
+// first screen is the same for everyone): how complete their profile is,
+// with "Add preferences" while it's under 100%, and "For you", up to 3 live
+// jobs matching their preferences, when they have one with a value. Logged
+// out and company accounts get nothing here, and nothing is asked for them.
+function StudentHome() {
+  const { session } = useSession();
+  const userId = session ? session.user.id : null;
+  const [profile, setProfile] = useState(null);
+  useEffect(() => {
+    setProfile(null);
+    if (!userId) return undefined;
+    let active = true;
+    fetchProfile(userId)
+      .then((p) => active && setProfile(p && p.account_type === 'student' ? p : null))
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [userId]);
+  const { loaded, prefs } = useMyPreferences(Boolean(profile));
+  if (!profile || !loaded) return null;
+  const percent = completeness(profile, prefs);
+  return (
+    <>
+      {percent < 100 && <PreferencesNudge percent={percent} />}
+      {hasPreferences(prefs) && <ForYou prefs={prefs} />}
+    </>
+  );
+}
+
+function PreferencesNudge({ percent }) {
+  const t = useT();
+  return (
+    <div className="wrap home-prefs">
+      <div className="prefs-nudge">
+        <ProfileProgress percent={percent} text={t('prefs.homeNudge', { n: percent })} />
+        <Link className="btn btn-secondary prefs-nudge-btn" to="/account#preferences">{t('prefs.add')}</Link>
+      </div>
+    </div>
+  );
+}
+
+// The /jobs list with the student's preferences as its filters, first 3
+// (real listings first, as fetchJobs() orders them).
+function ForYou({ prefs }) {
+  const t = useT();
+  const params = toJobsParams(prefs);
+  const key = new URLSearchParams(params).toString();
+  const [state, setState] = useState({ status: 'loading', jobs: [] });
+  useEffect(() => {
+    let active = true;
+    setState({ status: 'loading', jobs: [] });
+    fetchJobs(readFilters(new URLSearchParams(key)), { limit: 3 })
+      .then((jobs) => active && setState({ status: 'ready', jobs }))
+      .catch(() => active && setState({ status: 'error', jobs: [] }));
+    return () => {
+      active = false;
+    };
+  }, [key]);
+  const link = '/jobs?' + new URLSearchParams(filtersToParams(readFilters(new URLSearchParams(key)))).toString();
+  const { status, jobs } = state;
+  // Can't be loaded: "Newest jobs" is right under it.
+  if (status === 'error') return null;
+  return (
+    <section className="wrap home-for-you" aria-labelledby="for-you-title">
+      <div className="newest-head">
+        <h2 className="section-title" id="for-you-title">{t('prefs.forYou')}</h2>
+      </div>
+      {status === 'loading' ? (
+        <p className="muted home-jobs-note">{t('home.loadingJobs')}</p>
+      ) : jobs.length ? (
+        <>
+          <ul className="role-list job-list">
+            {jobs.map((job) => (
+              // No Save buttons, as under "Newest jobs".
+              <JobCard key={job.id} job={job} save={false} />
+            ))}
+          </ul>
+          <Link className="see-all" to={link}>{t('prefs.seeAll')}</Link>
+        </>
+      ) : (
+        <div className="empty-state">
+          <p>{t('prefs.noMatch')}</p>
+          <Link className="see-all" to="/jobs">{t('home.seeAll')}</Link>
+        </div>
+      )}
+    </section>
   );
 }
 

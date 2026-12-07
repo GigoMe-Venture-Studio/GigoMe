@@ -10,7 +10,7 @@ import { useNewMatches } from '../lib/newMatches.js';
 import { badgeText } from '../lib/searchMatch.js';
 
 // The site header on every page: the GigoMe logo (the G alone on narrow
-// phones), Jobs, then
+// phones), Jobs, Partners, then
 //   logged out: "For employers" and "Student login" (a white pill on the
 //   plum bar; on /employers outlined, like Menu: there the only filled
 //   button is the one to the employer login);
@@ -75,6 +75,7 @@ export default function SiteHeader() {
   }, [menuOpen]);
 
   const jobsCurrent = pathname === '/jobs' || pathname.startsWith('/jobs/');
+  const partnersCurrent = pathname === '/partners';
   const accountCurrent = pathname === '/account';
   const employersCurrent = pathname === '/employers' || pathname.startsWith('/employers/');
   const onEmployers = pathname === '/employers';
@@ -110,6 +111,7 @@ export default function SiteHeader() {
         <div className="header-bar">
         <nav className="main-nav" aria-label={t('header.mainNav')}>
           <Link to="/jobs" aria-current={jobsCurrent ? 'page' : undefined}>{t('header.jobs')}</Link>
+          <Link to="/partners" aria-current={partnersCurrent ? 'page' : undefined}>{t('header.partners')}</Link>
           {extra && <Link to={extra.to} aria-label={extraLabel} aria-current={extra.current ? 'page' : undefined}>{extraContent}</Link>}
         </nav>
         <div className="header-actions">
@@ -154,6 +156,7 @@ export default function SiteHeader() {
       {menuOpen && (
         <nav className="menu-panel" id="menu-panel" aria-label={t('header.mobileNav')}>
           <Link to="/jobs" aria-current={jobsCurrent ? 'page' : undefined} onClick={() => setMenuOpen(false)}>{t('header.jobs')}</Link>
+          <Link to="/partners" aria-current={partnersCurrent ? 'page' : undefined} onClick={() => setMenuOpen(false)}>{t('header.partners')}</Link>
           {extra && (
             <Link to={extra.to} aria-label={extraLabel} aria-current={extra.current ? 'page' : undefined} onClick={() => setMenuOpen(false)}>
               {extraContent}

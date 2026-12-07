@@ -9,11 +9,14 @@ import { fetchAreas } from '../lib/areas.js';
 import { distanceLabel, inBounds, inLimits, mapParam, metresBetween, readMapParam } from '../lib/geo.js';
 import { useSavedJobs } from '../lib/saved.js';
 import { useNewMatches } from '../lib/newMatches.js';
+import { useMyPreferences } from '../lib/myPreferences.js';
+import { hasPreferences, toJobsParams } from '../lib/preferences.js';
 import { useT } from '../lib/useLang.js';
 import { labelMap } from '../lib/i18n.js';
 import { saveSearch, searchParamsText, searchSummary } from '../lib/student.js';
 import {
   CATEGORIES,
+  FREQUENCIES,
   JOB_TYPES,
   LANGUAGES,
   MAX_HOURS_OPTIONS,
@@ -36,7 +39,7 @@ const JobsMap = lazy(() => import('../components/JobsMap.jsx'));
 const isMappable = (j) => !j.remote && j.latitude != null && j.longitude != null;
 // Every filter but the keyword. Behind the "Filters" button: all of them on
 // phones; from 768px the area sits next to the keyword, so all but the area.
-const FOLDED_FILTERS = ['area', 'category', 'type', 'italian', 'remote', 'hours', 'when', 'lang', 'minpay'];
+const FOLDED_FILTERS = ['area', 'category', 'type', 'italian', 'remote', 'hours', 'freq', 'when', 'lang', 'minpay'];
 const DESKTOP = '(min-width: 900px)'; // list and map side by side
 const WIDE = '(min-width: 768px)'; // the area next to the keyword
 const isSet = (filters, name) => (Array.isArray(filters[name]) ? filters[name].length > 0 : Boolean(filters[name]));
@@ -153,6 +156,15 @@ function JobBoard() {
   }, [key]);
   const { canSave } = useSavedJobs(); // students only
   const savedSearches = useNewMatches(canSave);
+  // "Match my preferences": the student's preferences (/account) as the
+  // filters, the order kept. Only when one of them has a value.
+  const myPrefs = useMyPreferences(canSave);
+  const withPrefs = myPrefs.loaded && hasPreferences(myPrefs.prefs);
+  function matchPreferences() {
+    setBox(null);
+    const prefs = readFilters(new URLSearchParams(toJobsParams(myPrefs.prefs)));
+    setParams(withView(filtersToParams({ ...prefs, sort: filters.sort })), { replace: true });
+  }
 
   // ---- The map: where it looks, and searching the area it shows.
   const desktop = useMedia(DESKTOP);
@@ -347,6 +359,15 @@ function JobBoard() {
             ))}
           </select>
         </label>
+        <label className="field">
+          {t('jobs.freq.label')}
+          <select className="select" name="freq" value={filters.freq} onChange={(e) => setFilter('freq', e.target.value)}>
+            <option value="">{t('jobs.any')}</option>
+            {FREQUENCIES.map(([value, label]) => (
+              <option key={value} value={value}>{label}</option>
+            ))}
+          </select>
+        </label>
         <MinPay value={filters.minpay} onChange={(v) => setFilter('minpay', v)} />
         <fieldset className="chip-filter">
           <legend>
@@ -384,6 +405,11 @@ function JobBoard() {
               : t('jobs.count', { count: jobs.length })
             : status === 'loading' ? t('jobs.loading') : ''}
         </span>
+        {withPrefs && (
+          <div className="prefs-match">
+            <button type="button" className="btn btn-secondary btn-sm" onClick={matchPreferences}>{t('prefs.match')}</button>
+          </div>
+        )}
         {box && !desktop && (
           <button type="button" className="btn-link" onClick={() => setBox(null)}>{t('jobs.showAll')}</button>
         )}
