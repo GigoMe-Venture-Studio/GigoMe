@@ -14,6 +14,7 @@ import { fetchProfile } from '../lib/auth.js';
 import { useMyPreferences } from '../lib/myPreferences.js';
 import { completeness, hasPreferences, toJobsParams } from '../lib/preferences.js';
 import ProfileProgress from '../components/ProfileProgress.jsx';
+import { useMedia } from '../lib/useMedia.js';
 
 // The map code (MapLibre) is only downloaded once the map is about to scroll
 // into view: see HomeMap.
@@ -31,6 +32,10 @@ export default function Home() {
   const [newestShown, setNewestShown] = useState(false);
   const t = useT();
   const email = <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>;
+  // Logged-in students: the invitation sits above "Newest jobs" from 768px
+  // and under them on phones, so the first job is on the first screen there.
+  const { nudge, forYou } = useStudentHome();
+  const wide = useMedia(WIDE);
   return (
     <main>
       <DeletedNotice />
@@ -46,7 +51,8 @@ export default function Home() {
         </section>
       </div>
 
-      <StudentHome />
+      {wide && nudge}
+      {forYou}
 
       <section className="wrap home-newest" aria-labelledby="newest-title">
         <div className="newest-head">
@@ -54,6 +60,8 @@ export default function Home() {
         </div>
         <NewestJobs onShown={setNewestShown} />
       </section>
+
+      {!wide && nudge}
 
       {newestShown && <HomeMap />}
 
@@ -156,12 +164,14 @@ function HeroSearch() {
   );
 }
 
-// Logged-in students only, above "Newest jobs" (never in the hero, so the
-// first screen is the same for everyone): how complete their profile is,
-// with "Add preferences" while it's under 100%, and "For you", up to 3 live
-// jobs matching their preferences, when they have one with a value. Logged
-// out and company accounts get nothing here, and nothing is asked for them.
-function StudentHome() {
+// Logged-in students only (never in the hero, so the first screen is the
+// same for everyone): how complete their profile is, with "Add preferences"
+// while it's under 100% (above "Newest jobs" from 768px, under them on
+// phones), and "For you", up to 3 live jobs matching their preferences, when
+// they have one with a value (above "Newest jobs"). Logged out and company
+// accounts get nothing here, and nothing is asked for them.
+const WIDE = '(min-width: 768px)';
+function useStudentHome() {
   const { session } = useSession();
   const userId = session ? session.user.id : null;
   const [profile, setProfile] = useState(null);
@@ -177,14 +187,12 @@ function StudentHome() {
     };
   }, [userId]);
   const { loaded, prefs } = useMyPreferences(Boolean(profile));
-  if (!profile || !loaded) return null;
+  if (!profile || !loaded) return { nudge: null, forYou: null };
   const percent = completeness(profile, prefs);
-  return (
-    <>
-      {percent < 100 && <PreferencesNudge percent={percent} />}
-      {hasPreferences(prefs) && <ForYou prefs={prefs} />}
-    </>
-  );
+  return {
+    nudge: percent < 100 ? <PreferencesNudge percent={percent} /> : null,
+    forYou: hasPreferences(prefs) ? <ForYou prefs={prefs} /> : null
+  };
 }
 
 function PreferencesNudge({ percent }) {
