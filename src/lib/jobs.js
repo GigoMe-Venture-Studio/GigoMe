@@ -28,6 +28,13 @@ export const LANGUAGE_LABEL = labelMap('language', LANGUAGE_VALUES);
 export const PAY_UNITS = labelPairs('payUnit', ['hour', 'month', 'project']);
 export const PAY_UNIT_LABEL = labelMap('payUnit', ['hour', 'month', 'project']);
 export const MAX_MIN_PAY = 30; // the "Minimum pay" slider goes from €0 to €30 an hour
+// Values allowed by jobs.frequency: how often a job happens. Optional on
+// drafts and on jobs that went live before it was asked; required to submit
+// or publish (migration 20261206210000_job_frequency_required.sql).
+// Labels: jobs.freq.* (also used by the student preferences).
+const FREQUENCY_VALUES = ['one_off', 'recurring'];
+export const FREQUENCIES = labelPairs('jobs.freq', FREQUENCY_VALUES);
+export const FREQUENCY_LABEL = labelMap('jobs.freq', FREQUENCY_VALUES);
 // In the order of the list, so labels always read the same way.
 export const languageLabels = (job) => LANGUAGES.filter(([v]) => (job.languages || []).includes(v)).map(([, l]) => l);
 
@@ -35,7 +42,7 @@ export const languageLabels = (job) => LANGUAGES.filter(([v]) => (job.languages 
 // them, never select *).
 const LIST_COLUMNS =
   'id, title, job_type, location, remote, hours_per_week, pay, pay_unit, pay_min, pay_max, pay_hourly, italian_level, created_at, ' +
-  'category, published_at, schedule, languages, is_example, ' +
+  'category, published_at, schedule, languages, frequency, start_date, is_example, ' +
   'area_id, latitude, longitude, show_exact_location, nearest_station_m, areas(name), metro_stations(name, lines)';
 
 // A search keyword, reduced to letters, numbers, spaces, hyphens and
@@ -58,7 +65,7 @@ function readList(value, allowed) {
 }
 
 // Filters live in the URL (?q=barista&area=3&type=part_time&remote=yes&italian=none&hours=20
-// &when=weekends,weekday_evenings&lang=en,es)
+// &when=weekends,weekday_evenings&lang=en,es&freq=one_off)
 // so a filtered list can be shared. Unknown values are ignored. area is an
 // areas.id (see src/lib/areas.js).
 export function readFilters(params) {
@@ -69,6 +76,7 @@ export function readFilters(params) {
   const italian = params.get('italian');
   const hours = Number(params.get('hours'));
   const minpay = Number(params.get('minpay'));
+  const freq = params.get('freq');
   return {
     q: cleanKeyword(params.get('q')),
     area: Number.isInteger(area) && area >= 1 && area <= 32767 ? String(area) : '',
@@ -79,6 +87,7 @@ export function readFilters(params) {
     hours: Number.isInteger(hours) && hours >= 1 && hours <= 40 ? String(hours) : '',
     when: readList(params.get('when'), SCHEDULES),
     lang: readList(params.get('lang'), LANGUAGES),
+    freq: FREQUENCY_VALUES.includes(freq) ? freq : '',
     minpay: Number.isInteger(minpay) && minpay >= 1 && minpay <= MAX_MIN_PAY ? String(minpay) : '',
     // With a minimum pay, jobs without an hourly equivalent (paid per
     // project, pay not specified) are hidden unless asked for.
@@ -100,6 +109,7 @@ export function filtersToParams(filters) {
   // In the list's order, so the same choice always gives the same link.
   if (filters.when && filters.when.length) out.when = SCHEDULES.map(([v]) => v).filter((v) => filters.when.includes(v)).join(',');
   if (filters.lang && filters.lang.length) out.lang = LANGUAGES.map(([v]) => v).filter((v) => filters.lang.includes(v)).join(',');
+  if (filters.freq) out.freq = filters.freq;
   if (filters.minpay) out.minpay = filters.minpay;
   if (filters.minpay && filters.nohourly) out.nohourly = 'yes';
   if (filters.sort) out.sort = filters.sort;
@@ -108,7 +118,7 @@ export function filtersToParams(filters) {
 export function hasFilters(filters) {
   return Boolean(
     filters.q || filters.area || filters.category || filters.type || filters.remote || filters.italian || filters.hours ||
-      (filters.when && filters.when.length) || (filters.lang && filters.lang.length) || filters.minpay
+      (filters.when && filters.when.length) || (filters.lang && filters.lang.length) || filters.freq || filters.minpay
   );
 }
 
@@ -228,6 +238,8 @@ function filtered(query, filters) {
   // When: any chosen time, and flexible jobs always fit.
   if (filters.when && filters.when.length) query = query.overlaps('schedule', [...new Set([...filters.when, 'flexible'])]);
   if (filters.lang && filters.lang.length) query = query.overlaps('languages', filters.lang);
+  // How often: jobs without a value don't match.
+  if (filters.freq) query = query.eq('frequency', filters.freq);
   if (filters.ids) query = query.in('id', filters.ids);
   if (filters.type) query = query.eq('job_type', filters.type);
   if (filters.remote === 'yes') query = query.eq('remote', true);
@@ -252,7 +264,7 @@ export async function fetchJob(id) {
   if (!UUID.test(id || '')) return null;
   // The job page also needs the station's position, for its small map.
   const columns = LIST_COLUMNS.replace('metro_stations(name, lines)', 'metro_stations(name, lines, latitude, longitude)');
-  const { data, error } = await liveJobs(columns + ', description, start_date, expires_at, companies!inner(id, name, website, description, status, is_example)')
+  const { data, error } = await liveJobs(columns + ', description, expires_at, companies!inner(id, name, website, description, status, is_example)')
     .eq('id', id)
     .maybeSingle();
   if (error) throw error;
@@ -387,6 +399,26 @@ export function postedLabel(iso) {
 export function dateLabel(isoDate) {
   const [y, m, d] = String(isoDate).split('-').map(Number);
   return longDate(new Date(y, m - 1, d));
+}
+// "Sat 13 Dec" / "sab 13 dic": a short date for tags, in the current language.
+export function shortDateLabel(isoDate) {
+  const [y, m, d] = String(isoDate).split('-').map(Number);
+  if (!y || !m || !d) return '';
+  const date = new Date(y, m - 1, d);
+  // Each part on its own: toLocaleDateString would add a comma or a dot.
+  const weekday = date.toLocaleDateString(locale(), { weekday: 'short' }).replace(/\.$/, '');
+  const month = date.toLocaleDateString(locale(), { month: 'short' }).replace(/\.$/, '');
+  return `${weekday} ${d} ${month}`; // i18n-ignore: a date built from its localised parts
+}
+// The "How often" tag: "One-off, Sat 13 Dec" (with its first day when it has
+// one), "One-off" or "Recurring"; '' for a job without a value (no tag).
+export function frequencyTag(job) {
+  if (!job || !FREQUENCY_VALUES.includes(job.frequency)) return '';
+  if (job.frequency === 'one_off' && job.start_date) {
+    const day = shortDateLabel(job.start_date);
+    if (day) return t('jobs.freq.oneOffOn', { date: day });
+  }
+  return FREQUENCY_LABEL[job.frequency];
 }
 // "3 December 2026" / "3 dicembre 2026".
 export const longDate = (date) => new Date(date).toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' });

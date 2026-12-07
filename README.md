@@ -25,8 +25,8 @@ reach them.
 ## What GigoMe does
 
 - **For students:** browse paid part-time jobs, gigs and tutoring,
-  filtered by keyword, area, job type, schedule, pay, hours and how much
-  Italian is needed (including "No Italian needed"). No internships and
+  filtered by keyword, area, job type, schedule, how often (one-off or
+  recurring), pay, hours and how much Italian is needed (including "No Italian needed"). No internships and
   no unpaid roles.
 - **For employers:** businesses and private people (a family looking for a
   tutor, someone who needs a dog walker) list roles for free from their
@@ -52,9 +52,9 @@ What exists today:
 | Students | Employers | Platform |
 | --- | --- | --- |
 | Log in with a university email and a 6-digit code, no password | Log in at `/employers` with a work email and a 6-digit code, set up the company | The team approves companies and reviews every job (publish, request changes, reject) |
-| Browse live jobs by keyword, area, category, job type, remote, Italian level and hours, as a list or on a map with the metro lines (search as the map moves, sort by distance from your location, which stays on your device); "New" and nearest-metro badges; a small map on each job page; public company pages | Company name, description and website shown on each job | Only emails from listed university domains get a student account |
+| Browse live jobs by keyword, area, category, job type, remote, Italian level, hours and how often (one-off or recurring, with the date of a one-off on its tag), as a list or on a map with the metro lines (search as the map moves, sort by distance from your location, which stays on your device); "New" and nearest-metro badges; a small map on each job page; public company pages | Company name, description and website shown on each job | Only emails from listed university domains get a student account |
 | "Apply" on each job once logged in: opens the employer's application page or an email to them | Dashboard: company status, jobs with their status and reviewer notes, apply clicks on live jobs | Jobs disappear from the site when they expire or are closed |
-| | Write jobs (drafts while the company is in review), with the area (required for on-site jobs) and an optional pin on the map (or the area only, for a private home), submit, edit, close, delete drafts | |
+| | Write jobs (drafts while the company is in review), with the area (required for on-site jobs) and an optional pin on the map (or the area only, for a private home), how often it happens (one-off, with its date, or recurring; required to submit), submit, edit, close, delete drafts | |
 | Free, always | | Apply clicks are counted per job (never "applications": GigoMe doesn't see whether anyone applied) |
 | Send feedback from any page (logged-in users) | | Feedback is readable only by admins |
 | Save jobs, save searches (with "N new since your last visit"), follow companies, and see the jobs you opened, all under "Saved jobs" and only for you; no emails | Follower count on the dashboard (never who) | |

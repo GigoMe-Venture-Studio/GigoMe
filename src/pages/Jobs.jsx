@@ -14,6 +14,7 @@ import { labelMap } from '../lib/i18n.js';
 import { saveSearch, searchParamsText, searchSummary } from '../lib/student.js';
 import {
   CATEGORIES,
+  FREQUENCIES,
   JOB_TYPES,
   LANGUAGES,
   MAX_HOURS_OPTIONS,
@@ -36,7 +37,7 @@ const JobsMap = lazy(() => import('../components/JobsMap.jsx'));
 const isMappable = (j) => !j.remote && j.latitude != null && j.longitude != null;
 // Every filter but the keyword. Behind the "Filters" button: all of them on
 // phones; from 768px the area sits next to the keyword, so all but the area.
-const FOLDED_FILTERS = ['area', 'category', 'type', 'italian', 'remote', 'hours', 'when', 'lang', 'minpay'];
+const FOLDED_FILTERS = ['area', 'category', 'type', 'italian', 'remote', 'hours', 'freq', 'when', 'lang', 'minpay'];
 const DESKTOP = '(min-width: 900px)'; // list and map side by side
 const WIDE = '(min-width: 768px)'; // the area next to the keyword
 const isSet = (filters, name) => (Array.isArray(filters[name]) ? filters[name].length > 0 : Boolean(filters[name]));
@@ -344,6 +345,15 @@ function JobBoard() {
             <option value="">{t('jobs.anyHours')}</option>
             {MAX_HOURS_OPTIONS.map((h) => (
               <option key={h} value={String(h)}>{t('jobs.upToHours', { hours: h })}</option>
+            ))}
+          </select>
+        </label>
+        <label className="field">
+          {t('jobs.freq.label')}
+          <select className="select" name="freq" value={filters.freq} onChange={(e) => setFilter('freq', e.target.value)}>
+            <option value="">{t('jobs.any')}</option>
+            {FREQUENCIES.map(([value, label]) => (
+              <option key={value} value={value}>{label}</option>
             ))}
           </select>
         </label>

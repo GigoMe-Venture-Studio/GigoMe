@@ -277,6 +277,12 @@ the `moderation_log` table).
   map, "When" or "Minimum pay" searches. Ask the employer to edit the job
   (it goes back to review). Pending jobs missing any of them are flagged and
   can't be published.
+- **How often (one-off or recurring):** required to submit or publish since
+  December 2026. Jobs live before then have none and stay live (they aren't
+  in the list above, which would hold every one of them); they don't match
+  the "How often" filter, and their employers see "Add how often this job
+  happens" on the dashboard. A job in review without it is flagged "No
+  frequency" and can't be published: request changes.
 - **Students:** how many signed up with a university email on the list
   (verified) and how many with another email and told us their university
   (not checked), per university. Under it, the names typed under "Other",

@@ -179,6 +179,10 @@ Job lists and job pages (labels),area.elsewhere,Elsewhere in Milan,Altrove a Mil
 /jobs,jobs.minPayHint,Monthly pay counts by its hourly equivalent.,La paga mensile conta per il suo equivalente orario.
 /jobs,jobs.when,When,Quando
 /jobs,jobs.whenNote,flexible jobs always match,orari flessibili sempre inclusi
+"How often: /jobs filter, job cards, job pages, the job form and preferences",jobs.freq.label,How often,Con che frequenza
+"How often: /jobs filter, job cards, job pages, the job form and preferences",jobs.freq.one_off,One-off,Una tantum
+"How often: /jobs filter, job cards, job pages, the job form and preferences",jobs.freq.recurring,Recurring,Ricorrente
+"How often: /jobs filter, job cards, job pages, the job form and preferences",jobs.freq.oneOffOn,"One-off, {date}","Una tantum, {date}"
 /jobs,jobs.languages,Languages at work,Lingue sul lavoro
 /jobs,jobs.inArea_one,{count} job in this map area,{count} offerta in quest'area della mappa
 /jobs,jobs.inArea_other,{count} jobs in this map area,{count} offerte in quest'area della mappa
@@ -227,6 +231,7 @@ Job lists and job pages (labels),area.elsewhere,Elsewhere in Milan,Altrove a Mil
 /jobs,jobs.filterWord.italian,Italian,italiano
 /jobs,jobs.filterWord.remote,remote,da remoto
 /jobs,jobs.filterWord.hours,hours per week,ore a settimana
+/jobs,jobs.filterWord.freq,how often,frequenza
 /jobs,jobs.filterWord.when,days and times,giorni e orari
 /jobs,jobs.filterWord.lang,languages,lingue
 /jobs,jobs.filterWord.minpay,minimum pay,paga minima
@@ -664,6 +669,8 @@ Log out,logout.busy,Logging out…,Uscita in corso…
 /dashboard,dashboard.reviewNote,Note from the reviewer,Nota della revisione
 /dashboard,dashboard.edit,Edit,Modifica
 /dashboard,dashboard.editAria,Edit {title},Modifica {title}
+/dashboard,dashboard.addFrequency,Add how often this job happens,Indica con che frequenza si lavora
+/dashboard,dashboard.addFrequencyAria,Add how often {title} happens,Indica con che frequenza si lavora per {title}
 /dashboard,dashboard.extend,Extend by 60 days,Proroga di 60 giorni
 /dashboard,dashboard.extendAria,Extend {title} by 60 days,Proroga {title} di 60 giorni
 /dashboard,dashboard.extendTitle,"Shown until 60 days from today, no new review","Visibile per 60 giorni da oggi, senza nuova revisione"
@@ -762,6 +769,9 @@ Dettagli pratici:
 /dashboard/jobs (job form),editor.osmCredit,"Address search by Nominatim, © OpenStreetMap contributors","Ricerca indirizzi con Nominatim, © contributori di OpenStreetMap"
 /dashboard/jobs (job form),editor.when,When,Quando
 /dashboard/jobs (job form),editor.whenRequired,"(at least one, to submit)","(almeno uno, per inviarla)"
+/dashboard/jobs (job form),editor.freqRequired,(required to submit),(obbligatoria per inviarla)
+/dashboard/jobs (job form),editor.freqOneOffDef,"Happens once, on one day or a few days in a row","Si svolge una volta sola, in un giorno o in pochi giorni di fila"
+/dashboard/jobs (job form),editor.freqRecurringDef,"Happens regularly, e.g. every week","Si ripete con regolarità, ad esempio ogni settimana"
 /dashboard/jobs (job form),editor.hours,Hours per week,Ore settimanali
 /dashboard/jobs (job form),editor.hoursWarning,Students with a non-EU study permit can usually work up to {hours} hours a week.,Chi studia con un permesso di soggiorno per studio extra UE di solito può lavorare fino a {hours} ore a settimana.
 /dashboard/jobs (job form),editor.hoursHint,From 1 to 40.,Da 1 a 40.
@@ -780,6 +790,8 @@ Dettagli pratici:
 /dashboard/jobs (job form),editor.payNote,Pay note,Nota sulla paga
 /dashboard/jobs (job form),editor.payNotePlaceholder,"e.g. + tips, meals included","es. + mance, pasti inclusi"
 /dashboard/jobs (job form),editor.startDate,Start date,Data di inizio
+/dashboard/jobs (job form),editor.oneOffDate,Date (or first day),Data (o primo giorno)
+/dashboard/jobs (job form),editor.dateRequired,(required to submit),(obbligatoria per inviarla)
 /dashboard/jobs (job form),editor.showUntil,Show until,Mostra fino al
 /dashboard/jobs (job form),editor.endHint,Up to 60 days from today. Empty: 60 days. You can extend it from the dashboard.,Fino a 60 giorni da oggi. Se vuoto: 60 giorni. Puoi prolungarla dalla dashboard.
 /dashboard/jobs (job form),editor.groupApply,How students apply,Come si candidano gli studenti
@@ -815,6 +827,8 @@ Dettagli pratici:
 /dashboard/jobs (job form),editor.errEndFar,Choose a date at most 60 days from today.,Scegli una data entro 60 giorni da oggi.
 /dashboard/jobs (job form),editor.errArea,"Choose the area (or ""Elsewhere in Milan"").","Scegli la zona (o ""Elsewhere in Milan"")."
 /dashboard/jobs (job form),editor.errSchedule,Choose when the job happens (at least one).,Scegli quando si lavora (almeno un'opzione).
+/dashboard/jobs (job form),editor.errFrequency,Choose how often the job happens.,Scegli con che frequenza si lavora.
+/dashboard/jobs (job form),editor.errOneOffDate,"Add the date of a one-off job, or its first day.","Indica la data del lavoro una tantum, o il suo primo giorno."
 /dashboard/jobs (job form),editor.errApplyUrl,Enter a web address like www.yourcompany.it/jobs.,Inserisci un indirizzo web come www.tuaazienda.it/lavora-con-noi.
 /dashboard/jobs (job form),editor.errApplyEmail,That email address doesn't look right.,Questo indirizzo email non sembra corretto.
 /dashboard/jobs (job form),editor.errApply,Add a link or an email address (or both) so students can apply.,"Aggiungi un link o un indirizzo email (o entrambi), così gli studenti possono candidarsi."
@@ -850,6 +864,7 @@ Dettagli pratici:
 /admin (moderation),admin.missing.area,no area,senza zona
 /admin (moderation),admin.missing.schedule,no schedule,senza orari
 /admin (moderation),admin.missing.pay,no structured pay,senza paga strutturata
+/admin (moderation),admin.missing.frequency,no frequency,senza frequenza
 /admin (moderation),admin.verification.university_email,University email,Email universitaria
 /admin (moderation),admin.verification.self_declared,Told us (any email),Dichiarato (qualsiasi email)
 /admin (moderation),admin.loadingQueue,Loading the moderation queue…,Caricamento della coda di moderazione…

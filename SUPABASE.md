@@ -76,7 +76,7 @@ Nobody is ever downgraded automatically: removing a domain changes no one.
 | `profiles` | One row per user: account type, how a student account was verified (`university_email` or `self_declared`), university (or the name typed under "Other") and when a self-declared student answered, name, degree level, graduation year, and which version of the Terms they accepted ("I'm 18 or older and I accept the Terms") and when | Each user sees only their own; admins see all | Users edit only their name, degree level and graduation year. A self-declared student's university is written once by `declare_student()`. The Terms acceptance is written only by `accept_terms()`, with the database's time |
 | `admins` | The user IDs of admins | Nobody through the website or API | Only the team, in the dashboard |
 | `companies` | Employers: name, website, description, contact email, a status (pending, approved or rejected), when the owner accepted the terms (set by the database on creation), `is_example` (a made-up company for testers, see "Example listings" below), and its logo: the approved one (`logo`), one waiting for review (`logo_pending`, with when it was sent and the reviewer's note on the last one not approved), see "Company logos" below | Everyone sees approved companies, with their approved logo; owners see their own; admins see all. The contact email only reaches the owner and admins, through `get_company_contact_email`; a logo waiting for review only reaches them through `my_company_logo` / `admin_pending_logos` | Company accounts create one company and edit its details. Only admins change the status. Only the SQL Editor sets `is_example`. Logos change only through the logo functions (owners send one for review or remove theirs; admins review and set them) |
-| `jobs` | Job listings: title, description, type (gig, part-time, other; no internships), location, remote, hours per week (1 to 40), pay (per hour, per month or per project, always paid; an amount or a range; an hourly equivalent worked out by the database; an optional pay note), Italian level, when it happens (weekday mornings, afternoons, evenings, weekends, flexible), languages used at work (optional), start date, expiry date, status (draft, pending, published, closed, changes requested, rejected), the reviewer's note, who reviewed it and when, when it was closed or rejected (`ended_at`, set by the database, not readable through the API), and `is_example` (a made-up job for testers); how often it happens (`frequency`: `one_off` or `recurring`, optional for now, readable like the rest of the job) | Everyone sees published, unexpired jobs of approved companies; owners see their own (with the reviewer's note); admins see all. Who reviewed a job is not readable through the API | Owners create and edit their own jobs, but can only set draft, pending or closed, and submit (pending) only once their company is approved. Only admins publish, request changes or reject |
+| `jobs` | Job listings: title, description, type (gig, part-time, other; no internships), location, remote, hours per week (1 to 40), pay (per hour, per month or per project, always paid; an amount or a range; an hourly equivalent worked out by the database; an optional pay note), Italian level, when it happens (weekday mornings, afternoons, evenings, weekends, flexible), languages used at work (optional), start date, expiry date, status (draft, pending, published, closed, changes requested, rejected), the reviewer's note, who reviewed it and when, when it was closed or rejected (`ended_at`, set by the database, not readable through the API), and `is_example` (a made-up job for testers); how often it happens (`frequency`: `one_off` or `recurring`, required to submit or publish, readable like the rest of the job) | Everyone sees published, unexpired jobs of approved companies; owners see their own (with the reviewer's note); admins see all. Who reviewed a job is not readable through the API | Owners create and edit their own jobs, but can only set draft, pending or closed, and submit (pending) only once their company is approved. Only admins publish, request changes or reject |
 | `areas` | Milan areas for location search and the map: name and an approximate centre (see the list below). "Elsewhere in Milan" has no centre | Everyone, including logged-out visitors | Only the team, in the dashboard |
 | `metro_stations` | Milan's M1–M5 metro stations: name, lines, coordinates, from the City of Milan's open data (see "Metro stations" below) | Everyone | Only the team: a data migration made by `scripts/fetch-metro-stations.mjs`, or the dashboard |
 | `saved_jobs` | Jobs a student saved to come back to: who, which job, when | Only the student who saved them | That student only (save a live job, remove). Deleted with their account and with the job |
@@ -156,6 +156,20 @@ A few details worth knowing:
   publish a job. Jobs published before this rule have none: they still show,
   but don't match the "When" filter until the employer adds it (/admin lists
   them). Languages used at work are optional.
+- **How often:** one-off (once, on one day or a few days in a row) or
+  recurring (regularly, e.g. every week) is needed to submit or publish a
+  job, admins and the Table Editor included (trigger
+  `job_frequency_required`, migration
+  `20261206210000_job_frequency_required.sql`). Like the schedule, the
+  rule only looks at a job when its status or its frequency changes: jobs
+  that were live or in review before it have none and keep working (they
+  can be edited and closed), but can't be submitted or published again
+  without one. Nothing was filled in for them: their employers see "Add how
+  often this job happens" on the dashboard, and /admin flags a job in review
+  without one (it can't be published). The job form also asks for the date
+  (or first day) of a one-off job; that is the form's rule only, not the
+  database's. Students filter by it on /jobs (`?freq=`); jobs without one
+  don't match.
 - **Publication date:** set by the database the first time a job is
   published (editing and republishing keeps it). Jobs published in the last
   3 days get a "New" badge.
@@ -247,7 +261,8 @@ What they are:
   Brusio Eventi and Ordito Labs. Invented names, meant not to be or resemble
   real Milan businesses or brands; no website, phone or street address.
 - Jobs: realistic titles, pay (about €9 to €16 an hour, as Milan cafés,
-  shops, tutoring centres and events pay students), hours, schedules and
+  shops, tutoring centres and events pay students), hours, schedules, how
+  often (the three-day trade fair is one-off, the rest recurring) and
   descriptions in the job form's structure. Every description starts
   "Example listing: this job isn't real. It's here so you can try GigoMe
   during our test." Locations are the area only, or a pin exactly on a

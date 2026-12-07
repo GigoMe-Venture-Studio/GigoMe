@@ -212,6 +212,14 @@ function JobRow({ job, clicks, onAct }) {
           <StatusTag status={status} table={JOB_STATUS} /> <span className="muted">{JOB_STATUS[status].text}</span>
         </p>
         {expiresIn && <p className={'dash-expiry' + (soon ? ' dash-expiry-soon' : '')}>{expiresIn}</p>}
+        {/* Written before "How often" was asked: needed to submit it again. */}
+        {!job.frequency && status !== 'rejected' && (
+          <p className="dash-freq">
+            <Link to={`/dashboard/jobs/${job.id}/edit`} aria-label={t('dashboard.addFrequencyAria', { title: job.title })}>
+              {t('dashboard.addFrequency')}
+            </Link>
+          </p>
+        )}
         {status === 'expired' && extendable && (
           <p className="dash-expiry dash-expiry-soon">{t('dashboard.canStillExtend', { date: lastExtendDay })}</p>
         )}

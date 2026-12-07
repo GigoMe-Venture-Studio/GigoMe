@@ -38,7 +38,9 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   e.g. a job list still loading, is tall enough). Don't
   add placeholder pages for features that aren't built.
 - Job board: `src/pages/Jobs.jsx` (list, filters kept in the URL:
-  `?q=&area=&category=&type=&remote=yes|no&italian=none|basic&hours=&when=&lang=`
+  `?q=&area=&category=&type=&remote=yes|no&italian=none|basic&hours=&freq=one_off|recurring&when=&lang=`
+  (`freq`: "How often", a select in the folded panel, `frequency=eq.`;
+  jobs without a value never match it);
   (`when` and `lang`: comma lists from `SCHEDULES` and `LANGUAGES` in
   `src/lib/jobs.js`, written in list order, matched with PostgREST `ov`;
   flexible jobs always match a `when` filter; `minpay` = 1–30 €/h on
@@ -343,6 +345,22 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   `navigator.share`, else "Copy link" with a confirmation (or the link shown
   to copy by hand). Schedule tags sit next to the Italian tag on cards so the
   first job still fits on a 320×568 screen.
+- "How often" (`jobs.frequency`: `one_off`, `recurring`; `FREQUENCIES`,
+  `FREQUENCY_LABEL` in `src/lib/jobs.js`; the words are `jobs.freq.*`,
+  shared with the student preferences: "Una tantum" / "Ricorrente" in
+  Italian, never "occasionale", which suggests the "prestazione
+  occasionale" contract). A plain `.tag-freq` right after the schedule tags
+  on cards (same row, so it wraps with them) and job pages:
+  `frequencyTag()`, "One-off, Sat 13 Dec" (`shortDateLabel()` of
+  `start_date`, in the current language: "Una tantum, sab 13 dic"), "One-off"
+  without a date, "Recurring"; no tag without a value. The job form asks
+  it with two radios that say what each means (required to submit, like
+  the database); for one-off, the start date is "Date (or first day)" and
+  required to submit (the form's rule only). The dashboard shows "Add how
+  often this job happens" (a link to the edit page) on every job without a
+  value except rejected ones; /admin shows it in the review and flags a
+  pending job without it ("No frequency", Publish off: `missingInfo()`).
+  Checked in `frequency.test.js`.
 - `src/components/PageShell.jsx`: the `<main>` frame for every page except
   the home page. `src/components/SiteFooter.jsx`: the footer on every page
   (rendered once in `App.jsx`: "For employers" when logged out, "How it
@@ -1002,6 +1020,12 @@ Schema rules
   `saved_search_params_locked`, everyone included).
 - `jobs.frequency` (`one_off`, `recurring`, nullable): readable like the
   rest of a job, written by owners (same column grants as `schedule`).
+  Required to submit or publish (trigger `job_frequency_required`,
+  migration `20261206210000`, admins included; fires only when status or
+  frequency change, so jobs live or in review before it keep working and
+  can be edited or closed; nothing was filled in for them). The security
+  check gives every test job a frequency (keep doing that for new test
+  jobs); `tests/db/legacy-frequency.sql` covers jobs from before the rule.
 - `admin_stats()` and `kpis.sql` count as students only student accounts
   that entered their code (`auth.users.email_confirmed_at` set): a profile
   is created as soon as someone asks for a code.
