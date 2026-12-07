@@ -578,9 +578,9 @@ it. Nobody but the `postgres` role can reach it: no usage or grants for
 it is never added to the API's exposed schemas (Project Settings > API). The
 copies have no keys, triggers or foreign keys, so they never block a delete.
 
-**It must be dropped within 7 days**: deleted accounts live on in it until
-then. The drop is its own migration (`drop schema snapshot_20261206
-cascade`), merged by the owner.
+**Dropped** by `20261206230000_drop_snapshot_20261206.sql` (`drop schema
+snapshot_20261206 cascade`), within the 7 days it was kept: deleted accounts
+no longer live on in it. The restore steps below only work while it exists.
 
 To restore one table, in the SQL Editor (here `jobs`; match on the table's
 primary key):
