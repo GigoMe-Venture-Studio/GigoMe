@@ -14,6 +14,8 @@
 --     user_id is empty); their clicks still count in "Apply clicks".
 --   * Students registered = student accounts that entered their code
 --     (auth.users.email_confirmed_at is set), as admin_stats() counts them.
+--     "Students per university" counts the same way, like the Students
+--     table on /admin (admin_student_counts()).
 --   * Started sign-up, never entered the code = accounts whose code was
 --     asked for but never entered, students and employers separately.
 --   * Test and admin accounts are counted like everyone else.
@@ -61,7 +63,8 @@ from (
   union all
   select 2, 'Students per university', u.name, count(p.id)
   from public.universities u
-  left join public.profiles p on p.university_id = u.id and p.account_type = 'student'
+  left join (public.profiles p join auth.users au on au.id = p.id and au.email_confirmed_at is not null)
+    on p.university_id = u.id and p.account_type = 'student'
   group by u.name
   union all
   select 3, 'Approved companies', '', (select count(*) from public.companies where status = 'approved' and not is_example)

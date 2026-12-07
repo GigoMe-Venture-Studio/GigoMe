@@ -126,6 +126,11 @@ const probe = (sel) => { const b = document.querySelector('.feedback-fab'); cons
     const s1 = await st.locator('tbody tr').nth(1).innerText(), s2 = await st.locator('tbody tr').nth(2).innerText(), s3 = await st.locator('tbody tr').nth(3).innerText();
     ok(s1.includes('No name yet') && s2.includes('Other: Accademia di Brera') && s2.includes('Told us (any email)') && s3.includes('Never') && /University email/.test(s1), 'students: no name, "Other", method and "Never"');
     ok((await st.locator('.admin-pager').innerText()).includes('1–25 of 30'), 'students: range shown');
+    // Sign-ups that never entered their code: listed, marked, not counted (as admin_stats()).
+    const unfinished = await st.locator('tbody tr:has(.admin-unfinished)').evaluateAll((trs) => trs.map((tr) => tr.querySelector('td').innerText.replace(/\s+/g, ' ').trim()));
+    ok(unfinished.join(' | ') === "student4@studbocconi.it Didn't finish sign-up | student7@studbocconi.it Didn't finish sign-up", 'students: sign-ups without their code marked "Didn\'t finish sign-up": ' + unfinished.join(' | '));
+    ok((await st.locator('.admin-accounts-counted').innerText()).trim() === 'Counted: 28 students who entered their code. Not counted: 2 sign-ups that never entered their code.', 'students: only those who entered their code are counted');
+    ok((await p.locator('#admin-students').innerText()).includes('Only students who entered their code are counted.'), 'students table: says who is counted');
     ok(await st.locator('button:has-text("Previous")').isDisabled(), 'students: Previous off on the first page');
     await st.locator('button:has-text("Next")').click(); await p.waitForTimeout(400);
     ok(await st.locator('tbody tr').count() === 5 && (await st.locator('.admin-pager').innerText()).includes('26–30 of 30') && await st.locator('button:has-text("Next")').isDisabled(), 'students: second page of 5');

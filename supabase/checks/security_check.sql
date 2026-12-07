@@ -2541,6 +2541,13 @@ begin
       and exists (select 1 from aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a where a.grantee = 0 and a.privilege_type = 'EXECUTE');
     results := pg_temp.res(results, 'No function of ours can be called by everyone (PUBLIC)', 'none', coalesce(v_err, 'none'), v_err is null);
 
+    -- The one-off snapshot of 6 December 2026 (20261206090000) was dropped by
+    -- 20261206230000: deleted accounts don't live on in a copy.
+    select coalesce((select 'schema ' || nspname || ' exists' from pg_namespace where nspname = 'snapshot_20261206'), 'no such schema')
+      into v_text;
+    results := pg_temp.res(results, 'The snapshot of 6 December 2026 is gone: no schema snapshot_20261206', 'no such schema',
+      v_text, to_regnamespace('snapshot_20261206') is null);
+
     select string_agg(distinct p.proname, ', ' order by p.proname) into v_text
     from pg_proc p join pg_namespace ns on ns.oid = p.pronamespace
     where ns.nspname = 'public'
@@ -3129,10 +3136,13 @@ begin
       v_live    uuid;
       v_who     uuid;
       v_perm    text[] := '{}';
+      v_brera   text;               -- "Accademia di Brera": all / entered their code
     begin
       insert into auth.users (id, email, raw_user_meta_data) values
         (v_sd,      'sd.check@gmail.example',      '{"signup_as":"student"}'),
         (v_sd2,     'sd2.check@gmail.example',     '{"signup_as":"student"}'),
+        -- v_sd, v_sd2 and v_ue entered their code (email_confirmed_at below);
+        -- the others never did, so the /admin numbers leave them out.
         (v_sd3,     'sd3.check@gmail.example',     '{"signup_as":"student"}'),
         (v_sd_up,   'sd.later@check-later.example', '{"signup_as":"student"}'),
         (v_ue,      'ue.check@studbocconi.it',     '{"signup_as":"student"}'),
@@ -3140,6 +3150,7 @@ begin
         (v_co_none, 'co.none@gmail.example',       null),
         (v_ue_co,   'ue.co@studbocconi.it',        '{"signup_as":"company"}'),
         (v_hand,    'hand.check@gmail.example',    '{"signup_as":"student"}');
+      update auth.users set email_confirmed_at = now() where id in (v_sd, v_sd2, v_ue);
 
       select string_agg(p.account_type || '/' || coalesce(p.student_verification, '-') || '/' || coalesce(u.name, '-'), ', ' order by x.n)
         into v_text
@@ -3259,17 +3270,25 @@ begin
 
       perform set_config('request.jwt.claims', jsonb_build_object('sub', v_other, 'role', 'authenticated')::text, true);
       perform set_config('role', 'authenticated', true);
-      select string_agg(name || ' ' || students, ', ') into v_text from public.admin_other_universities() where name ilike 'accademia di brera';
+      select coalesce(string_agg(name || ' ' || students, ', '), 'none') into v_text from public.admin_other_universities() where name ilike 'accademia di brera';
       select v_text || ' | ' || string_agg(verification || '/' || coalesce(university, '-') || ' ' || students, ', ' order by verification, university)
         into v_text from public.admin_student_counts() where university in ('Other', 'Bocconi University', 'Check Later University');
       perform set_config('role', 'none', true);
+      -- Counted independently, as admin_stats() counts: only students who
+      -- entered their code (v_sd3 typed the same "Other" name but never did).
+      select count(*) || '/' || count(*) filter (where u.email_confirmed_at is not null) into v_brera
+      from public.profiles p join auth.users u on u.id = p.id
+      where p.account_type = 'student' and lower(p.other_university) = 'accademia di brera';
       select string_agg(student_verification || '/' || u || ' ' || n, ', ' order by student_verification, u) into v_count_text
       from (select p.student_verification, coalesce(un.name, case when p.other_university is not null then 'Other' end) as u, count(*) as n
-            from public.profiles p left join public.universities un on un.id = p.university_id
-            where p.account_type = 'student' group by 1, 2) x
+            from public.profiles p join auth.users au on au.id = p.id left join public.universities un on un.id = p.university_id
+            where p.account_type = 'student' and au.email_confirmed_at is not null group by 1, 2) x
       where u in ('Other', 'Bocconi University', 'Check Later University');
-      results := pg_temp.res(results, 'admin_other_universities groups the "Other" names (capitals ignored); admin_student_counts splits students by method and university',
-        'Accademia di Brera 2 | ' || v_count_text, v_text, v_text = 'Accademia di Brera 2 | ' || v_count_text and v_count_text like '%self_declared/Other 2%');
+      results := pg_temp.res(results, 'admin_other_universities groups the "Other" names (capitals ignored); admin_student_counts splits students by method and university; both count only students who entered their code',
+        'Accademia di Brera ' || split_part(v_brera, '/', 2) || ' | ' || v_count_text, v_text,
+        v_text = 'Accademia di Brera ' || split_part(v_brera, '/', 2) || ' | ' || v_count_text
+          and split_part(v_brera, '/', 1)::int > split_part(v_brera, '/', 2)::int
+          and v_count_text like '%self_declared/Other %' and v_count_text like '%self_declared/Bocconi University %');
 
       -- /admin: the student and employer account lists (migration 20261127120000).
       -- Read only, admins only.
@@ -3379,6 +3398,27 @@ begin
         v_text = 'students total ' || v_count || ', employers total ' || v_rows || ', pages overlap: 0, newest first: true, rows for limit 1000: ' || least(v_count, 100)
           || ', for limit 0: 1, "%" and "_" as wildcards: 0/0'
         and v_count > 6);
+
+      -- Sign-ups that never entered their code stay listed, marked, and aren't
+      -- counted (migration 20261207120000): total is every match (for
+      -- paging), counted only those who entered their code, as admin_stats().
+      select count(*) filter (where u.email_confirmed_at is not null) into v_rows
+      from public.profiles p join auth.users u on u.id = p.id where p.account_type = 'student';
+      perform set_config('request.jwt.claims', jsonb_build_object('sub', v_other, 'role', 'authenticated')::text, true);
+      perform set_config('role', 'authenticated', true);
+      select string_agg(email || ' ' || case when entered_code then 'entered the code' else 'didn''t finish sign-up' end
+                        || ', total ' || total || ', counted ' || counted, '; ' order by email)
+        into v_text from public.admin_list_students('check@gmail.example');
+      select v_text || ' | all: total ' || max(total) || ', counted ' || max(counted) || ', ' || count(*) filter (where not entered_code) || ' marked on the first page'
+        into v_text from public.admin_list_students(null, 0, 100);
+      perform set_config('role', 'none', true);
+      results := pg_temp.res(results, 'admin_list_students lists sign-ups that never entered their code, marked, and counts only students who entered it',
+        'hand.check@gmail.example didn''t finish sign-up, total 4, counted 2; sd.check@gmail.example entered the code, total 4, counted 2; sd2.check@gmail.example entered the code, total 4, counted 2; sd3.check@gmail.example didn''t finish sign-up, total 4, counted 2 | all: total '
+          || v_count || ', counted ' || v_rows || ', (some) marked on the first page',
+        v_text,
+        v_text like 'hand.check@gmail.example didn''t finish sign-up, total 4, counted 2; sd.check@gmail.example entered the code, total 4, counted 2; sd2.check@gmail.example entered the code, total 4, counted 2; sd3.check@gmail.example didn''t finish sign-up, total 4, counted 2 | all: total '
+          || v_count || ', counted ' || v_rows || ', % marked on the first page'
+        and v_text not like '%, 0 marked on the first page' and v_rows < v_count);
     end;
 
     -- ----------------------------------------------------------------------
@@ -4471,7 +4511,7 @@ begin
       where p.account_type = 'student' and u.email_confirmed_at is not null;
       select count(*)::text into v_c from public.profiles p join auth.users u on u.id = p.id
       where p.account_type = 'student' and u.email_confirmed_at is null;
-      results := pg_temp.res(results, 'admin_stats counts only students who entered their code (the test students never did)',
+      results := pg_temp.res(results, 'admin_stats counts only students who entered their code (most test students never did)',
                              v_b || ', leaving out ' || v_c, v_a || ', leaving out ' || v_c, v_a = v_b and v_c::int > 0);
     end;
 

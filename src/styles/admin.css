@@ -79,3 +79,6 @@
 /* Focused by script when the report form opens or is sent (ReportJob.jsx):
    not controls, so no focus ring. */
 .report-title:focus, .report-done:focus { outline: none; }
+
+/* A student sign-up that never entered its code (listed, not counted). */
+.admin-unfinished { display: flex; width: max-content; margin-top: var(--s1); }

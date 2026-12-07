@@ -55,5 +55,7 @@ grant usage on schema auth to supa;
 grant select, insert, update, delete, trigger, references on auth.users, auth.sessions, auth.identities to supa;
 grant execute on all functions in schema auth to supa;
 alter schema public owner to supa;
--- Supabase's postgres can create schemas (the snapshot of 6 December 2026).
+-- Supabase's postgres can create schemas: 20261206090000 made the snapshot of
+-- 6 December 2026 (20261206230000 drops it again), and a deliberate mistake in
+-- run-check.sh creates it once more to prove the security check notices.
 do $$ begin execute format('grant create on database %I to supa', current_database()); end $$;

@@ -329,6 +329,7 @@ function AdminStudents() {
             </table>
           </div>
           <p className="field-hint">{t('admin.students.hint')}</p>
+          <p className="field-hint">{t('admin.students.counted')}</p>
           <h3 className="admin-subtitle">{t('admin.students.othersTitle')}</h3>
           {data.others.length === 0 ? (
             <p className="muted">{t('admin.noneYet')}</p>
