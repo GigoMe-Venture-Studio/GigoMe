@@ -677,7 +677,11 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
 - `src/pages/Home.jsx`: hero on the tint (two-tone headline: "Your" / "Il
   tuo", "Le tue" in plum through `<accent>` inside `home.title`'s `<line>`s,
   the only heading with a coloured word; the search as a white card with
-  `--float`; from 1024px a 7/5 split with `HeroArt`), keyword + "No Italian
+  `--float`; from 1024px a 7/5 split with `HeroArt`; under 768px the
+  headline at `--t-page` and only the first intro line, `home.subline`
+  (`home.lead` from 768px), so the first job card starts on the first
+  screen at 390x844 and 375x667 for logged-out visitors, English and
+  Italian, checked in `home-map.test.js`), keyword + "No Italian
   needed" search that opens `/jobs` with those filters, for logged-in
   students the preferences invitation and "For you" ("Preferences" above),
   the 5 newest live jobs (cards
