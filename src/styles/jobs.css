@@ -334,6 +334,7 @@ a.save-btn { text-decoration: none; } /* logged out: a link to log in */
 
 /* "Save this search" on /jobs (students) */
 .save-search-open, .save-search-done { margin: calc(-1 * var(--s1)) 0 var(--s3); font-size: 14px; }
+.save-search-done:focus { outline: none; } /* focused by script once saved */
 /* Not saved yet: "Save this search to see new matches in Saved jobs.", the
    rest of the line muted after the button. */
 .save-search-hint-line { color: var(--muted); }

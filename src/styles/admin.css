@@ -75,3 +75,7 @@
 .admin-accounts-table th:first-child { font-weight: 600; }
 .admin-pager { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); margin-top: var(--s3); font-size: 14px; }
 .admin-accounts-list > .field-hint { margin-top: var(--s2); }
+
+/* Focused by script when the report form opens or is sent (ReportJob.jsx):
+   not controls, so no focus ring. */
+.report-title:focus, .report-done:focus { outline: none; }

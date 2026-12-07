@@ -123,7 +123,8 @@ function JobBoard() {
   }, [keyword]);
   function clearFilters() {
     setBox(null);
-    setParams(withView({}), { replace: true });
+    // The order isn't a filter: "Highest pay" stays.
+    setParams(withView(filters.sort ? { sort: filters.sort } : {}), { replace: true });
   }
 
   const filtered = hasFilters(filters);
@@ -588,16 +589,24 @@ function SaveSearch({ filters, areas, hint }) {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState('');
   const [state, setState] = useState({ busy: false, error: '', done: false });
+  // Focus follows the form (its name field, back to the button on Cancel, the
+  // confirmation once saved), so keyboard users don't land at the top.
+  const focusNext = useRef(false);
+  const target = useRef(null);
+  useEffect(() => {
+    if (focusNext.current && target.current) target.current.focus();
+    focusNext.current = false;
+  }, [open, state.done]);
   if (state.done) {
     return (
-      <p className="save-search-done" role="status">
+      <p className="save-search-done" role="status" tabIndex={-1} ref={target}>
         {t('jobs.searchSaved', { link: (s) => <Link to="/saved#saved-searches">{s}</Link> })}
       </p>
     );
   }
   if (!open) {
     const button = (words) => (
-      <button type="button" className="btn-link" onClick={() => { setName(searchSummary(filters, areas).slice(0, 60)); setOpen(true); }}>
+      <button type="button" className="btn-link" ref={target} onClick={() => { setName(searchSummary(filters, areas).slice(0, 60)); focusNext.current = true; setOpen(true); }}>
         {words}
       </button>
     );
@@ -617,6 +626,7 @@ function SaveSearch({ filters, areas, hint }) {
       setState({ busy: true, error: '', done: false });
       try {
         await saveSearch(name, filters);
+        focusNext.current = true;
         setState({ busy: false, error: '', done: true });
       } catch (err) {
         setState({ busy: false, error: err.message, done: false });
@@ -624,11 +634,11 @@ function SaveSearch({ filters, areas, hint }) {
     }}>
       <label className="field save-search-name">
         {t('jobs.searchName')}
-        <input className="input" name="search_name" maxLength={60} value={name} onChange={(e) => setName(e.target.value)} />
+        <input className="input" name="search_name" maxLength={60} value={name} onChange={(e) => setName(e.target.value)} ref={target} />
       </label>
       <div className="save-search-buttons">
         <button type="submit" className="btn btn-primary btn-sm" disabled={state.busy}>{state.busy ? t('jobs.saving') : t('common.save')}</button>
-        <button type="button" className="btn btn-tertiary btn-sm" onClick={() => setOpen(false)}>{t('common.cancel')}</button>
+        <button type="button" className="btn btn-tertiary btn-sm" onClick={() => { focusNext.current = true; setOpen(false); }}>{t('common.cancel')}</button>
       </div>
       <p className="field-hint save-search-hint">{t('jobs.searchHint')}</p>
       {state.error && <p className="err" role="alert">{state.error}</p>}
