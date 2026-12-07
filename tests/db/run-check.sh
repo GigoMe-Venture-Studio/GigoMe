@@ -168,4 +168,7 @@ mistake 'admin_other_universities groups the "Other" names (capitals ignored); a
   "$(break_function 'public.admin_student_counts()' 'and au.email_confirmed_at is not null' '')"
 mistake 'admin_list_students lists sign-ups that never entered their code, marked, and counts only students who entered it' \
   "$(break_function 'public.admin_list_students(text,integer,integer)' 'count(*) filter (where u.email_confirmed_at is not null) over ()' 'count(*) over ()')"
+# December 2026: the search_path row skips only Supabase's rls_auto_enable().
+mistake 'Every SECURITY DEFINER function uses an empty search_path (set search_path = '"''"')' \
+  'alter function public.admin_stats() set search_path = public'
 echo "All checks passed (except Automatic RLS, which only exists on Supabase); nothing left behind."

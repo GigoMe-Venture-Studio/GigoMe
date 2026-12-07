@@ -1237,6 +1237,13 @@ Security check
   function, add checks for it there too, and add a new function callable by
   `authenticated` to the list in "Logged-in users can call exactly these
   functions".
+- Every SECURITY DEFINER function in `public` needs `set search_path = ''`.
+  The one exception is Supabase's own `public.rls_auto_enable()` (automatic
+  RLS; not ours, never change it), skipped only while its config is exactly
+  `search_path=pg_catalog`; the row "Supabase's rls_auto_enable keeps
+  search_path pinned to pg_catalog and anon and authenticated can't call it"
+  checks that (it passes where the function doesn't exist: CI and local).
+  Never add another exception.
 
 Tests (CI: `.github/workflows/tests.yml` on every pull request; no secrets)
 - `tests/unit/` (`node --test tests/unit/*.test.mjs`).
