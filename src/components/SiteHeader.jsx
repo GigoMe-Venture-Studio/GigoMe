@@ -65,7 +65,9 @@ export default function SiteHeader() {
   useEffect(() => {
     if (!menuOpen) return undefined;
     const onKey = (e) => {
-      if (e.key === 'Escape') {
+      // Esc in a dialog opened from the menu ("Log out?") closes the dialog
+      // only: closing the menu too would remove the button focus returns to.
+      if (e.key === 'Escape' && !document.querySelector('dialog[open]')) {
         setMenuOpen(false);
         if (menuButton.current) menuButton.current.focus();
       }
