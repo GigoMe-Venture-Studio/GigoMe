@@ -437,7 +437,7 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   (rendered once in `App.jsx`: the logo, `public/brand/footer-wordmark.webp`
   (the wordmark in white for the plum footer, 30px high, alt "GigoMe",
   links to `/`; rebuilt from `logo-wordmark.png` by `node
-  scripts/build-footer-logo.mjs`), "For employers" when logged out, "How it
+  scripts/build-footer-logo.mjs`), "Post a job" when logged out, "How it
   works", "Staying safe", "Partners", the legal texts and "Give feedback", and icon
   links to GigoMe's LinkedIn and Instagram: our own inline SVGs, 24px in
   44px tap areas, named for
@@ -648,7 +648,9 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   else, review included, is the same, except the words: they read "your
   profile" wherever a business reads "your company" (the confirmation after
   the setup, `CompanySubmitted privatePoster`; the dashboard's heading,
-  status, notes and followers; the job form's approval lines; the
+  status, notes and followers; the job form's approval lines; /account's
+  university line, download and delete texts, "your poster profile":
+  `fetchAccount()` reads the company's `advertiser_type`; the
   `...Private` / `...Profile` keys), checked in `private.test.js`. Their job form: no category picker
   (always `tutoring_education`, one line says so), no place field, pin or
   "Only show the area" (area only; the database drops them too: trigger
@@ -707,14 +709,15 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   `App.jsx`): the logo (`public/brand/header-wordmark.webp`, 30px high, or
   `header-mark.webp` under 360px; alt "GigoMe", links to `/`), the "EN | IT"
   switch (from 440px; under 440px only in the Menu panel), Jobs
-  (`/jobs`), Partners (`/partners`), then: logged out, "For employers" and "Student login" ("Area
+  (`/jobs`), Partners (`/partners`), then: logged out, "Post a job" ("Pubblica un annuncio"; the link to
+  `/employers`, whose title and URL stay) and "Student login" ("Area
   studenti" in Italian; the button opens `/login`, the student login only,
   a white pill on the plum bar, and on `/employers` outlined like Menu, so
   "Log in or register your company" is the filled one there); a
   student, "Saved jobs" (with the number of new jobs for their saved
   searches, "Saved jobs" above), their name (a link to `/account`, truncated when it doesn't fit)
   and "Log out"; a company account, "Dashboard", the company name (a link to
-  `/account`) and "Log out". The footer shows "For employers" when logged
+  `/account`) and "Log out". The footer shows "Post a job" when logged
   out. From 768px the logo sits on the page background and everything else
   in a plum bar with rounded ends (`.header-bar`: links in white Poppins,
   EN | IT with a lilac underline on the active one, the login as a white
@@ -726,7 +729,8 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   beside EN | IT and the login or the name and "Log out", in Italian too,
   and the name is what truncates (checked at 768px in `partners.test.js`).
   Don't add links for
-  features that don't exist yet (no "Create profile" or "Post a role").
+  features that don't exist yet (no "Create profile"; "Post a job" is fine:
+  it opens `/employers`, where posting starts).
 - Feedback: `src/components/Feedback.jsx` (`FeedbackProvider` in `App.jsx`)
   puts a fixed "Feedback" button at the bottom right of every page (under
   768px a round 44px icon, its label kept for screen readers) and opens

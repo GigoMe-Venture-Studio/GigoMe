@@ -96,3 +96,8 @@
   .main-nav a { padding-left: var(--s2); padding-right: var(--s2); }
   .header-actions .header-lang { margin-right: 0; }
 }
+/* "Pubblica un annuncio" runs longer than "Post a job": in Italian the links
+   get the smallest padding there so the login pill stays on the bar. */
+@media (min-width: 768px) and (max-width: 1023px) {
+  html[lang=it] .main-nav a { padding-left: var(--s1); padding-right: var(--s1); }
+}

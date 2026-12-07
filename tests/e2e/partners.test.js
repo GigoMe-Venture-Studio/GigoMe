@@ -58,7 +58,7 @@ const barProblems = (p) => p.evaluate(() => {
     const errs = []; p.on('pageerror', (e) => errs.push(e.message));
     await p.goto(E + '/'); await p.waitForTimeout(400);
     const navs = await p.$$eval('.main-nav a', (as) => as.map((a) => a.textContent.trim() + '->' + a.getAttribute('href')));
-    ok(navs.join(', ') === 'Jobs->/jobs, Partners->/partners, For employers->/employers', 'header: Jobs, Partners, For employers: ' + navs.join(', '));
+    ok(navs.join(', ') === 'Jobs->/jobs, Partners->/partners, Post a job->/employers', 'header: Jobs, Partners, Post a job: ' + navs.join(', '));
     ok((await txt(p, '.site-footer a[href="/partners"]')) === 'Partners', 'footer: Partners');
     await p.click('.main-nav a[href="/partners"]'); await p.waitForSelector('.partners h1');
     ok(path(p) === '/partners' && (await txt(p, '.partners h1')) === 'Partners', 'the header link opens /partners');
@@ -101,7 +101,7 @@ const barProblems = (p) => p.evaluate(() => {
       const link = p.locator('#menu-panel a[href="/partners"]');
       ok((await link.innerText()) === T[lang]['header.partners'], `${lang} ${width}px: the menu has "${T[lang]['header.partners']}"`);
       const items = await p.$$eval('#menu-panel > a', (as) => as.map((a) => a.getAttribute('href')));
-      ok(items.join(',') === '/jobs,/partners,/employers', `${lang} ${width}px: menu order Jobs, Partners, For employers: ${items.join(',')}`);
+      ok(items.join(',') === '/jobs,/partners,/employers', `${lang} ${width}px: menu order Jobs, Partners, Post a job: ${items.join(',')}`);
       await link.click(); await p.waitForSelector('.partners h1');
       ok(path(p) === '/partners' && await p.locator('#menu-panel').count() === 0, `${lang} ${width}px: opens /partners and closes the menu`);
       const cut = await cutOff(p, '.partners, .partners *, .site-header a, .site-header button');

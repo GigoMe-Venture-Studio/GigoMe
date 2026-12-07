@@ -11,7 +11,7 @@ import { badgeText } from '../lib/searchMatch.js';
 
 // The site header on every page: the GigoMe logo (the G alone on narrow
 // phones), Jobs, Partners, then
-//   logged out: "For employers" and "Student login" (a white pill on the
+//   logged out: "Post a job" and "Student login" (a white pill on the
 //   plum bar; on /employers outlined, like Menu: there the only filled
 //   button is the one to the employer login);
 //   student: "Saved jobs" (with the number of new jobs for their saved
@@ -86,7 +86,7 @@ export default function SiteHeader() {
   const { count: newCount } = useNewMatches(who.isStudent);
   const badge = who.isStudent ? badgeText(newCount) : '';
   const label = (who.isCompany && who.company) || who.name || (session ? session.user.email : '');
-  // Logged out: "For employers". Company accounts: "Dashboard".
+  // Logged out: "Post a job". Company accounts: "Dashboard".
   const extra = !session
     ? loading ? null : { to: '/employers', text: t('header.forEmployers'), current: employersCurrent }
     : who.isCompany

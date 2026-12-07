@@ -72,7 +72,7 @@ Everywhere,time.daysAgo_other,{count} days ago,{count} giorni fa
 Everywhere,langSwitch.label,Language,Lingua
 Everywhere,langSwitch.en,English,English
 Everywhere,langSwitch.it,Italiano,Italiano
-Header,header.forEmployers,For employers,Per le aziende
+Header,header.forEmployers,Post a job,Pubblica un annuncio
 Header,header.dashboard,Dashboard,Dashboard
 Header,header.savedJobs,Saved jobs,Offerte salvate
 Header,header.savedJobsNew_one,"Saved jobs, {count} new","Offerte salvate, {count} nuova"
@@ -494,6 +494,7 @@ Job descriptions,description.headingDetails,Practical details,Dettagli pratici
 /account,account.email,Email,Email
 /account,account.university,University,Università
 /account,account.noneCompany,None (company account),Nessuna (account aziendale)
+/account,account.nonePrivate,None (you post as a private person),Nessuna (pubblichi come privato)
 /account,account.none,None,Nessuna
 /account,account.studentStatus,Student status,Status di studente
 /account,account.verified,Verified by your university email,Verificato tramite la tua email universitaria
@@ -509,6 +510,7 @@ Job descriptions,description.headingDetails,Practical details,Dettagli pratici
 /account,account.dataError,We couldn't put your data together. Check your connection and try again.,Non riusciamo a raccogliere i tuoi dati. Controlla la connessione e riprova.
 /account,account.dataTitle,Your data,I tuoi dati
 /account,account.dataTextCompany,"Download a file (JSON) with everything GigoMe holds about your account: your email and profile, your company with its logo, its jobs with how to apply and their apply clicks, and any feedback and reports you sent.","Scarica un file (JSON) con tutto ciò che GigoMe conserva sul tuo account: email e profilo, la tua azienda con il suo logo, le sue offerte con le indicazioni per candidarsi e i relativi clic su ""Candidati"", e i feedback e le segnalazioni che hai inviato."
+/account,account.dataTextPrivate,"Download a file (JSON) with everything GigoMe holds about your account: your email and profile, your poster profile, its jobs with how to apply and their apply clicks, and any feedback and reports you sent.","Scarica un file (JSON) con tutto ciò che GigoMe conserva sul tuo account: email e profilo, il tuo profilo da inserzionista, le sue offerte con le indicazioni per candidarsi e i relativi clic su ""Candidati"", e i feedback e le segnalazioni che hai inviato."
 /account,account.dataTextStudent,"Download a file (JSON) with everything GigoMe holds about you: your email and profile, saved jobs, saved searches, companies you follow, the jobs you opened with ""Apply"", and any feedback and reports you sent.","Scarica un file (JSON) con tutto ciò che GigoMe conserva su di te: email e profilo, offerte salvate, ricerche salvate, aziende che segui, le offerte che hai aperto con ""Candidati"", e i feedback e le segnalazioni che hai inviato."
 /account,account.preparing,Preparing…,Preparazione…
 /account,account.download,Download my data,Scarica i miei dati
@@ -519,6 +521,7 @@ Job descriptions,description.headingDetails,Practical details,Dettagli pratici
 /account,account.delete,Delete my account,Elimina il mio account
 /account,account.deleteBody,"This deletes your account, your profile and any feedback you sent.","Verranno eliminati il tuo account, il tuo profilo e i feedback che hai inviato."
 /account,account.deleteBodyCompany,"Your company, its jobs and how to apply for them are deleted too.","Verranno eliminate anche la tua azienda, le sue offerte e le indicazioni per candidarsi."
+/account,account.deleteBodyPrivate,"Your poster profile, its jobs and how to apply for them are deleted too.","Verranno eliminati anche il tuo profilo da inserzionista, le sue offerte e le indicazioni per candidarsi."
 /account,account.deleteUndone,It can't be undone.,L'operazione non si può annullare.
 /account,account.deleteClicks,"GigoMe counts apply clicks on each job (how often students pressed ""Apply""). Yours stay in those counts, but are no longer linked to you.","Per ogni offerta, GigoMe conta i clic su ""Candidati"" (quante volte gli studenti hanno premuto il pulsante). I tuoi restano in quei conteggi, ma non sono più collegati a te."
 /account,account.typeToConfirm,Type {word} to confirm,Scrivi {word} per confermare
@@ -546,7 +549,7 @@ After signing up (confirmation),signup.loggedInAs,You're logged in as {email}.,H
 After signing up (confirmation),signup.nextTime,"Next time, log in on {page} with this email and your password. Forgot it? You can always ask for a code by email instead.","La prossima volta, accedi {page} con questa email e la tua password. L'hai dimenticata? Puoi sempre farti inviare un codice via email."
 After signing up (confirmation),signup.nextTimeCode,"Next time, enter this email on {page} and we'll send you a new 6-digit code. You can set a password after that login.","La prossima volta, inserisci questa email {page} e ti invieremo un nuovo codice di 6 cifre. Dopo quell'accesso potrai scegliere una password."
 After signing up (confirmation),signup.pageLogin,the login page,nella pagina di accesso
-After signing up (confirmation),signup.pageEmployers,the For employers page,nella pagina Per le aziende
+After signing up (confirmation),signup.pageEmployers,the Post a job page,nella pagina Pubblica un annuncio
 After signing up (confirmation),signup.accountLink,Edit or delete your account,Modifica o elimina il tuo account
 After signing up (confirmation),signup.allSet,"You're all set, {name}.","È tutto pronto, {name}."
 After signing up (confirmation),signup.ready,Your GigoMe account is ready.,Il tuo account GigoMe è pronto.
@@ -1196,7 +1199,7 @@ Dettagli pratici:
 /how-it-works,how.deleteA2,"Some records stay without your name, such as that Apply was pressed on a job, or a report you sent. Anything you sent to an employer stays with them. You can also write to {email}.","Alcuni dati restano senza il tuo nome, come il fatto che è stato premuto ""Candidati"" su un'offerta, o una segnalazione che hai inviato. Ciò che hai inviato a un datore di lavoro resta a lui. Puoi anche scrivere a {email}."
 /how-it-works,how.employersTitle,For employers,Per le aziende
 /how-it-works,how.signupQ,How do I sign up?,Come mi registro?
-/how-it-works,how.signupA1,"Go to <link>For employers</link> and log in with your work email. The first time, we send you a 6-digit code, then you choose a password. University email addresses are for student accounts, and each email has one role: an email that already has a student account can't also be an employer account.","Vai su <link>Per le aziende</link> e accedi con la tua email di lavoro. La prima volta ti mandiamo un codice di 6 cifre, poi scegli una password. Gli indirizzi email universitari sono per gli account studente, e ogni email ha un solo ruolo: un'email che ha già un account studente non può essere anche un account azienda."
+/how-it-works,how.signupA1,"Go to <link>Post a job</link> and log in with your work email. The first time, we send you a 6-digit code, then you choose a password. University email addresses are for student accounts, and each email has one role: an email that already has a student account can't also be an employer account.","Vai su <link>Pubblica un annuncio</link> e accedi con la tua email di lavoro. La prima volta ti mandiamo un codice di 6 cifre, poi scegli una password. Gli indirizzi email universitari sono per gli account studente, e ogni email ha un solo ruolo: un'email che ha già un account studente non può essere anche un account azienda."
 /how-it-works,how.signupA2,"Then tell us about your company: its name, website and a short description, and a contact email that only the GigoMe team sees. Tick the box to accept the Terms. Listing jobs is free.","Poi parlaci della tua azienda: nome, sito web e una breve descrizione, e un'email di contatto che vede solo il team di GigoMe. Spunta la casella per accettare i Termini. Pubblicare offerte è gratis."
 /how-it-works,how.reviewQ,How does the company review work?,Come funziona la revisione dell'azienda?
 /how-it-works,how.reviewA1,"A person at GigoMe reviews every new company before its jobs can go live, usually within 2 working days. Your dashboard shows the status: In review, Approved or Not approved. We don't email you when it changes.","Una persona di GigoMe controlla ogni nuova azienda prima che le sue offerte possano essere pubblicate, di solito entro 2 giorni lavorativi. La tua dashboard mostra lo stato: In revisione, Approvata o Non approvata. Non ti mandiamo email quando cambia."

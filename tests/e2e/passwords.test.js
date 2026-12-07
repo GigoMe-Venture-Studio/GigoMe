@@ -184,7 +184,7 @@ const forget = (p) => p.evaluate(() => localStorage.removeItem('sb-testproj-auth
     await p.fill('input[name=company_name]', 'Cafe Navigli'); await p.check('input[name=accept_terms]'); await p.click('button:has-text("Save company")'); await p.waitForTimeout(400);
     ok((await txt(p, '.password-fields .err')) === 'Choose a password.' && !db.company, 'required: no company created without it');
     await fillNew(p, PW); await p.click('button:has-text("Save company")'); await p.waitForTimeout(900);
-    ok(bodies(log) === sent(PW) && db.company && (await txt(p, 'main')).includes('Next time, log in on the For employers page with this email and your password.'), 'password set (with the flag), company created, how to log in next time');
+    ok(bodies(log) === sent(PW) && db.company && (await txt(p, 'main')).includes('Next time, log in on the Post a job page with this email and your password.'), 'password set (with the flag), company created, how to log in next time');
     ok(log.otp.length === 1 && !log.otherEmails, 'one email in all');
     await ctx.close(); }
   { const ctx = await b.newContext(desk); const { log } = await emock(ctx, { hasPassword: false, company: { name: 'Cafe', status: 'approved' } }); const p = await ctx.newPage();

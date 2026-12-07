@@ -51,6 +51,8 @@ function AccountPage({ user, onLeaving }) {
 
   const account = state.account || {};
   const isCompany = account.account_type === 'company';
+  // A private person or family: "profile" wording instead of "company".
+  const privatePoster = isCompany && account.advertiser_type === 'private';
   const university = account.universities ? account.universities.name : account.other_university || null;
   const verified = account.student_verification === 'university_email';
 
@@ -64,7 +66,7 @@ function AccountPage({ user, onLeaving }) {
         </div>
         <div>
           <dt>{t('account.university')}</dt>
-          <dd>{university || (isCompany ? t('account.noneCompany') : t('account.none'))}</dd>
+          <dd>{university || (privatePoster ? t('account.nonePrivate') : isCompany ? t('account.noneCompany') : t('account.none'))}</dd>
         </div>
         {!isCompany && (
           <div>
@@ -88,9 +90,9 @@ function AccountPage({ user, onLeaving }) {
 
       <PasswordSection email={user.email} />
 
-      <DownloadData user={user} isCompany={isCompany} />
+      <DownloadData user={user} isCompany={isCompany} privatePoster={privatePoster} />
 
-      <DeleteAccount isCompany={isCompany} onLeaving={onLeaving} />
+      <DeleteAccount isCompany={isCompany} privatePoster={privatePoster} onLeaving={onLeaving} />
     </div>
   );
 }
@@ -215,7 +217,7 @@ const CONFIRM_WORD = 'DELETE';
 // side by side, then the explanation and the typed DELETE confirmation.
 // "Download my data": a JSON file built in the browser from the user's own
 // rows. Nothing is stored or sent anywhere.
-function DownloadData({ user, isCompany }) {
+function DownloadData({ user, isCompany, privatePoster }) {
   const [state, setState] = useState({ busy: false, message: '', error: false });
   const t = useT();
   async function onDownload() {
@@ -233,7 +235,7 @@ function DownloadData({ user, isCompany }) {
       <h2 id="account-data-title">{t('account.dataTitle')}</h2>
       <p className="account-data-text">
         {isCompany
-          ? t('account.dataTextCompany')
+          ? t(privatePoster ? 'account.dataTextPrivate' : 'account.dataTextCompany')
           : t('account.dataTextStudent')}
       </p>
       <button type="button" className="btn btn-secondary account-data-btn" onClick={onDownload} disabled={state.busy}>
@@ -244,7 +246,7 @@ function DownloadData({ user, isCompany }) {
   );
 }
 
-function DeleteAccount({ isCompany, onLeaving }) {
+function DeleteAccount({ isCompany, privatePoster, onLeaving }) {
   const navigate = useNavigate();
   const t = useT();
   const [step, setStep] = useState('ask');
@@ -299,7 +301,7 @@ function DeleteAccount({ isCompany, onLeaving }) {
       <div className="account-danger-text">
         <p>
           {t('account.deleteBody')}{' '}
-          {isCompany ? t('account.deleteBodyCompany') + ' ' : ''}
+          {isCompany ? t(privatePoster ? 'account.deleteBodyPrivate' : 'account.deleteBodyCompany') + ' ' : ''}
           <strong>{t('account.deleteUndone')}</strong>
         </p>
         <p className="muted">{t('account.deleteClicks')}</p>

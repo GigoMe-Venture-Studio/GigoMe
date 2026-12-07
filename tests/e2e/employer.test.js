@@ -18,12 +18,34 @@ const future = (d) => new Date(Date.now() + d * 864e5).toISOString();
 (async () => {
   const b = await chromium.launch();
 
-  // ---- logged out: For employers in header and footer
+  // ---- The link to /employers is "Post a job" / "Pubblica un annuncio" in the
+  // header, the footer and the phone menu; the page keeps its URL.
+  for (const [lang, label] of [['en', 'Post a job'], ['it', 'Pubblica un annuncio']]) {
+    for (const width of [1280, 375]) {
+      const ctx = await b.newContext({ viewport: { width, height: 800 }, isMobile: width < 768, hasTouch: width < 768 }); await mock(ctx); const p = await ctx.newPage();
+      await p.goto(E + '/'); await p.evaluate((l) => localStorage.setItem('gigome-lang', l), lang); await p.goto(E + '/'); await p.waitForTimeout(400);
+      if (width >= 768) {
+        const head = await p.$$eval('.main-nav a[href="/employers"]', (els) => els.map((e) => e.textContent.trim()));
+        ok(head.length === 1 && head[0] === label, `${lang} header: "${label}": ` + JSON.stringify(head));
+      } else {
+        await p.click('#menu-btn'); await frames(p);
+        const menu = await p.$$eval('.menu-panel a[href="/employers"]', (els) => els.map((e) => e.textContent.trim()));
+        ok(menu.length === 1 && menu[0] === label, `${lang} phone menu: "${label}": ` + JSON.stringify(menu));
+        await p.click('#menu-btn'); await frames(p);
+      }
+      const foot = await p.$$eval('.site-footer a[href="/employers"]', (els) => els.map((e) => e.textContent.trim()));
+      ok(foot.length === 1 && foot[0] === label, `${lang} ${width}px footer: "${label}": ` + JSON.stringify(foot));
+      ok(!(await p.evaluate(() => [...document.querySelectorAll('header, .site-footer')].map((e) => e.innerText).join(' '))).match(/For employers|Per le aziende/), `${lang} ${width}px: the old label is gone from header and footer`);
+      await ctx.close();
+    }
+  }
+
+  // ---- logged out: Post a job in header and footer
   { const ctx = await b.newContext(desk); const log = await mock(ctx); const p = await ctx.newPage();
     await p.goto(E + '/'); await p.waitForTimeout(400);
-    ok(await p.locator('.main-nav a:has-text("For employers")').getAttribute('href') === '/employers', 'header: For employers when logged out');
-    ok(await p.locator('.site-footer a:has-text("For employers")').count() === 1, 'footer: For employers when logged out');
-    await p.click('.main-nav a:has-text("For employers")'); await p.waitForTimeout(400);
+    ok(await p.locator('.main-nav a:has-text("Post a job")').getAttribute('href') === '/employers', 'header: Post a job when logged out');
+    ok(await p.locator('.site-footer a:has-text("Post a job")').count() === 1, 'footer: Post a job when logged out');
+    await p.click('.main-nav a:has-text("Post a job")'); await p.waitForTimeout(400);
     ok(path(p) === '/employers', 'opens /employers');
     const t = await txt(p, 'main');
     ok(/free/i.test(t) && /review/i.test(t) && /2 working days/.test(t), '/employers explains free listing and review');
@@ -74,8 +96,8 @@ const future = (d) => new Date(Date.now() + d * 864e5).toISOString();
     ok(db.company.status === 'pending', 'company is pending');
     await p.waitForTimeout(300);
     ok((await txt(p, '.site-header .header-user')) === 'Nebbia Coffee', 'header shows the company name: ' + await txt(p, '.site-header .header-user'));
-    ok(await p.locator('.main-nav a:has-text("Dashboard")').count() === 1 && await p.locator('.main-nav a:has-text("For employers")').count() === 0, 'header: Dashboard, no For employers');
-    ok(await p.locator('.site-footer a:has-text("For employers")').count() === 0, 'footer: no For employers when logged in');
+    ok(await p.locator('.main-nav a:has-text("Dashboard")').count() === 1 && await p.locator('.main-nav a:has-text("Post a job")').count() === 0, 'header: Dashboard, no Post a job');
+    ok(await p.locator('.site-footer a:has-text("Post a job")').count() === 0, 'footer: no Post a job when logged in');
     await p.click('text=Go to your dashboard'); await p.waitForTimeout(600);
     const d = await txt(p, 'main');
     ok(d.includes('In review') && d.includes('usually within 2 working days'), 'dashboard: company in review with explanation');
@@ -232,7 +254,7 @@ const future = (d) => new Date(Date.now() + d * 864e5).toISOString();
   { const ctx = await b.newContext(desk); await mock(ctx); const p = await ctx.newPage();
     await p.goto(E + '/login'); await login(p); await p.goto(E + '/dashboard'); await p.waitForTimeout(500);
     ok((await txt(p, 'main')).includes('This page is for employers'), 'student on /dashboard: told it is for employers');
-    ok(await p.locator('.main-nav a:has-text("Dashboard")').count() === 0 && await p.locator('.main-nav a:has-text("For employers")').count() === 0, 'student header: no Dashboard, no For employers');
+    ok(await p.locator('.main-nav a:has-text("Dashboard")').count() === 0 && await p.locator('.main-nav a:has-text("Post a job")').count() === 0, 'student header: no Dashboard, no Post a job');
     await p.goto(E + '/employers'); await p.waitForTimeout(500);
     ok((await txt(p, '.employers-login')).includes("You're logged in as a student"), 'student on /employers: told so');
     await ctx.close(); }
@@ -259,7 +281,7 @@ const future = (d) => new Date(Date.now() + d * 864e5).toISOString();
   for (const [name, dev] of [['iPhone SE', { viewport: { width: 320, height: 568 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }], ['iPhone 13', devices['iPhone 13']]]) {
     { const ctx = await b.newContext(dev); await mock(ctx); const p = await ctx.newPage();
       await p.goto(E + '/'); await p.waitForTimeout(300); await p.click('#menu-btn'); await frames(p);
-      ok(await p.locator('.menu-panel a:has-text("For employers")').count() === 1, name + ': menu has For employers when logged out');
+      ok(await p.locator('.menu-panel a:has-text("Post a job")').count() === 1, name + ': menu has Post a job when logged out');
       await p.goto(E + '/employers'); await p.waitForTimeout(300);
       ok(!(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth)), name + ': /employers no sideways scroll');
       await ctx.close(); }
