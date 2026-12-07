@@ -256,6 +256,8 @@ async function mock(ctx, opts = {}) {
       log.follows = log.follows || (opts.follows || []).map((x) => ({ ...x })); log.followReq = log.followReq || [];
       const body = method === 'POST' ? req.postDataJSON() : null;
       log.followReq.push({ method, search: url.search, body });
+      // opts.followDelay: ms before a follow or unfollow is answered (a slow connection).
+      if (opts.followDelay && method !== 'GET') await new Promise((res) => setTimeout(res, opts.followDelay));
       const co = (id) => [NEBBIA, FINTRA, ...(opts.examples ? [EXAMPLE_CO] : [])].find((c) => c.id === id);
       if (method === 'GET') {
         let rows = log.follows; const eq = url.searchParams.get('company_id'); if (eq) rows = rows.filter((x) => x.company_id === eq.slice(3));
