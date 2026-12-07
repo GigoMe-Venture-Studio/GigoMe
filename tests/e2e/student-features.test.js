@@ -225,5 +225,46 @@ async function ctxWith(b, opts = {}, mopts = {}, dev = desk) {
     await ctx.close(); }
 
   console.log(`${pass} passed, ${fail} failed`);
+  // Focus follows "Report this job" and "Save this search": into the form, back
+  // to the button on Cancel, onto the confirmation once sent.
+  { const { ctx, p } = await ctxWith(b);
+    const active = () => p.evaluate(() => { const a = document.activeElement; return a ? (a.id || a.name || a.className || a.tagName) : ''; });
+    await p.goto(E + '/login'); await login(p); await p.goto(E + '/jobs/' + ID(3)); await p.waitForSelector('.report-job button');
+    await p.click('.report-job button'); await p.waitForTimeout(200);
+    ok(await active() === 'report-title', 'Report this job: focus moves to the form: ' + await active());
+    await p.click('.report-form button:has-text("Cancel")'); await p.waitForTimeout(200);
+    ok((await active()).includes('btn-link'), 'Report this job, Cancel: focus back on the button: ' + await active());
+    await p.click('.report-job button'); await p.locator('.report-reasons input').first().check(); await p.click('.report-form button[type=submit]'); await p.waitForTimeout(600);
+    ok((await active()).includes('report-done'), 'Report this job, sent: focus on the confirmation: ' + await active());
+    await p.goto(E + '/jobs?q=tutor'); await p.waitForTimeout(700);
+    await p.click('button:has-text("Save this search")'); await p.waitForTimeout(200);
+    ok(await active() === 'search_name', 'Save this search: focus in its name field: ' + await active());
+    await p.click('.save-search button:has-text("Cancel")'); await p.waitForTimeout(200);
+    ok((await active()).includes('btn-link'), 'Save this search, Cancel: focus back on the button: ' + await active());
+    await p.click('button:has-text("Save this search")'); await p.click('.save-search button[type=submit]'); await p.waitForTimeout(600);
+    ok((await active()).includes('save-search-done'), 'Save this search, saved: focus on the confirmation: ' + await active());
+    await ctx.close(); }
+
+  // The saved-jobs list fails to load once: still a student (Save stays), /saved
+  // says so with "Try again", never "Saving jobs is for student accounts."
+  { const { ctx, p } = await ctxWith(b);
+    let armed = false, failed = 0;
+    await ctx.route('https://testproj.supabase.co/rest/v1/saved_jobs**', (r) => {
+      if (r.request().method() === 'GET' && armed && !failed) { failed++; return r.fulfill({ status: 500, contentType: 'application/json', body: '{"message":"boom"}' }); }
+      return r.fallback();
+    });
+    await p.goto(E + '/login'); await login(p); armed = true; await p.goto(E + '/saved'); await p.waitForTimeout(1000);
+    const main = await txt(p, 'main');
+    ok(failed === 1 && !main.includes('Saving jobs is for student accounts.') && main.includes("We couldn't load your saved jobs.") && await p.locator('main button:has-text("Try again")').count() === 1, 'saved jobs failed to load: says so, with Try again: ' + main.slice(0, 120));
+    await p.click('main button:has-text("Try again")'); await p.waitForTimeout(1000);
+    ok(!(await txt(p, 'main')).includes("We couldn't load your saved jobs.") && !(await txt(p, 'main')).includes('Saving jobs is for student accounts.'), 'Try again: the list loads');
+    await ctx.close(); }
+  { const { ctx, p } = await ctxWith(b);
+    let armed = false;
+    await ctx.route('https://testproj.supabase.co/rest/v1/saved_jobs**', (r) => (r.request().method() === 'GET' && armed ? r.fulfill({ status: 500, contentType: 'application/json', body: '{"message":"boom"}' }) : r.fallback()));
+    await p.goto(E + '/login'); await login(p); armed = true; await p.goto(E + '/jobs'); await p.waitForTimeout(1000);
+    ok(await p.locator('.card-save').count() > 0, 'saved jobs failed to load: Save buttons still on /jobs: ' + await p.locator('.card-save').count());
+    await ctx.close(); }
+
   await b.close();
 })();

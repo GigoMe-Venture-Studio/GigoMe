@@ -162,13 +162,15 @@ const shownSelects = (p) => p.$$eval('.job-filters select', (els) => els.filter(
     const room = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - (el.tagName === 'SELECT' ? 24 : 0);
     return c.measureText(text).width > room ? `${el.name || el.id}: "${text}"` : null;
   }).filter(Boolean);
-  for (const width of [375, 320]) {
-    const ctx = await b.newContext({ viewport: { width, height: 667 }, isMobile: true, hasTouch: true }); await mock(ctx); const p = await ctx.newPage();
+  for (const lang of ['en', 'it']) for (const width of [375, 320]) {
+    const ctx = await b.newContext({ viewport: { width, height: 667 }, isMobile: true, hasTouch: true });
+    await ctx.addInitScript((l) => { try { localStorage.setItem('gigome-lang', l); } catch (e) { /* private mode */ } }, lang);
+    await mock(ctx); const p = await ctx.newPage();
     for (const path of ['/', '/jobs', '/login', '/employers']) {
       await p.goto(E + path); await p.waitForTimeout(500);
       if (path === '/jobs') { await p.click('.job-filters-toggle'); await p.waitForTimeout(200); }
       const cut = await p.evaluate(cutOff);
-      ok(cut.length === 0, `${width}px ${path}: no text cut off in fields: ${cut.join(', ')}`);
+      ok(cut.length === 0, `${lang} ${width}px ${path}: no text cut off in fields: ${cut.join(', ')}`);
     }
     await ctx.close();
   }
