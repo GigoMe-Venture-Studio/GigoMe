@@ -13,7 +13,9 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   Grotesk for body text, tags, inputs and long texts; Poppins 500, 600 and
   700 for h1 to h3, the header nav, buttons and pay) are self-hosted:
   `@fontsource-variable/schibsted-grotesk` and `@fontsource/poppins`
-  (latin subsets only), imported in `src/main.jsx` and bundled into
+  (Poppins: the latin subset only; Schibsted's file also declares latin-ext,
+  which browsers download only for characters outside latin), imported in
+  `src/main.jsx` and bundled into
   `/assets/`. Don't load fonts or other
   files from third-party servers (no Google Fonts): each one is another
   service visitors' browsers talk to (HANDOVER.md, section 7b).
@@ -199,7 +201,7 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
 - Job cards (`JobCard.jsx`, `.role-row` in site.css, a grid): the company's
   monogram, the title, the company on its own line under it (with the
   "Example" tag after it), the pay at the right (on phones right under the
-  company) as the most prominent text (Poppins 600 18px plum; "Pay not listed" muted,
+  company) as the most prominent text (Poppins 700 18px plum; "Pay not listed" muted,
   `.pay-none`) with "Posted ...", then the tags and type · category · place
   · hours on one line when they fit (desktop), the facts on the next line
   when not.
@@ -681,7 +683,7 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   through `sendFeedback()` in `src/lib/feedback.js`; the database sets
   `user_id`. Logged-out visitors get "Log in ... or write to" instead, since
   the database refuses their feedback. The button fades out whenever it would
-  overlap a button, link or field (`KEEP_CLEAR`, except the footer's "Give
+  overlap a button, link, field or question that opens (`<summary>`) (`KEEP_CLEAR`, except the footer's "Give
   feedback", which opens the same panel), so it never covers "Apply" or
   "Search jobs" on a phone: keep that working when adding pages.
 - `src/pages/Home.jsx`: hero on the tint (two-tone headline: "Your" / "Il
@@ -745,7 +747,8 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   ends far outside the viewBox (`tests/unit/hero-art.test.mjs`).
   Design rules, checked by `tests/unit/design-rules.test.mjs` (file and
   line of each break): no `gradient(`, `backdrop-filter`, uppercase,
-  `@keyframes`, movement on hover, font families other than the two
+  `@keyframes`, movement on hover, a filled box with a stripe on one edge,
+  font families other than the two
   tokens, colours outside the token block, box shadows other than
   `var(--float)`, banned fonts (Inter, Roboto, Geist, Space Grotesk,
   Instrument Serif, Fraunces, Syne), or →, › and » in the translations.
