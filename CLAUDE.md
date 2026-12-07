@@ -304,7 +304,8 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   only; "N new since your last visit" = live matches published after
   `last_seen_at`, which opening the search resets), "New from companies you
   follow" (live jobs of followed companies from the last 14 days; "Follow"
-  on company pages, students only) and "Jobs you opened" from
+  on company pages, students only; a second tap while one is on its way
+  sends nothing) and "Jobs you opened" from
   `my_opened_jobs()`, labelled exactly "You opened the application on
   <date>": never "applied" anywhere. All in the app only: nothing is
   emailed.
@@ -352,14 +353,19 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   to show you matching jobs first. Employers never see it.", the seven
   fields each with "No preference" (selects; chips for When and Languages
   at work), "Save preferences" and "Clear my preferences". Home, logged-in
-  students only, above "Newest jobs" and never in the hero: under 100% the
-  invitation on the tint (bar, sentence, "Add preferences" to
-  /account#preferences); with a preference that has a value, "For you"
-  (up to 3 live jobs from `fetchJobs()` with those filters, cards without
-  Save, "See all" to /jobs with them; none: "Nothing matches all your
-  preferences right now." and "See all jobs"). /jobs: "Match my
-  preferences" (secondary) next to the count, on its own line under it on
-  phones; it sets the filters to the preferences and keeps the order.
+  students only, never in the hero: under 100% the invitation on the tint
+  (bar, sentence, "Add preferences" to /account#preferences), above
+  "Newest jobs" from 768px and under them on phones (`useMedia()`,
+  `src/lib/useMedia.js`), so the first job starts on the first screen at
+  375x667 and 390x844; with a preference that has a value, "For you"
+  above "Newest jobs" (up to 3 live jobs from `fetchJobs()` with those
+  filters, cards without Save, "See all" to /jobs with them; none: "Nothing
+  matches all your preferences right now." and "See all jobs"). /jobs:
+  "Match my preferences" (a small secondary button) next to the count; on
+  phones the count and the button share a line and the sort and List | Map
+  go together on the line under them, on the right
+  (`.jobs-status-break`); it sets the filters to the preferences and keeps
+  the order.
   Logged out and company accounts see none of it and nothing is asked.
   Styles in `preferences.css`. Checked in `preferences.test.js`.
 - Paid part-time jobs and gigs only: no internships and nothing unpaid
@@ -410,13 +416,24 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   without a date, "Recurring"; no tag without a value. The job form asks
   it with two radios that say what each means (required to submit, like
   the database); for one-off, the start date is "Date (or first day)" and
-  required to submit (the form's rule only). The dashboard shows "Add how
-  often this job happens" (a link to the edit page) on every job without a
-  value except rejected ones; /admin shows it in the review and flags a
+  required to submit, and it can't be before today whether the job is
+  saved, submitted or edited ("This date has passed. Choose today or a
+  later date." under the field; the picker starts at today; the form's
+  rules only, the database doesn't check either). The dashboard shows "Add
+  how often this job happens" (a link to the edit page) on every job
+  without a value except rejected ones, and "The date of this one-off job
+  has passed: update it or close the job." on a live one-off job whose
+  date is before today (`oneOffDatePassed()` in `employer.js`); /admin shows it in the review and flags a
   pending job without it ("No frequency", Publish off: `missingInfo()`).
   Checked in `frequency.test.js`.
 - `src/components/PageShell.jsx`: the `<main>` frame for every page except
-  the home page. `src/components/SiteFooter.jsx`: the footer on every page
+  the home page. Every page has exactly one `<main>`: "Skip to content"
+  (`src/components/SkipLink.jsx`, rendered first in `App.jsx`, so it is the
+  first stop for Tab everywhere; for screen readers only until it has
+  focus, `.skip-link` in site.css) focuses it without changing the address
+  (checked in `skip-link.test.js`). A `<section>` named with
+  `aria-labelledby` points at a heading inside it (/employers' intro: its
+  first h2). `src/components/SiteFooter.jsx`: the footer on every page
   (rendered once in `App.jsx`: the logo, `public/brand/footer-wordmark.webp`
   (the wordmark in white for the plum footer, 30px high, alt "GigoMe",
   links to `/`; rebuilt from `logo-wordmark.png` by `node
@@ -610,7 +627,9 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   (`extend_my_job()`, no new review; for jobs expired more than 14 days a
   message to edit and resubmit instead)), `JobEditor.jsx` (new/edit job and how
   to apply; "Show until" at most 60 days ahead, an unchanged date isn't sent
-  again). Logic in `src/lib/employer.js`, account state in
+  again; only its buttons save or submit: the form's submit event does
+  nothing, so Enter in a field or a phone keyboard's Go key never sends the
+  job). Logic in `src/lib/employer.js`, account state in
   `src/lib/useCompanyAccount.js`, gate in `src/components/EmployerGate.jsx`.
   A job is saved as a draft, then its contact (`set_job_contact`), then its
   status, so it is never submitted without a contact; a published job is
@@ -624,9 +643,12 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   verification method (`admin_student_counts()`; "Not answered yet" for
   self-declared students who haven't answered) and the names typed under
   "Other" with counts (`admin_other_universities()`), to look up and add
-  their student domains.
+  their student domains. Both count, like `admin_stats()` and `kpis.sql`,
+  only students who entered their code.
   "Accounts" (`AdminAccounts.jsx`): read-only lists of student accounts
-  (email, name, university, how they signed up, sign-up date, last login)
+  (email, name, university, how they signed up, sign-up date, last login;
+  sign-ups that never entered their code are listed, marked "Didn't finish
+  sign-up", and left out of "Counted: N students who entered their code.")
   and employer accounts (company, login email, company status, jobs with
   how many are live, sign-up date, last login), newest first, searched and
   paged in the database (`admin_list_students()`,
@@ -784,7 +806,8 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   Content-Security-Policy (only gigome.org, Supabase, OpenFreeMap,
   Nominatim, Turnstile and Cloudflare Web Analytics; no inline scripts or
   styles, `frame-ancestors 'none'`), Referrer-Policy, nosniff,
-  X-Frame-Options, Permissions-Policy (geolocation only for our own pages),
+  X-Frame-Options, Permissions-Policy (geolocation only for our own pages;
+  only features Chrome knows, no `bluetooth`: `tests/unit/headers.test.mjs`),
   HSTS. `__SUPABASE_ORIGIN__` is replaced at build time from
   `VITE_SUPABASE_URL` by the plugin in `vite.config.js`. A new outside
   service needs a line there, in HANDOVER.md 7b and in the privacy notice;
@@ -1105,11 +1128,17 @@ Schema rules
   can be edited or closed; nothing was filled in for them). The security
   check gives every test job a frequency (keep doing that for new test
   jobs); `tests/db/legacy-frequency.sql` covers jobs from before the rule.
-- `admin_stats()` and `kpis.sql` count as students only student accounts
-  that entered their code (`auth.users.email_confirmed_at` set): a profile
-  is created as soon as someone asks for a code.
+- `admin_stats()`, `admin_student_counts()`, `admin_other_universities()`
+  and `kpis.sql` (also its "Students per university") count as students
+  only student accounts that entered their code
+  (`auth.users.email_confirmed_at` set): a profile is created as soon as
+  someone asks for a code. `admin_list_students()` lists every student
+  account, with `entered_code` per row and `counted` (the matches that
+  entered it) next to `total` (every match, for paging); migration
+  `20261207120000`.
 - `snapshot_20261206`: a one-off copy of every public table, taken on 6
   December 2026 and dropped by `20261206230000_drop_snapshot_20261206.sql`.
+  The security check fails if the schema exists again.
 - Students read their own `job_clicks` rows (and nobody else's);
   `my_opened_jobs()` returns them per job with title, company and whether
   it's still live.

@@ -5,6 +5,7 @@ Everywhere,common.close,Close,Chiudi
 Everywhere,common.save,Save,Salva
 Everywhere,common.tryAgain,Try again,Riprova
 Everywhere,common.or,or,oppure
+Everywhere,common.skipToContent,Skip to content,Vai al contenuto
 Job lists and job pages (labels),jobType.gig,Gig,Lavoretto
 Job lists and job pages (labels),jobType.part_time,Part-time,Part-time
 Job lists and job pages (labels),jobType.other,Other,Altro
@@ -692,6 +693,7 @@ Log out,logout.busy,Logging out…,Uscita in corso…
 /dashboard,dashboard.editAria,Edit {title},Modifica {title}
 /dashboard,dashboard.addFrequency,Add how often this job happens,Indica con che frequenza si lavora
 /dashboard,dashboard.addFrequencyAria,Add how often {title} happens,Indica con che frequenza si lavora per {title}
+/dashboard,dashboard.oneOffPassed,The date of this one-off job has passed: update it or close the job.,La data di questo lavoro una tantum è passata: aggiornala o chiudi l'offerta.
 /dashboard,dashboard.extend,Extend by 60 days,Proroga di 60 giorni
 /dashboard,dashboard.extendAria,Extend {title} by 60 days,Proroga {title} di 60 giorni
 /dashboard,dashboard.extendTitle,"Shown until 60 days from today, no new review","Visibile per 60 giorni da oggi, senza nuova revisione"
@@ -850,6 +852,7 @@ Dettagli pratici:
 /dashboard/jobs (job form),editor.errSchedule,Choose when the job happens (at least one).,Scegli quando si lavora (almeno un'opzione).
 /dashboard/jobs (job form),editor.errFrequency,Choose how often the job happens.,Scegli con che frequenza si lavora.
 /dashboard/jobs (job form),editor.errOneOffDate,"Add the date of a one-off job, or its first day.","Indica la data del lavoro una tantum, o il suo primo giorno."
+/dashboard/jobs (job form),editor.errOneOffPast,This date has passed. Choose today or a later date.,Questa data è già passata. Scegli oggi o una data successiva.
 /dashboard/jobs (job form),editor.errApplyUrl,Enter a web address like www.yourcompany.it/jobs.,Inserisci un indirizzo web come www.tuaazienda.it/lavora-con-noi.
 /dashboard/jobs (job form),editor.errApplyEmail,That email address doesn't look right.,Questo indirizzo email non sembra corretto.
 /dashboard/jobs (job form),editor.errApply,Add a link or an email address (or both) so students can apply.,"Aggiungi un link o un indirizzo email (o entrambi), così gli studenti possono candidarsi."
@@ -935,6 +938,7 @@ Dettagli pratici:
 /admin (moderation),admin.students.other,Other,Altra
 /admin (moderation),admin.students.all,All students,Tutti gli studenti
 /admin (moderation),admin.students.hint,"University email: verified by an email of a listed university. Told us: signed up with another email and chose their university on /welcome, unchecked. Not answered yet: signed up, hasn't answered.","Email universitaria: verificato con l'email di un'università in elenco. Dichiarato: iscritto con un'altra email, ha scelto l'università su /welcome, senza verifica. Non ha ancora risposto: iscritto, non ha risposto."
+/admin (moderation),admin.students.counted,"Only students who entered their code are counted. Sign-ups that never entered it are in Student accounts, marked ""Didn't finish sign-up"".","Sono conteggiati solo gli studenti che hanno inserito il codice. Le iscrizioni in cui il codice non è mai stato inserito sono in Account degli studenti, segnate ""Iscrizione non completata""."
 /admin (moderation),admin.students.othersTitle,"""Other"" universities","Università ""Altra"""
 /admin (moderation),admin.students.othersHint,"As typed (capitals and spaces ignored when counting). To add one, find its student email domain on the university's own site and add it in the Table Editor (SUPABASE.md, ""Universities"").","Come sono state scritte (maiuscole e spazi ignorati nel conteggio). Per aggiungerne una, trova il dominio email degli studenti sul sito dell'università e aggiungilo nel Table Editor (SUPABASE.md, ""Universities"")."
 /admin (moderation),admin.accounts.title,Accounts,Account
@@ -943,6 +947,10 @@ Dettagli pratici:
 /admin (moderation),admin.accounts.students.search,"Search by email, name or university","Cerca per email, nome o università"
 /admin (moderation),admin.accounts.students.caption,"Student accounts, newest first","Account degli studenti, dai più recenti"
 /admin (moderation),admin.accounts.students.pages,Pages of student accounts,Pagine degli account degli studenti
+/admin (moderation),admin.accounts.students.counted_one,Counted: {count} student who entered their code.,Conteggiati: {count} studente che ha inserito il codice.
+/admin (moderation),admin.accounts.students.counted_other,Counted: {count} students who entered their code.,Conteggiati: {count} studenti che hanno inserito il codice.
+/admin (moderation),admin.accounts.students.notCounted_one,Not counted: {count} sign-up that never entered its code.,Non conteggiate: {count} iscrizione in cui il codice non è mai stato inserito.
+/admin (moderation),admin.accounts.students.notCounted_other,Not counted: {count} sign-ups that never entered their code.,Non conteggiate: {count} iscrizioni in cui il codice non è mai stato inserito.
 /admin (moderation),admin.accounts.employers.title,Employer accounts,Account delle aziende
 /admin (moderation),admin.accounts.employers.search,Search by email or company name,Cerca per email o nome dell'azienda
 /admin (moderation),admin.accounts.employers.caption,"Employer accounts, newest first","Account delle aziende, dai più recenti"
@@ -957,6 +965,7 @@ Dettagli pratici:
 /admin (moderation),admin.accounts.col.status,Company status,Stato dell'azienda
 /admin (moderation),admin.accounts.col.jobs,Jobs,Offerte
 /admin (moderation),admin.accounts.noName,No name yet,Ancora senza nome
+/admin (moderation),admin.accounts.unfinished,Didn't finish sign-up,Iscrizione non completata
 /admin (moderation),admin.accounts.otherUni,Other: {name},Altra: {name}
 /admin (moderation),admin.accounts.noCompany,No company yet,Ancora nessuna azienda
 /admin (moderation),admin.accounts.jobs,{jobs} ({live} live),{jobs} ({live} attive)

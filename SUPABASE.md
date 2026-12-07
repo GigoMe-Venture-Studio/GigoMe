@@ -167,8 +167,10 @@ A few details worth knowing:
   without one. Nothing was filled in for them: their employers see "Add how
   often this job happens" on the dashboard, and /admin flags a job in review
   without one (it can't be published). The job form also asks for the date
-  (or first day) of a one-off job; that is the form's rule only, not the
-  database's. Students filter by it on /jobs (`?freq=`); jobs without one
+  (or first day) of a one-off job and refuses one before today, whether
+  the job is saved, submitted or edited; those are the form's rules only,
+  not the database's. The dashboard flags a live one-off job whose date
+  has passed. Students filter by it on /jobs (`?freq=`); jobs without one
   don't match.
 - **Publication date:** set by the database the first time a job is
   published (editing and republishing keeps it). Jobs published in the last
@@ -471,8 +473,8 @@ title and company name, until 730 days after they are resolved.
 | `get_company_contact_email(company_id)` | The company's owner, admins | The company's contact email. Everyone else gets nothing. |
 | `delete_my_account()` | Logged-in users | Deletes the caller's own account (it takes no arguments, so it can't touch anyone else). The account page calls it after the user types DELETE. |
 | `declare_student(university_id, other_university)` | Self-declared students, once | "Which university?" on /welcome: a listed university's id, or "Other" with its name (2 to 200 characters). Only for the caller's own account, only if they signed up with a non-university email, only once. |
-| `admin_student_counts()`, `admin_other_universities()` | Admins | The "Students" section of /admin: students by verification method and university, and the names typed under "Other" with counts. |
-| `admin_list_students(search, offset, limit)`, `admin_list_employers(search, offset, limit)` | Admins | The "Accounts" section of /admin, read only: student accounts (email, name, university, how they signed up, sign-up and last login) and company accounts (login email, company name and status, number of jobs and live jobs, sign-up and last login), newest first. The search matches email, name, university or company name (plain text, capitals ignored); at most 100 rows a call, each with the total number of matches. |
+| `admin_student_counts()`, `admin_other_universities()` | Admins | The "Students" section of /admin: students by verification method and university, and the names typed under "Other" with counts. Like `admin_stats()`, only students who entered their code count (migration `20261207120000`). |
+| `admin_list_students(search, offset, limit)`, `admin_list_employers(search, offset, limit)` | Admins | The "Accounts" section of /admin, read only: student accounts (email, name, university, how they signed up, sign-up and last login) and company accounts (login email, company name and status, number of jobs and live jobs, sign-up and last login), newest first. The search matches email, name, university or company name (plain text, capitals ignored); at most 100 rows a call, each with the total number of matches. Students: every student account is listed, each with `entered_code` (false for a sign-up that never entered its code: /admin marks it "Didn't finish sign-up") and `counted`, how many of the matches entered their code, the number /admin shows (migration `20261207120000`). |
 | `accept_terms(version)` | Logged-in users | Records that the caller accepted that version of the Terms, with the database's time. `/welcome` and the employer setup call it when "I'm 18 or older and I accept the Terms" is ticked. |
 | `my_opened_jobs()` | Logged-in users | The jobs the caller pressed "Apply" on, with title, company and whether each is still live ("Jobs you opened" on /saved). |
 | `my_company_follower_count()` | Company owners | How many students follow the caller's company: a number, never who. |
