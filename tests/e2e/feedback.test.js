@@ -4,7 +4,7 @@ const E = 'http://127.0.0.1:4402', N = 'http://127.0.0.1:4401';
 const SHOTS = require('./lib/browser.js').OUT;
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL', m); } };
-const SEL = "main a:not(.role-row),main button,main input,main select,main textarea,.site-footer a,.site-footer button:not(.footer-link-btn),.menu-panel a,.menu-panel button,.maplibregl-ctrl-attrib";
+const SEL = "main a:not(.role-row),main button,main input,main select,main textarea,main summary,.site-footer a,.site-footer button:not(.footer-link-btn),.menu-panel a,.menu-panel button,.maplibregl-ctrl-attrib";
 
 // In the page: is the button shown, and does a shown button overlap anything it must keep clear of?
 const probe = (sel) => {
@@ -204,6 +204,18 @@ async function sweep(p, label) {
       await ctx.close();
     }
   }
+  // Questions that open (<summary>) are controls too: at first load the
+  // button never sits on one (Italian /how-it-works and /terms on phones).
+  for (const [w, h, path] of [[320, 568, '/how-it-works'], [375, 667, '/how-it-works'], [320, 568, '/terms']]) {
+    const ctx = await b.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true });
+    await ctx.addInitScript(() => { try { localStorage.setItem('gigome-lang', 'it'); } catch (e) { /* private mode */ } });
+    await mock(ctx); const p = await ctx.newPage();
+    await p.goto(E + path); await p.waitForSelector('main summary'); await p.waitForTimeout(600);
+    const r = await p.evaluate(probe, SEL);
+    ok(!(r.shown && r.hits.length), `it ${w}px ${path}: at first load the button covers no question: ${r.hits.join(', ')}`);
+    await ctx.close();
+  }
+
   await b.close();
   console.log(`\n${pass} passed, ${fail} failed`);
 })();
