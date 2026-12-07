@@ -10,7 +10,7 @@ import { isPlainEmail } from '../lib/links.js';
 import { dailyLimitMessage } from '../lib/limits.js';
 import { useCompanyAccount } from '../lib/useCompanyAccount.js';
 import { CATEGORIES, FREQUENCIES, FREQUENCY_LABEL, ITALIAN_LABEL, JOB_TYPE_LABEL, JOB_TYPES, LANGUAGES, PAY_UNIT_LABEL, PAY_UNITS, SCHEDULE_HOURS, SCHEDULES, monthlyHours } from '../lib/jobs.js';
-import { HOURS_HINT_ABOVE, JOB_STATUS, fetchMyJob, normalizeUrl, saveJob } from '../lib/employer.js';
+import { HOURS_HINT_ABOVE, JOB_STATUS, fetchMyJob, normalizeUrl, saveJob, shownStatus } from '../lib/employer.js';
 import { fetchAreas } from '../lib/areas.js';
 import { findAddress } from '../lib/geocode.js';
 import { metresBetween } from '../lib/geo.js';
@@ -206,7 +206,10 @@ function JobForm({ company, job }) {
   }, [focusTry]);
 
   const current = job ? job.status : null;
-  const isLive = current === 'published';
+  // What the company sees: an expired job isn't live (shownStatus), but it's
+  // still saved from its stored status (current).
+  const shown = job ? shownStatus(job) : null;
+  const isLive = shown === 'published';
   const canSubmit = company.status === 'approved';
   const hours = Number(v.hours);
 
@@ -371,7 +374,7 @@ function JobForm({ company, job }) {
       <h1 className="page-title">{job ? t('editor.editTitle') : t('editor.newTitle')}</h1>
       {job && (
         <p className="dash-status-text">
-          {t('editor.status', { label: JOB_STATUS[current].label, text: JOB_STATUS[current].text })}
+          {t('editor.status', { label: JOB_STATUS[shown].label, text: JOB_STATUS[shown].text })}
         </p>
       )}
       {current === 'changes_requested' && job.review_note && (

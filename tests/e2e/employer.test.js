@@ -235,6 +235,15 @@ const future = (d) => new Date(Date.now() + d * 864e5).toISOString();
     ok(path(p) === '/dashboard/jobs/new', 'after login: back to the job form: ' + p.url());
     await ctx.close(); }
 
+  // ---- the form of an expired job (published, end date passed) doesn't call it live
+  { const ctx = await b.newContext(desk); await emock(ctx, { company: { name: 'Nebbia', status: 'approved' }, jobs: [{ title: 'Expired one', job_type: 'gig', hours_per_week: 5, status: 'published', area_id: 3, expires_at: new Date(Date.now() - 20 * 864e5).toISOString() }] }); const p = await ctx.newPage();
+    await employerLogin(p, E); await p.goto(E + '/dashboard'); await p.waitForSelector('.dash-job');
+    await p.click('.dash-job a:has-text("Edit")'); await p.waitForSelector('input[name=frequency]'); await p.waitForTimeout(300);
+    const status = await txt(p, '.job-editor > .dash-status-text'), main = await txt(p, 'main');
+    ok(status.includes('Expired') && !status.includes('Students can see it'), 'expired job form: status Expired: ' + status);
+    ok(!main.includes('This job is live') && !main.includes('takes it offline') && main.includes('Submit for review'), 'expired job form: no live warning, plain Save as draft and Submit for review');
+    await ctx.close(); }
+
   // ---- phones
   for (const [name, dev] of [['iPhone SE', { viewport: { width: 320, height: 568 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }], ['iPhone 13', devices['iPhone 13']]]) {
     { const ctx = await b.newContext(dev); await mock(ctx); const p = await ctx.newPage();
