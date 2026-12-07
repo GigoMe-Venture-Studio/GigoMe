@@ -38,7 +38,7 @@ function saveError(error) {
 // Saves them: a new row the first time, else only its params. Returns the
 // row's id (null when there was nothing to keep). Nothing answered at all is
 // the same as "Clear my preferences".
-export async function saveMyPreferences(prefs, id) {
+export async function saveMyPreferences(prefs, id, again = false) {
   const params = serializePreferences(prefs);
   if (!params) {
     if (id) await clearMyPreferences();
@@ -46,10 +46,13 @@ export async function saveMyPreferences(prefs, id) {
     return null;
   }
   if (id) {
-    const { error } = await supabase.from('saved_searches').update({ params }).eq('id', id).eq('is_preferences', true);
+    const { data: changed, error } = await supabase.from('saved_searches').update({ params }).eq('id', id).eq('is_preferences', true).select('id');
     if (error) throw saveError(error);
-    announce();
-    return id;
+    // Cleared meanwhile in another tab: nothing was changed, so save them anew.
+    if (changed && changed.length) {
+      announce();
+      return id;
+    }
   }
   const { data, error } = await supabase
     .from('saved_searches')
@@ -60,7 +63,7 @@ export async function saveMyPreferences(prefs, id) {
     // Saved meanwhile in another tab: change that one.
     if (error.code === '23505') {
       const mine = await fetchMyPreferences().catch(() => ({ id: null }));
-      if (mine.id) return saveMyPreferences(prefs, mine.id);
+      if (mine.id && !again) return saveMyPreferences(prefs, mine.id, true);
     }
     throw saveError(error);
   }
