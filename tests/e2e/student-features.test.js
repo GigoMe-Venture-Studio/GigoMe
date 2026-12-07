@@ -198,6 +198,7 @@ async function ctxWith(b, opts = {}, mopts = {}, dev = desk) {
     const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
     await employerLogin(p, E);
     ok((await txt(p, 'main')).includes('3 students follow your company') && (await txt(p, 'main')).includes('You see how many, never who.'), 'dashboard: follower count, never who');
+    ok(await p.$eval('.dash-followers-hint', (el) => getComputedStyle(el).fontVariantNumeric) === 'normal', 'dashboard: the follower hint is set in ordinary figures (tabular ones space out its full stops)');
     await p.click('a.btn:has-text("New job")'); await p.waitForTimeout(500);
     await p.fill('input[name=title]', 'Weekend barista'); await p.selectOption('select[name=job_type]', 'part_time'); await p.selectOption('select[name=category]', 'hospitality');
     await p.fill('textarea[name=description]', 'Serve coffee.'); await p.fill('input[name=hours_per_week]', '12'); await p.fill('input[name=pay]', '€11 an hour');
