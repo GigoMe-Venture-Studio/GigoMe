@@ -13,6 +13,9 @@ import { passwordProblem, passwordProblemMessage } from '../lib/password.js';
 import { useT } from '../lib/useLang.js';
 
 const DESCRIPTION_MAX = 1000;
+// A private person's "Who you are and what you're looking for": required, so
+// the admin reviewing them has something to read (we don't write to them).
+export const PRIVATE_DESCRIPTION_MIN = 30;
 
 // Company name, website, short description and contact email: on
 // /employers/setup and in the dashboard. onSave(fields) saves and throws on
@@ -29,7 +32,10 @@ const DESCRIPTION_MAX = 1000;
 // advertiserType (setup): 'business' or 'private', chosen in the step before
 // and sent with the fields. chooseType (dashboard, pending company only): the
 // form shows "Who's posting?" itself and sends the choice. A private person
-// or family: "Name shown on your listings" with its hint, and no website.
+// or family: "Name shown on your listings" with its hint, no website, and
+// the description becomes "Who you are and what you're looking for",
+// required (PRIVATE_DESCRIPTION_MIN characters), also when an older profile
+// without one is saved from the dashboard.
 // An error thrown with .userMessage is shown as it is.
 export default function CompanyForm({ initial, defaultEmail = '', submitLabel, busyLabel, onSave, onCancel, identityLocked = false, requireTerms = false, passwordFor = '', withLogo = false, advertiserType = '', chooseType = false }) {
   const t = useT();
@@ -63,7 +69,8 @@ export default function CompanyForm({ initial, defaultEmail = '', submitLabel, b
       else if (name.length > 120) found.name = t('companyForm.nameTooLong');
       if (website === null || website.length > 300) found.website = t('companyForm.websiteInvalid');
     }
-    if (description.length > DESCRIPTION_MAX) found.description = t('companyForm.descriptionTooLong', { max: DESCRIPTION_MAX });
+    if (priv && description.length < PRIVATE_DESCRIPTION_MIN) found.description = t('companyForm.privateDescriptionMissing', { min: PRIVATE_DESCRIPTION_MIN });
+    else if (description.length > DESCRIPTION_MAX) found.description = t('companyForm.descriptionTooLong', { max: DESCRIPTION_MAX });
     if (passwordFor) {
       const problem = passwordProblem(pw.password, pw.confirm, passwordFor);
       if (problem) found.password = passwordProblemMessage(problem);
@@ -118,12 +125,14 @@ export default function CompanyForm({ initial, defaultEmail = '', submitLabel, b
         </>
       )}
       <label className="field">
-        <span>{t('companyForm.descriptionLabel')} <span className="field-optional">{t('companyForm.optional')}</span></span>
-        {/* A private person: a line about themselves, never their children. */}
+        {priv
+          ? <span>{t('companyForm.privateDescriptionLabel')}</span>
+          : <span>{t('companyForm.descriptionLabel')} <span className="field-optional">{t('companyForm.optional')}</span></span>}
+        {/* A private person: who they are and what they need, never their children. */}
         {priv && <span className="field-hint" id="company-description-hint">{t('companyForm.privateDescriptionHint')}</span>}
         <textarea className="input textarea" name="company_description" rows={4} maxLength={DESCRIPTION_MAX}
           placeholder={priv ? undefined : t('companyForm.descriptionPlaceholder')}
-          aria-describedby={priv ? 'company-description-hint' : undefined}
+          aria-describedby={priv ? 'company-description-hint' : undefined} required={priv}
           value={values.description} onChange={set('description')} aria-invalid={Boolean(errors.description)} />
         {errors.description && <span className="err">{errors.description}</span>}
       </label>

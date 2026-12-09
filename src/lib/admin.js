@@ -14,6 +14,9 @@ const JOB_COLUMNS =
 // companies; the job review's five boxes (company + job) must all be ticked
 // before Publish, as before. Functions, so they follow the language switch.
 export const companyChecks = () => [t('admin.check.company')];
+// A private poster has no website to compare: what they told us about
+// themselves, and their name (HANDOVER.md, "Private posters").
+export const privateChecks = () => [t('admin.check.private'), t('admin.check.privateName')];
 export const jobChecks = () => [t('admin.check.role'), t('admin.check.payHours'), t('admin.check.upFront'), t('admin.check.lawful')];
 export const reviewChecklist = () => {
   const c = companyChecks()[0];

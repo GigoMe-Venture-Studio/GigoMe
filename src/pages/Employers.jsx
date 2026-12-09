@@ -39,13 +39,15 @@ export default function Employers() {
           {/* Private people and families (companies.advertiser_type 'private'):
               they sign up on /private, the same login in their words, which
               takes a new account to the setup with "A private person or
-              family" already chosen. Before their first job goes live, an
-              admin writes to them (HANDOVER.md, "Private posters"). */}
+              family" already chosen. They tell us who they are and what
+              they're looking for there, and an admin reads it before
+              approving (HANDOVER.md, "Private posters"); nobody writes to
+              them by default. */}
           <h2>{t('employers.privateTitle')}</h2>
           <p>{t('employers.privateText')}</p>
           {supabase && <PrivateSignUp />}
           <p className="employers-private-tips">{t('codeLogin.parentsTips', { link: (s) => <Link to="/safety#for-parents">{s}</Link> })}</p>
-          <p className="employers-private-hello">{t('employers.privateHello', { email: CONTACT_EMAIL })}</p>
+          <p className="employers-private-review">{t('employers.privateReview')}</p>
           <h2>{t('employers.reviewTitle')}</h2>
           <RouteSteps className="employers-steps" steps={[
             <>

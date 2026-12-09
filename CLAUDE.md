@@ -181,8 +181,9 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   texts; the legal person reviews them, so tell the owner when you change
   them. `/safety` says what GigoMe checks (a person reviews every employer,
   business or private person, and every job; businesses: we compare the
-  login email, website and description; private people: we write to them
-  before their first job goes live) and, as clearly, what it can't (Terms
+  login email, website and description; private people: we read what they
+  tell us about themselves and check every job, but can't confirm who they
+  are; GigoMe doesn't write to them by default) and, as clearly, what it can't (Terms
   15.2 and 19): never call employers "verified" or jobs "safe" (checked in
   `info-pages.test.js`). "Employer" there means businesses and private
   people; "the business" only where it means businesses (the tip to look
@@ -578,8 +579,8 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   your account"); `CompanySubmitted` after the employer setup (in review,
   what they can do meanwhile, that the dashboard shows the status and no
   email is sent, dashboard and draft-job buttons; a private poster's also
-  says someone from GigoMe writes to them from hello@gigome.org before
-  their first job goes live). It must describe the review flow as it is:
+  says a person at GigoMe reads what they told us and reviews their
+  profile and every job, and that we don't ask for ID). It must describe the review flow as it is:
   no automatic emails, and no timing other than the review
   promise every employer page makes ("We'll review your company, usually
   within 2 working days."; admins check /admin daily). Checked in
@@ -666,14 +667,22 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   starts with "Who's posting?" (`AdvertiserChoice.jsx`: "A business or
   organisation" / "A private person or family", each with its line; no
   default; Continue, then the form with "Posting as: ... Change");
-  `?who=private` skips to the private form, "Change" still there. Before
-  their first job goes live an admin writes to them from hello@gigome.org
-  (HANDOVER.md section 5; never ask for ID): /employers, the confirmation
-  after the setup, their pending dashboard and /safety say so. Private:
-  the name field is "Name shown on your listings" with the hint (first
-  name and area), the description hint "A line about you, e.g. ... Don't
-  include your children's names, ages or school." (no placeholder), no
-  website, no logo (`CompanyForm` `advertiserType`; the dashboard has no
+  `?who=private` skips to the private form, "Change" still there. GigoMe
+  doesn't write to private posters before approving them (HANDOVER.md
+  section 5; never ask for ID): they say who they are when they sign up,
+  and /admin shows that first on their card ("Who they are and what
+  they're looking for", with its own "Check before approving" list,
+  `privateChecks()`); /employers, the confirmation after the setup, their
+  pending dashboard and /safety say a person reads it and reviews every
+  job, never that we contact them. Private: the name field is "Name shown
+  on your listings" with the hint (first name and area), the description
+  is "Who you are and what you're looking for", required, at least
+  `PRIVATE_DESCRIPTION_MIN` (30) characters after trimming (the same
+  1000 maximum; `CompanyForm`, also when an older profile without one is
+  saved from the dashboard; businesses' stays optional; the database
+  doesn't check it), with the hint "For example: '...' This is shown on
+  your profile, so don't include your children's names, ages, school or
+  anything about health." (no placeholder), no website, no logo (`CompanyForm` `advertiserType`; the dashboard has no
   Logo card for them and shows "Who's posting", changeable in the edit
   form only while pending: `chooseType`). Their dashboard: on top
   (`PrivateTop`) the name, the area (the areas of their jobs: the profile

@@ -21,6 +21,7 @@ import {
   LOG_ACTION_LABEL,
   VERIFICATION_LABELS,
   companyChecks,
+  privateChecks,
   reviewChecklist,
   checkIsAdmin,
   fetchOpenReports,
@@ -377,6 +378,7 @@ function CompanyItem({ company, logo, onDone }) {
   const t = useT();
   const { busy, error, run } = useAction(onDone);
   const site = websiteHref(company.website);
+  const priv = isPrivatePoster(company);
   const [logoOk, setLogoOk] = useState(true);
   const [logoNote, setLogoNote] = useState('');
   async function approve() {
@@ -388,11 +390,20 @@ function CompanyItem({ company, logo, onDone }) {
   }
   return (
     <li className="admin-item">
-      <p className="admin-item-title">{company.name}{isPrivatePoster(company) && <> <PrivateTag /></>}</p>
+      <p className="admin-item-title">{company.name}{priv && <> <PrivateTag /></>}</p>
+      {/* A private poster: what they told us about themselves comes first.
+          It is all we have to go on: we don't write to them by default
+          (HANDOVER.md, "Private posters"). They have no website. */}
+      {priv && (
+        <div className="admin-description admin-private-about">
+          <p className="review-note-label">{t('admin.company.privateAbout')}</p>
+          {company.description ? <p className="job-text">{company.description}</p> : <p className="muted">{t('admin.noneGiven')}</p>}
+        </div>
+      )}
       <p className="muted admin-item-meta">{t('admin.company.signedUp', { date: when(company.created_at) })}</p>
       <dl className="dash-facts">
-        <div><dt>{t('admin.company.website')}</dt><dd>{site ? <a href={site} target="_blank" rel="noopener noreferrer">{websiteText(company.website)}</a> : <span className="muted">{t('admin.noneGiven')}</span>}</dd></div>
-        <div><dt>{t('admin.description')}</dt><dd className="job-text">{company.description || <span className="muted">{t('admin.noneGiven')}</span>}</dd></div>
+        {!priv && <div><dt>{t('admin.company.website')}</dt><dd>{site ? <a href={site} target="_blank" rel="noopener noreferrer">{websiteText(company.website)}</a> : <span className="muted">{t('admin.noneGiven')}</span>}</dd></div>}
+        {!priv && <div><dt>{t('admin.description')}</dt><dd className="job-text">{company.description || <span className="muted">{t('admin.noneGiven')}</span>}</dd></div>}
         <div><dt>{t('admin.company.contactEmail')}</dt><dd className="auth-email">{company.contact_email}</dd></div>
         <div><dt>{t('admin.company.loginEmail')}</dt><dd className="auth-email">{company.login_email}</dd></div>
       </dl>
@@ -420,7 +431,7 @@ function CompanyItem({ company, logo, onDone }) {
       {/* What /how-it-works and /safety promise we check: a reminder, not a step. */}
       <div className="admin-promise">
         <p className="admin-promise-title">{t('admin.company.checkTitle')}</p>
-        <ul>{companyChecks().map((c) => <li key={c}>{c}</li>)}</ul>
+        <ul>{(priv ? privateChecks() : companyChecks()).map((c) => <li key={c}>{c}</li>)}</ul>
       </div>
       {error && <p className="err" role="alert">{error}</p>}
       <div className="admin-actions">

@@ -11,6 +11,10 @@
 // already chosen (an existing account is never changed). A private poster's
 // job form asks only what a tutoring job needs and builds the rest; their
 // dashboard shows name, area, status and one button; nobody can follow them.
+// A private person must say who they are and what they're looking for (at
+// least 30 characters; a business's description stays optional), and
+// /admin shows that first on their card. Nothing promises that GigoMe writes
+// to them.
 // Checked in English and Italian, at 320, 375, 768 and 1280px.
 const { chromium } = require('./lib/browser.js');
 const { mock, login, ID, JOBS } = require('./lib/mock.js');
@@ -38,6 +42,8 @@ const PRIVATE_JOB = { ...JOBS.find((j) => j.title === 'English tutor'), id: ID(7
   area_id: 3, areas: { name: 'Porta Venezia' }, latitude: 45.4745, longitude: 9.205, nearest_station_m: null, metro_stations: null,
   description: 'Two afternoons a week, maths homework.', companies: PRIVATE_CO, company_id: PRIVATE_CO.id, published_at: new Date().toISOString() };
 const WITH_PRIVATE = { jobs: JOBS.concat([PRIVATE_JOB]), companies: [PRIVATE_CO] };
+const ABOUT = 'An American family in Centro Storico looking for a maths tutor, twice a week.';
+const HINT = "For example: 'An American family in Centro Storico looking for an English-speaking maths tutor for high-school level, twice a week.' This is shown on your profile, so don't include your children's names, ages, school or anything about health.";
 const SAFETY = "This is a private person, not a business. Tell someone where you're going, meet somewhere public first if you can, and never pay to get a job.";
 const tagText = (loc) => loc.evaluate((e) => {
   const shown = e.cloneNode(true); shown.querySelectorAll('.sr-only').forEach((x) => x.remove());
@@ -66,10 +72,20 @@ const tagText = (loc) => loc.evaluate((e) => {
     ok(await p.locator('input[name=contact_email]').count() === 1 && await p.locator('input[name=accept_terms]').count() === 1, 'contact email and the Terms box as for businesses');
     await p.click('button:has-text("Save profile")'); await p.waitForTimeout(200);
     ok((await txt(p, 'main')).includes('Add the name shown on your listings.') && !db.company, 'no name: asked for it, nothing saved');
+    const about = await p.locator('label.field', { has: p.locator('textarea[name=company_description]') }).innerText();
+    ok(about.startsWith("Who you are and what you're looking for") && !/optional/.test(about) && await p.getAttribute('textarea[name=company_description]', 'required') !== null,
+      'the description is "Who you are and what you\'re looking for", required: ' + about);
     await p.fill('input[name=company_name]', 'Giulia, Città Studi'); await p.check('input[name=accept_terms]');
+    const MISSING = "Tell us who you are and what you're looking for, in at least 30 characters.";
+    await p.click('button:has-text("Save profile")'); await p.waitForTimeout(300);
+    ok((await txt(p, 'label.field:has(textarea[name=company_description]) .err')) === MISSING && !db.company, 'empty description: asked for it, nothing saved');
+    await p.fill('textarea[name=company_description]', '   Maths tutor wanted, thanks   '); // 26 characters once trimmed
+    await p.click('button:has-text("Save profile")'); await p.waitForTimeout(300);
+    ok((await txt(p, 'label.field:has(textarea[name=company_description]) .err')) === MISSING && !db.company, 'too short (29 characters or fewer): asked for more, nothing saved');
+    await p.fill('textarea[name=company_description]', ABOUT);
     await p.click('button:has-text("Save profile")'); await p.waitForTimeout(800);
     const post = log.req.find((x) => x.method === 'POST' && x.path === '/rest/v1/companies');
-    ok(post && post.body.advertiser_type === 'private' && post.body.website === null && db.company && db.company.status === 'pending', 'saved as private, no website, in review: ' + JSON.stringify(post && post.body));
+    ok(post && post.body.advertiser_type === 'private' && post.body.website === null && post.body.description === ABOUT && db.company && db.company.status === 'pending', 'saved as private, with who they are, no website, in review: ' + JSON.stringify(post && post.body));
     ok(db.logoCalls.length === 0, 'no logo sent');
     ok(errs.length === 0, 'no page errors: ' + errs.join('; '));
     await ctx.close(); }
@@ -83,9 +99,11 @@ const tagText = (loc) => loc.evaluate((e) => {
     ok((await txt(p, 'h1')) === 'Tell us about your company' && (await p.locator('label.field', { has: p.locator('input[name=company_name]') }).innerText()).startsWith('Company name'), 'business: the form as before');
     ok(await p.locator('input[name=website]').count() === 1 && await p.locator('.logo-field').count() === 1, 'business: website and logo');
     await p.fill('input[name=company_name]', 'Nebbia Coffee'); await p.fill('input[name=website]', 'nebbia.it'); await p.check('input[name=accept_terms]');
+    const bizAbout = await p.locator('label.field', { has: p.locator('textarea[name=company_description]') }).innerText();
+    ok(bizAbout.startsWith('Short description (optional)') && await p.getAttribute('textarea[name=company_description]', 'required') === null, 'business: the description as before, optional');
     await p.click('button:has-text("Save company")'); await p.waitForTimeout(800);
     const post = log.req.find((x) => x.method === 'POST' && x.path === '/rest/v1/companies');
-    ok(post && post.body.advertiser_type === 'business' && post.body.website === 'https://nebbia.it' && db.company, 'saved as a business: ' + JSON.stringify(post && post.body));
+    ok(post && post.body.advertiser_type === 'business' && post.body.website === 'https://nebbia.it' && post.body.description === null && db.company, 'saved as a business, without a description: ' + JSON.stringify(post && post.body));
     await ctx.close(); }
 
   // ---- Dashboard of a private poster: no website, no logo; the choice while pending
@@ -106,9 +124,15 @@ const tagText = (loc) => loc.evaluate((e) => {
     await employerLogin(p, E); await p.goto(E + '/dashboard'); await p.waitForTimeout(700);
     await p.click('text=Edit description and contact email'); await p.waitForTimeout(200);
     ok(await p.locator('.who-choice').count() === 0, 'approved: no choice in the form');
+    // An older profile without a description: asked for it when saved.
+    await p.click('button:has-text("Save changes")'); await p.waitForTimeout(500);
+    ok((await txt(p, 'label.field:has(textarea[name=company_description]) .err')) === "Tell us who you are and what you're looking for, in at least 30 characters."
+      && !log.req.some((x) => x.method === 'PATCH' && x.path === '/rest/v1/companies'), 'an older private profile without a description: asked for it, nothing sent');
+    await p.fill('textarea[name=company_description]', ABOUT);
     await p.click('button:has-text("Save changes")'); await p.waitForTimeout(500);
     const patch = log.req.find((x) => x.method === 'PATCH' && x.path === '/rest/v1/companies');
-    ok(patch && !('advertiser_type' in patch.body), 'approved: who is posting is not sent');
+    ok(patch && !('advertiser_type' in patch.body) && patch.body.description === ABOUT, 'approved: saved with the description, who is posting is not sent');
+    ok((await txt(p, '.dash-card:has(#company-title)')).includes("Who you are and what you're looking for\n" + ABOUT), 'the dashboard shows it under its private label');
     await ctx.close(); }
 
   // ---- "Your profile", never "your company", for a private poster (English and
@@ -134,6 +158,7 @@ const tagText = (loc) => loc.evaluate((e) => {
       const ctx = await b.newContext(desk); const { db } = await emock(ctx); const p = await ctx.newPage();
       await employerLogin(p, E); await setLang(p); await p.goto(E + '/employers/setup'); await chooseWho(p, type);
       await p.fill('input[name=company_name]', type === 'private' ? 'Giulia, Città Studi' : 'Nebbia Coffee'); await p.check('input[name=accept_terms]');
+      if (type === 'private') await p.fill('textarea[name=company_description]', ABOUT);
       await p.click('.company-form button[type=submit]'); await p.waitForSelector('.signup-done');
       const done = await txt(p, '.signup-done');
       if (type === 'private') {
@@ -322,12 +347,20 @@ const tagText = (loc) => loc.evaluate((e) => {
   // ---- /admin: "Private" next to private posters in the review lists
   { const ctx = await b.newContext(desk); const { db } = await amock(ctx, { admin: true, extraJobs: [
       { id: 'pj3', title: 'Maths tutor for my son', description: 'Homework.', job_type: 'part_time', location: null, remote: false, hours_per_week: 3, pay: null, italian_level: 'basic', start_date: null, expires_at: new Date(Date.now() + 30 * 864e5).toISOString(), status: 'pending', created_at: new Date().toISOString(), review_note: null, reviewed_at: null, company_id: 'c4', area_id: 3, areas: { name: 'Porta Venezia' }, schedule: ['weekday_afternoons'], frequency: 'recurring', languages: ['it'], pay_unit: 'hour', pay_min: 15, pay_max: null, category: 'tutoring_education', show_exact_location: false }] });
-    db.companies.find((c) => c.id === 'c2').advertiser_type = 'private';
+    Object.assign(db.companies.find((c) => c.id === 'c2'), { advertiser_type: 'private', description: ABOUT });
     db.companies.push({ id: 'c4', name: 'Giulia, Città Studi', status: 'approved', website: null, description: null, created_at: new Date().toISOString(), advertiser_type: 'private' });
     const p = await ctx.newPage(); await p.goto(E + '/login'); await login(p); await p.goto(E + '/admin'); await p.waitForTimeout(900);
     const fintra = p.locator('.admin-item', { hasText: 'Fintra' }).first();
     ok((await tagText(fintra.locator('.admin-item-title .tag-private'))).visible === 'Private', 'admin: a pending private poster is marked "Private"');
     ok(await p.locator('.admin-item', { hasText: 'Nebbia Coffee Bar' }).first().locator('.tag-private').count() === 0, 'admin: a business is not');
+    // What they told us about themselves comes first, under its own label.
+    const first = await fintra.evaluate((li) => { const kids = [...li.children]; const about = li.querySelector('.admin-private-about'); return { index: kids.indexOf(about), text: about && about.innerText.split('\n').filter(Boolean).join('\n') }; });
+    ok(first.index === 1 && first.text === "Who they are and what they're looking for\n" + ABOUT, 'admin: a private poster\'s card shows who they are first, right under the name: ' + JSON.stringify(first));
+    ok(await fintra.locator('dt', { hasText: /^(Website|Description)$/ }).count() === 0, 'admin: no website or second description for a private poster');
+    ok((await fintra.locator('.admin-promise').innerText()).includes("Who they are and what they're looking for makes sense and fits their jobs"), 'admin: the private checks');
+    const biz = p.locator('.admin-item', { hasText: 'Nebbia Coffee Bar' }).first();
+    ok(await biz.locator('.admin-private-about').count() === 0 && await biz.locator('dt', { hasText: /^Website$/ }).count() === 1 && await biz.locator('dt', { hasText: /^Description$/ }).count() === 1
+      && (await biz.locator('.admin-promise').innerText()).includes('Login email, website and description match'), 'admin: a business card as before');
     const job = p.locator('#admin-jobs .admin-item', { hasText: 'Maths tutor for my son' });
     ok(await job.locator('.admin-item-meta .tag-private').count() === 1, 'admin: a private poster\'s job in review is marked "Private"');
     ok(await p.locator('#admin-jobs .admin-item', { hasText: 'Weekend barista' }).locator('.tag-private').count() === 0, 'admin: a business\'s job is not');
@@ -343,14 +376,14 @@ const tagText = (loc) => loc.evaluate((e) => {
     const W = lang === 'it' ? {
       title: 'Anche genitori e privati possono pubblicare',
       text: 'Cerchi chi dia ripetizioni a tuo figlio o tua figlia? Puoi pubblicare gratis come persona privata.',
-      hello: "Prima che il tuo primo annuncio vada online, una persona di GigoMe ti scrive da hello@gigome.org per salutarti e controllare un paio di dettagli. Non ti chiediamo documenti d'identità.",
+      hello: "Quando ti registri, ci dici chi sei e cosa cerchi. Una persona di GigoMe lo legge e controlla il tuo profilo e ogni annuncio prima che vada online. Non ti chiediamo documenti d'identità.",
       steps: ['Azienda: accedi con la tua email di lavoro e raccontaci della tua azienda.', 'Privato: accedi con qualsiasi email su /private e raccontaci qualcosa di te.', 'Controlliamo il tuo profilo, di solito entro 2 giorni lavorativi.'],
       step2: 'Scrivi le tue offerte. Puoi preparare delle bozze mentre controlliamo il tuo profilo.',
       hint: 'Pubblichi come privato? Va bene qualsiasi email: usa questa pagina.', label: 'Email di lavoro'
     } : {
       title: 'Parents and private people can post too',
       text: 'Looking for a tutor for your child? You can post for free as a private person. Your listing shows your first name and area, never your address, and carries a "Private" tag so students know who they\'re dealing with. We check every poster before their first job goes live.',
-      hello: "Before your first job goes live, someone from GigoMe writes to you from hello@gigome.org to say hello and check a couple of details. We don't ask for ID.",
+      hello: "When you sign up, you tell us who you are and what you're looking for. A person at GigoMe reads it and reviews your profile and every job before it goes live. We don't ask for ID.",
       steps: ['Business: log in with your work email and tell us about your company.', 'Private person: log in with any email at /private and tell us a little about yourself.', 'We review it, usually within 2 working days.'],
       step2: 'Write your jobs. You can prepare drafts while we review your profile.',
       hint: 'Posting as a private person? Any email works: use this page.', label: 'Work email'
@@ -360,7 +393,8 @@ const tagText = (loc) => loc.evaluate((e) => {
     ok(before.indexOf(W.title) === 1, `${lang} /employers: near the top, right after "Free to list jobs": ` + before.join(' | '));
     ok(await p.getAttribute('.employers-private-link a', 'href') === '/private' && await p.getAttribute('.employers-private-tips a', 'href') === '/safety#for-parents', `${lang} /employers: links to /private and to the tips for parents`);
     const last = await p.evaluate(() => { const h = [...document.querySelectorAll('.employers-intro h2')][1]; let e = h.nextElementSibling, l = null; while (e && e.tagName !== 'H2') { l = e; e = e.nextElementSibling; } return l && l.textContent; });
-    ok(last === W.hello, `${lang} /employers: the private section ends with the hello from GigoMe: ` + last);
+    ok(last === W.hello, `${lang} /employers: the private section ends with what the review covers: ` + last);
+    ok(!/writes to you|ti scrive|say hello|per salutarti/.test(await txt(p, 'main')), `${lang} /employers: no promise that GigoMe writes to private posters`);
     const step1 = await p.$$eval('.employers-steps .route-step:first-child .step-line', (els) => els.map((e) => e.textContent));
     ok(JSON.stringify(step1) === JSON.stringify(W.steps), `${lang} /employers step 1: business, private person, then the review: ` + step1.join(' / '));
     ok(await p.getAttribute('.employers-steps .route-step:first-child a', 'href') === '/private', `${lang} /employers step 1: /private is a link`);
@@ -408,18 +442,20 @@ const tagText = (loc) => loc.evaluate((e) => {
     await privateLogin(p); await p.waitForSelector('input[name=company_name]');
     ok(path(p) === '/employers/setup' && new URL(p.url()).search === '?who=private', 'new account from /private: the setup with who=private: ' + p.url());
     ok((await txt(p, 'h1')) === 'Tell us about yourself' && (await txt(p, '.who-chosen')).includes('Posting as: A private person or family') && await p.locator('input[name=website]').count() === 0, 'new account from /private: the private form, choice already made');
-    ok((await txt(p, '#company-description-hint')) === "A line about you, e.g. \"An American family in Centro Storico looking for an English-speaking tutor.\" Don't include your children's names, ages or school."
+    ok((await txt(p, '#company-description-hint')) === HINT
       && await p.getAttribute('textarea[name=company_description]', 'aria-describedby') === 'company-description-hint' && !(await p.getAttribute('textarea[name=company_description]', 'placeholder')), 'private profile form: the description hint, no business placeholder');
     await p.click('.who-chosen button'); await p.waitForSelector('.who-step');
     ok(await p.locator('.who-option input[value=private]:checked').count() === 1, '"Change" still works: the choice, kept');
     await chooseWho(p, 'business');
     ok((await txt(p, 'h1')) === 'Tell us about your company' && await p.locator('input[name=website]').count() === 1 && await p.locator('#company-description-hint').count() === 0, 'and a business can still be chosen');
     await p.click('.who-chosen button'); await chooseWho(p, 'private');
-    await p.fill('input[name=company_name]', 'Giulia, Città Studi'); await p.check('input[name=accept_terms]');
+    await p.fill('input[name=company_name]', 'Giulia, Città Studi'); await p.fill('textarea[name=company_description]', ABOUT); await p.check('input[name=accept_terms]');
     await p.click('button:has-text("Save profile")'); await p.waitForSelector('.signup-done');
     const post = log.req.find((x) => x.method === 'POST' && x.path === '/rest/v1/companies');
     ok(post && post.body.advertiser_type === 'private' && db.company.status === 'pending', 'saved as a private poster, in review');
-    ok((await txt(p, '.signup-done')).includes('someone from GigoMe writes to you from hello@gigome.org to say hello'), 'the confirmation says GigoMe will write to say hello');
+    const done = await txt(p, '.signup-done');
+    ok(done.includes("A person at GigoMe reads what you told us about yourself and reviews your profile and every job before it goes live. We don't ask for ID.") && !/writes to you|hello@gigome\.org/.test(done),
+      'the confirmation says what the review covers, and no promise to write to them');
     ok(errs.length === 0, 'no page errors: ' + errs.join('; '));
     await ctx.close(); }
   // An existing business account logging in from /private stays a business.
@@ -447,11 +483,12 @@ const tagText = (loc) => loc.evaluate((e) => {
       await employerLogin(p, E); if (lang === 'it') await p.evaluate(() => localStorage.setItem('gigome-lang', 'it'));
       await p.goto(E + '/dashboard'); await p.waitForSelector('.dash-top'); await p.waitForTimeout(600);
       const W = lang === 'it'
-        ? { area: status === 'approved' ? 'Zona: Porta Venezia' : 'Zona: la scegli in ogni annuncio. Non mostriamo mai il tuo indirizzo.', button: 'Pubblica un annuncio di ripetizioni', status: status === 'pending' ? 'In revisione' : 'Approvata', hello: 'una persona di GigoMe ti scrive da hello@gigome.org' }
-        : { area: status === 'approved' ? 'Area: Porta Venezia' : 'Area: you choose it on each job. We never show your address.', button: 'Post a tutoring job', status: status === 'pending' ? 'In review' : 'Approved', hello: 'someone from GigoMe writes to you from hello@gigome.org' };
+        ? { area: status === 'approved' ? 'Zona: Porta Venezia' : 'Zona: la scegli in ogni annuncio. Non mostriamo mai il tuo indirizzo.', button: 'Pubblica un annuncio di ripetizioni', status: status === 'pending' ? 'In revisione' : 'Approvata', hello: 'Una persona di GigoMe legge quello che ci hai detto di te e controlla il tuo profilo e ogni annuncio prima che vada online.' }
+        : { area: status === 'approved' ? 'Area: Porta Venezia' : 'Area: you choose it on each job. We never show your address.', button: 'Post a tutoring job', status: status === 'pending' ? 'In review' : 'Approved', hello: 'A person at GigoMe reads what you told us about yourself and reviews your profile and every job before it goes live.' };
       ok((await txt(p, '.dash-top h1')) === 'Giulia, Città Studi' && (await txt(p, '.dash-top-area')) === W.area, `${lang} private dashboard (${status}): name and area on top: ` + await txt(p, '.dash-top-area'));
       ok((await txt(p, '.dash-top-status .status-tag')).length > 0 && (await txt(p, '.dash-top-status')).length > 10, `${lang} private dashboard (${status}): the review status on top: ` + await txt(p, '.dash-top-status'));
-      ok(((await txt(p, '.dash-top')).includes(W.hello)) === (status === 'pending'), `${lang} private dashboard (${status}): the hello from GigoMe ${status === 'pending' ? 'while in review' : 'not once approved'}`);
+      ok(((await txt(p, '.dash-top')).includes(W.hello)) === (status === 'pending'), `${lang} private dashboard (${status}): what the review covers ${status === 'pending' ? 'while in review' : 'not once approved'}`);
+      ok(!/writes to you|ti scrive|hello@gigome\.org/.test(await txt(p, '.dash-top')), `${lang} private dashboard (${status}): no promise that GigoMe writes to them`);
       ok(await p.locator('main a.btn-primary, main button.btn-primary').count() === 1 && (await txt(p, '.dash-top a.btn-primary')) === W.button && await p.getAttribute('.dash-top a.btn-primary', 'href') === '/dashboard/jobs/new',
         `${lang} private dashboard (${status}): one primary button, "${W.button}"`);
       const order = await p.evaluate(() => { const top = document.querySelector('.dash-top'), jobs = document.querySelector('#jobs-title'), prof = document.querySelector('#company-title'); return top.getBoundingClientRect().bottom <= jobs.getBoundingClientRect().top && jobs.getBoundingClientRect().top < prof.getBoundingClientRect().top; });
@@ -488,13 +525,13 @@ const tagText = (loc) => loc.evaluate((e) => {
     await p.goto(E + '/safety'); await p.waitForSelector('.info h1');
     const t = await txt(p, '.info');
     const W = lang === 'it' ? {
-      check: "Ogni datore di lavoro, azienda o persona privata, viene controllato da una persona di GigoMe prima che le sue offerte possano andare online. Per le aziende confrontiamo l'email di accesso, il sito web e la descrizione. Ai privati scriviamo prima che il loro primo annuncio vada online, per controllare chi sono.",
+      check: "Ogni datore di lavoro, azienda o persona privata, viene controllato da una persona di GigoMe prima che le sue offerte possano andare online. Per le aziende confrontiamo l'email di accesso, il sito web e la descrizione. Per i privati leggiamo quello che ci dicono di sé e controlliamo ogni annuncio che pubblicano, ma non possiamo confermare chi sono: fai particolare attenzione ai lavori a casa di qualcuno.",
       report: 'rimuovere un datore di lavoro e tutte le sue offerte', business: "Informati sull'attività prima di andare", meet: "Primo incontro a un indirizzo? Di' a qualcuno dove vai e quando torni.",
       home: "Vai a casa di qualcuno? Conosci prima la famiglia, con una videochiamata o in un luogo pubblico se puoi. Di' a qualcuno l'indirizzo e quando torni, e vattene se qualcosa non ti convince.",
       parents: 'Per genitori e privati', opening: /orario di apertura/,
       items: ['Chiedi allo studente di scriverti dalla sua email universitaria, o di mostrarti la tessera universitaria.', 'Parla con lo studente, al telefono o in videochiamata, prima della prima lezione.', 'Concordate per iscritto la materia, gli orari e la paga.', 'Non pagare mai prima che il lavoro sia stato fatto.', 'Usa "Segnala questa offerta" su qualsiasi annuncio che non ti convince, e scrivi a hello@gigome.org per qualsiasi messaggio che non ti convince.']
     } : {
-      check: 'Every employer, business or private person, is reviewed by a person at GigoMe before their jobs can go live. For businesses, we compare the login email, website and description. For private people, we write to them before their first job goes live to check who they are.',
+      check: 'Every employer, business or private person, is reviewed by a person at GigoMe before their jobs can go live. For businesses we compare the login email, website and description. For private people we read what they tell us about themselves and check every job they post, but we can\'t confirm who they are, so take extra care with jobs in someone\'s home.',
       report: 'remove an employer and all their jobs', business: 'Look the business up before you go', meet: "Meeting at an address for the first time? Tell someone where you're going and when you'll be back.",
       home: "Going to someone's home? Meet the family first, by video call or somewhere public if you can. Tell someone the address and when you'll be back, and leave if anything feels wrong.",
       parents: 'For parents and private people', opening: /opening hours/,
@@ -529,6 +566,23 @@ const tagText = (loc) => loc.evaluate((e) => {
         ok(await p.$$eval('.who-option', (els) => els.every((e) => e.getBoundingClientRect().height >= 44)), `${w} "Who's posting?": large choices`);
         await chooseWho(p, 'private');
         cut = await cutOff(p); ok(cut.length === 0 && !(await sideways(p)), `${w} private form: nothing cut off: ${cut.join(', ')}`);
+        const about = lang === 'it'
+          ? { label: 'Chi sei e cosa cerchi', missing: 'Scrivi chi sei e cosa cerchi, in almeno 30 caratteri.' }
+          : { label: "Who you are and what you're looking for", missing: "Tell us who you are and what you're looking for, in at least 30 characters." };
+        ok((await p.locator('label.field', { has: p.locator('textarea[name=company_description]') }).innerText()).startsWith(about.label), `${w} private form: "${about.label}"`);
+        await p.fill('input[name=company_name]', 'Giulia, Città Studi'); await p.fill('textarea[name=company_description]', 'Too short.');
+        await p.click('.company-form button[type=submit]'); await p.waitForTimeout(300);
+        ok((await txt(p, 'label.field:has(textarea[name=company_description]) .err')) === about.missing, `${w} private form: too short, asked for more`);
+        cut = await cutOff(p); ok(cut.length === 0 && !(await sideways(p)), `${w} private form with the error: nothing cut off: ${cut.join(', ')}`);
+        await ctx.close(); }
+      { const ctx = await b.newContext(dev); const { db } = await amock(ctx, { admin: true });
+        Object.assign(db.companies.find((c) => c.id === 'c2'), { advertiser_type: 'private', description: ABOUT });
+        const p = await ctx.newPage(); await prep(p); await p.goto(E + '/login'); await login(p); await p.goto(E + '/admin'); await p.waitForSelector('.admin-private-about');
+        const label = await txt(p, '.admin-private-about .review-note-label');
+        ok(label === (lang === 'it' ? 'Chi è e cosa cerca' : "Who they are and what they're looking for"), `${w} /admin private card: its label in ${lang}: ` + label);
+        // (The stats tables above scroll sideways on narrow screens on purpose: only the card is checked.)
+        const cut = await p.evaluate(() => [...document.querySelectorAll('.admin-item:has(.admin-private-about) *')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.right > window.innerWidth + 1; }).map((e) => String(e.className || e.tagName)).slice(0, 5));
+        ok(cut.length === 0 && !(await sideways(p)), `${w} /admin private card: nothing cut off: ${cut.join(', ')}`);
         await ctx.close(); }
       { const ctx = await b.newContext(dev); await mock(ctx, WITH_PRIVATE); await stubMap(ctx); const p = await ctx.newPage(); await prep(p);
         await p.goto(E + '/jobs'); await p.waitForSelector('.job-card');
