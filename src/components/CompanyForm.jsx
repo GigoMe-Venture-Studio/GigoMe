@@ -119,8 +119,11 @@ export default function CompanyForm({ initial, defaultEmail = '', submitLabel, b
       )}
       <label className="field">
         <span>{t('companyForm.descriptionLabel')} <span className="field-optional">{t('companyForm.optional')}</span></span>
+        {/* A private person: a line about themselves, never their children. */}
+        {priv && <span className="field-hint" id="company-description-hint">{t('companyForm.privateDescriptionHint')}</span>}
         <textarea className="input textarea" name="company_description" rows={4} maxLength={DESCRIPTION_MAX}
-          placeholder={t('companyForm.descriptionPlaceholder')}
+          placeholder={priv ? undefined : t('companyForm.descriptionPlaceholder')}
+          aria-describedby={priv ? 'company-description-hint' : undefined}
           value={values.description} onChange={set('description')} aria-invalid={Boolean(errors.description)} />
         {errors.description && <span className="err">{errors.description}</span>}
       </label>

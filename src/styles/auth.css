@@ -99,3 +99,8 @@
 /* "Email me a code instead" is long in Italian: it wraps on a 320px screen
    instead of widening the page. */
 .login-code-option .btn { white-space: normal; height: auto; min-height: 44px; max-width: 100%; padding-top: 10px; padding-bottom: 10px; line-height: 1.25; text-align: center; }
+/* /private: who the page is for, under its title; the business login's line
+   for private people, right under the email field. */
+.login-for { margin-top: var(--s2); font-weight: 600; }
+.auth-form > .login-private-hint { margin-top: var(--s2); }
+.login-tips { margin-top: var(--s5); }

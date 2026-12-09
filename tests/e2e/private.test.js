@@ -6,7 +6,12 @@
 // neutral "Private" tag (cards, job pages, company pages, /admin) and their
 // job pages a safety line above "How to apply". Businesses see none of it
 // except the first step. /employers has "Parents and private people can post
-// too". Checked in English and Italian, at 320, 375, 768 and 1280px.
+// too", linking to /private: the employer login in private people's words,
+// which takes a new account to the setup with "A private person or family"
+// already chosen (an existing account is never changed). A private poster's
+// job form asks only what a tutoring job needs and builds the rest; their
+// dashboard shows name, area, status and one button; nobody can follow them.
+// Checked in English and Italian, at 320, 375, 768 and 1280px.
 const { chromium } = require('./lib/browser.js');
 const { mock, login, ID, JOBS } = require('./lib/mock.js');
 const { emock, employerLogin, chooseWho } = require('./lib/emock.js');
@@ -86,7 +91,7 @@ const tagText = (loc) => loc.evaluate((e) => {
   // ---- Dashboard of a private poster: no website, no logo; the choice while pending
   { const ctx = await b.newContext(desk); const { log, db } = await emock(ctx, { company: { name: 'Giulia, Città Studi', status: 'pending', website: null, description: null, advertiser_type: 'private' } }); const p = await ctx.newPage();
     await employerLogin(p, E); await p.goto(E + '/dashboard'); await p.waitForTimeout(700);
-    const facts = await txt(p, '.dash-card');
+    const facts = await txt(p, '.dash-card:has(#company-title)');
     ok(facts.includes("Who's posting") && facts.includes('A private person or family') && facts.includes('Name shown on your listings') && !/Website/.test(facts), 'dashboard: who is posting, the listing name, no website');
     ok(await p.locator('#logo-title, .logo-section').count() === 0, 'dashboard: no logo section for a private person');
     await p.click('text=Edit profile details'); await p.waitForTimeout(200);
@@ -147,10 +152,11 @@ const tagText = (loc) => loc.evaluate((e) => {
       await p.waitForTimeout(500);
       const main = await txt(p, 'main');
       ok((await txt(p, '#company-title')) === w.profile && !COMPANY_WORD.test(main), `${lang} private dashboard (${status}): "${w.profile}", never "company": ` + main.replace(/\s+/g, ' ').slice(0, 400));
-      const want = status === 'pending' ? [w.review, w.draftsNote] : status === 'rejected' ? [w.rejected] : [w.followers];
+      const want = status === 'pending' ? [w.review, w.draftsNote] : status === 'rejected' ? [w.rejected] : [];
       ok(want.every((x) => main.includes(x)), `${lang} private dashboard (${status}): ${want.join(' / ')}`);
+      ok(!main.includes(w.followers) && await p.locator('.dash-followers-hint').count() === 0, `${lang} private dashboard (${status}): no followers`);
       if (status === 'pending') {
-        await stubMap(ctx); await p.goto(E + '/dashboard/jobs/new'); await p.waitForSelector('input[name=title]');
+        await stubMap(ctx); await p.goto(E + '/dashboard/jobs/new'); await p.waitForSelector('input[name=subject]');
         const form = await txt(p, 'main');
         ok(form.includes(w.editor) && !COMPANY_WORD.test(form), `${lang} private job form while in review: "${w.editor}", never "company"`);
       }
@@ -188,33 +194,100 @@ const tagText = (loc) => loc.evaluate((e) => {
     }
   }
 
-  // ---- The job form for a private poster
-  { const ctx = await b.newContext(desk); const { log, db } = await emock(ctx, { company: { name: 'Giulia, Città Studi', status: 'approved', website: null, description: null, advertiser_type: 'private' } });
+  // ---- The job form for a private poster: only what a tutoring job needs,
+  // in this order; the rest is built and never shown.
+  const PRIVATE_FIELDS = ['subject', 'level', 'lesson_language', 'area_id', 'remote', 'frequency', 'schedule', 'hours_per_week', 'pay_min', 'pay_max', 'description', 'apply_email'];
+  const fieldNames = (p) => p.$$eval('form.job-form [name]', (els) => [...new Set(els.map((e) => e.name))]);
+  for (const lang of ['en', 'it']) {
+    const ctx = await b.newContext(desk); const { log, db } = await emock(ctx, { company: { name: 'Giulia, Città Studi', status: 'approved', website: null, description: null, advertiser_type: 'private' } });
     await stubMap(ctx); const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
-    await employerLogin(p, E); await p.goto(E + '/dashboard/jobs/new'); await p.waitForSelector('input[name=title]');
-    ok(await p.locator('select[name=category]').count() === 0 && (await txt(p, '.private-category')) === 'Category: Tutoring & education. As a private person you can post tutoring and education jobs.', 'no category picker, one line saying so');
-    ok((await txt(p, '.private-hint')) === "Don't include your child's name, age, school or your address.", 'the hint under the description');
-    ok((await p.getAttribute('textarea[name=description]', 'aria-describedby')).includes('description-private-hint'), 'the hint is tied to the description field');
-    ok(await p.locator('input[name=location]').count() === 0, 'no place or address field');
-    await p.selectOption('select[name=area_id]', '3'); await p.waitForTimeout(200);
-    ok(await p.locator('input[name=only_area]').count() === 0 && await p.locator('text=Find address').count() === 0 && await p.locator('.picker-map, .maplibregl-map').count() === 0, 'area only: no exact-spot choice, address search or pin map');
-    ok((await txt(p, 'form')).includes('Only the area is shown on your listing, never your address.'), 'says only the area is shown');
-    await p.fill('input[name=title]', 'Maths tutor for my son'); await p.selectOption('select[name=job_type]', 'part_time');
-    await p.check('input[name=schedule][value=weekday_afternoons]'); await p.check('input[name=frequency][value=recurring]');
-    await p.fill('input[name=hours_per_week]', '3'); await p.selectOption('select[name=pay_unit]', 'hour'); await p.fill('input[name=pay_min]', '15');
-    await p.fill('input[name=apply_email]', 'giulia@example.com');
-    await p.click('button:has-text("Submit for review")'); await p.waitForTimeout(800);
+    await employerLogin(p, E); if (lang === 'it') await p.evaluate(() => localStorage.setItem('gigome-lang', 'it'));
+    await p.goto(E + '/dashboard/jobs/new'); await p.waitForSelector('input[name=subject]');
+    const L = lang === 'it'
+      ? { h1: 'Nuovo annuncio di ripetizioni', empty: 'Aggiungi materia e livello per vedere il titolo del tuo annuncio.', title: 'Ripetizioni di matematica, scuola superiore', reply: "La vedono solo gli studenti che hanno effettuato l'accesso e si candidano.", hint: "Non scrivere il nome, l'età o la scuola di tuo figlio o tua figlia, né il tuo indirizzo.", subject: 'matematica' }
+      : { h1: 'New tutoring job', empty: "Add the subject and level to see your listing's title.", title: 'Maths tutor, high school', reply: 'Shown only to logged-in students who apply.', hint: "Don't include your child's name, age, school or your address.", subject: 'maths' };
+    ok((await txt(p, 'h1')) === L.h1, `${lang} private form: its own title`);
+    const names = await fieldNames(p);
+    ok(JSON.stringify(names) === JSON.stringify(PRIVATE_FIELDS), `${lang} private form: only the listed fields, in order: ` + names.join(', '));
+    ok(await p.locator('input[name=title], select[name=job_type], select[name=category], select[name=pay_unit], input[name=pay], input[name=expires_at], input[name=apply_url], select[name=italian_level], input[name=languages], input[name=location], input[name=only_area]').count() === 0,
+      `${lang} private form: no title, type, category, pay unit, pay note, "Show until", apply link, Italian level, languages or place`);
+    const form = await txt(p, 'form.job-form');
+    ok(!/compan|aziend/i.test(form) && !(await p.$$eval('form.job-form [placeholder]', (els) => els.map((e) => e.placeholder).join(' '))).match(/compan|aziend/i), `${lang} private form: no "company" anywhere, placeholders included`);
+    ok((await txt(p, '.private-hint')) === L.hint && (await p.getAttribute('textarea[name=description]', 'aria-describedby')) === 'description-private-hint', `${lang} private form: the hint about the child, tied to the description`);
+    ok(await p.inputValue('input[name=apply_email]') === 'owner@cafe.it' && (await txt(p, '#reply-email-hint')) === L.reply, `${lang} private form: replies go to the login email, with the hint`);
+    ok((await txt(p, '.tutor-title-preview')) === L.empty, `${lang} private form: the title preview waits for subject and level`);
+    await p.fill('input[name=subject]', L.subject); await p.selectOption('select[name=level]', 'high');
+    ok((await txt(p, '.tutor-title-preview strong')) === L.title, `${lang} private form: the title previewed live: ` + await txt(p, '.tutor-title-preview'));
+    // One-off: a date that isn't in the past; recurring: no date asked.
+    ok(await p.locator('input[name=start_date]').count() === 0, `${lang} private form: no date until "One-off" is chosen`);
+    await p.check('input[name=frequency][value=one_off]');
+    ok(await p.getAttribute('input[name=start_date]', 'min') === new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10), `${lang} private form: one-off date starts today`);
+    await p.fill('input[name=start_date]', '2020-01-01');
+    await p.click('button:has-text("' + (lang === 'it' ? 'Invia per la revisione' : 'Submit for review') + '")'); await p.waitForTimeout(400);
+    ok(!log.req.some((x) => x.path === '/rest/v1/jobs' && x.method === 'POST') && await p.locator('input[name=start_date][aria-invalid=true]').count() === 1
+      && await p.locator('fieldset[aria-invalid=true] input[name=lesson_language]').count() === 3, `${lang} private form: a past date and no lesson language stop the submission`);
+    await p.check('input[name=frequency][value=recurring]');
+    ok(await p.locator('input[name=start_date]').count() === 0, `${lang} private form: recurring asks no date`);
+    await p.check('input[name=lesson_language][value=en]'); await p.selectOption('select[name=area_id]', '3');
+    await p.check('input[name=schedule][value=weekday_afternoons]'); await p.fill('input[name=hours_per_week]', '3');
+    await p.fill('input[name=pay_min]', '15'); await p.fill('input[name=pay_max]', '18');
+    await p.fill('textarea[name=description]', 'Homework help, twice a week.');
+    await p.click('button:has-text("' + (lang === 'it' ? 'Invia per la revisione' : 'Submit for review') + '")'); await p.waitForTimeout(900);
     const sent = (log.req.find((x) => x.method === 'POST' && x.path === '/rest/v1/jobs') || {}).body || {};
-    ok(sent.category === 'tutoring_education' && sent.location === null && sent.show_exact_location === false && sent.latitude === null && sent.area_id === 3,
-      'sent: tutoring, the area only: ' + JSON.stringify({ c: sent.category, l: sent.location, e: sent.show_exact_location, lat: sent.latitude, a: sent.area_id }));
-    ok(path(p) === '/dashboard' && db.jobs.some((j) => j.status === 'pending'), 'submitted');
-    ok(errs.length === 0, 'no page errors: ' + errs.join('; '));
+    ok(sent.title === L.title && sent.job_type === 'gig' && sent.category === 'tutoring_education' && sent.pay_unit === 'hour' && sent.pay_min === 15 && sent.pay_max === 18
+      && JSON.stringify(sent.languages) === '["en"]' && sent.italian_level === 'none' && sent.pay === null && !('expires_at' in sent)
+      && sent.location === null && sent.show_exact_location === false && sent.latitude === null && sent.area_id === 3 && sent.frequency === 'recurring' && sent.hours_per_week === 3,
+      `${lang} private form: saved with the built title, a gig, tutoring, by the hour, English lessons = no Italian needed, no pay note, the default expiry: ` + JSON.stringify(sent));
+    const contact = log.req.find((x) => x.path === '/rest/v1/rpc/set_job_contact');
+    ok(contact && contact.body.p_apply_email === 'owner@cafe.it' && !contact.body.p_apply_url, `${lang} private form: replies by email only: ` + JSON.stringify(contact && contact.body));
+    ok(path(p) === '/dashboard' && db.jobs.some((j) => j.status === 'pending'), `${lang} private form: submitted for review as usual`);
+    ok(errs.length === 0, `${lang} private form: no page errors: ` + errs.join('; '));
+    await ctx.close();
+  }
+  // The lesson language: Italian and either. Editing reads the subject and
+  // level back from the title, in either language; a title written before
+  // this form is shown until the new one is filled in.
+  { const jobs = [
+      { id: 'j1', title: 'Physics tutor, university', status: 'draft', job_type: 'gig', category: 'tutoring_education', hours_per_week: 2, area_id: 3, languages: ['it'], italian_level: 'fluent', show_exact_location: false },
+      { id: 'j2', title: 'Ripetizioni di latino, scuola media', status: 'draft', job_type: 'gig', category: 'tutoring_education', hours_per_week: 2, area_id: 3, languages: ['en', 'it'], italian_level: 'none', show_exact_location: false },
+      { id: 'j3', title: 'Maths tutor for my son', status: 'draft', job_type: 'part_time', category: 'tutoring_education', hours_per_week: 2, area_id: 3, languages: [], italian_level: 'basic', show_exact_location: false, expires_at: new Date(Date.now() - 3 * 864e5).toISOString() }];
+    const ctx = await b.newContext(desk); const { log } = await emock(ctx, { company: { name: 'Giulia, Città Studi', status: 'approved', website: null, description: null, advertiser_type: 'private' }, jobs, contacts: { j1: { url: '', email: 'giulia@example.com' } } });
+    await stubMap(ctx); const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+    await employerLogin(p, E);
+    await p.goto(E + '/dashboard/jobs/j1/edit'); await p.waitForSelector('input[name=subject]'); await p.waitForTimeout(300);
+    ok(await p.inputValue('input[name=subject]') === 'Physics' && await p.inputValue('select[name=level]') === 'university' && await p.isChecked('input[name=lesson_language][value=it]')
+      && await p.inputValue('input[name=apply_email]') === 'giulia@example.com', 'edit: subject, level, lesson language and email read back');
+    await p.click('button:has-text("Save as draft")'); await p.waitForTimeout(700);
+    let patch = log.req.filter((x) => x.method === 'PATCH' && x.path === '/rest/v1/jobs').pop();
+    ok(patch && patch.body.title === 'Physics tutor, university' && JSON.stringify(patch.body.languages) === '["it"]' && patch.body.italian_level === 'fluent' && !('expires_at' in patch.body),
+      'edit: Italian lessons = fluent Italian; the title and expiry unchanged: ' + JSON.stringify(patch && patch.body));
+    await p.goto(E + '/dashboard/jobs/j2/edit'); await p.waitForSelector('input[name=subject]'); await p.waitForTimeout(600);
+    ok(await p.inputValue('input[name=subject]') === 'latino' && await p.inputValue('select[name=level]') === 'middle' && await p.isChecked('input[name=lesson_language][value=either]'),
+      'edit in English: an Italian title is read back too');
+    ok((await txt(p, '.tutor-title-preview strong')) === 'Latino tutor, middle school', 'edit in English: the new title in English');
+    await p.click('button:has-text("Save as draft")'); await p.waitForTimeout(700);
+    patch = log.req.filter((x) => x.method === 'PATCH' && x.path === '/rest/v1/jobs').pop();
+    ok(patch && JSON.stringify(patch.body.languages) === '["en","it"]' && patch.body.italian_level === 'none', 'either language: both languages, no Italian needed');
+    await p.goto(E + '/dashboard/jobs/j3/edit'); await p.waitForSelector('input[name=subject]'); await p.waitForTimeout(600);
+    ok((await txt(p, '.tutor-old-title')).includes('"Maths tutor for my son"') && await p.inputValue('input[name=subject]') === '', 'an older title: shown, subject and level to fill in');
+    await p.click('button:has-text("Save as draft")'); await p.waitForTimeout(400);
+    ok(await p.locator('input[name=subject][aria-invalid=true]').count() === 1 && await p.locator('select[name=level][aria-invalid=true]').count() === 1, 'an older title: asked for the subject and level before saving');
+    await p.fill('input[name=subject]', 'Maths'); await p.selectOption('select[name=level]', 'middle');
+    await p.click('button:has-text("Save as draft")'); await p.waitForTimeout(700);
+    patch = log.req.filter((x) => x.method === 'PATCH' && x.path === '/rest/v1/jobs').pop();
+    ok(patch && patch.body.title === 'Maths tutor, middle school' && patch.body.job_type === 'gig' && patch.body.expires_at && new Date(patch.body.expires_at) > Date.now() + 59 * 864e5,
+      'an older title: the new title, a gig, and an expired date moved 60 days on: ' + JSON.stringify(patch && patch.body));
+    ok(errs.length === 0, 'edit: no page errors: ' + errs.join('; '));
     await ctx.close(); }
   // A business keeps every field.
   { const ctx = await b.newContext(desk); await emock(ctx, { company: { name: 'Nebbia', status: 'approved', website: null, description: null } });
     await stubMap(ctx); const p = await ctx.newPage();
     await employerLogin(p, E); await p.goto(E + '/dashboard/jobs/new'); await p.waitForSelector('input[name=title]');
     ok(await p.locator('select[name=category]').count() === 1 && await p.locator('input[name=location]').count() === 1 && await p.locator('.private-hint, .private-category').count() === 0, 'business job form: category, place, no private hints');
+    const names = await fieldNames(p);
+    ok(JSON.stringify(names) === JSON.stringify(['title', 'job_type', 'category', 'description', 'italian_level', 'languages', 'location', 'remote', 'area_id', 'schedule', 'frequency', 'hours_per_week', 'pay_unit', 'pay', 'start_date', 'expires_at', 'apply_url', 'apply_email']),
+      'business job form: every field as before, in the same order: ' + names.join(', '));
+    ok((await txt(p, 'h1')) === 'New job' && await p.locator('input[name=subject], .tutor-title-preview').count() === 0 && await p.inputValue('input[name=apply_email]') === '', 'business job form: no tutoring fields, nothing filled in');
     await ctx.close(); }
 
   // ---- The "Private" tag and the safety line; a business listing has neither
@@ -260,20 +333,187 @@ const tagText = (loc) => loc.evaluate((e) => {
     ok(await p.locator('#admin-jobs .admin-item', { hasText: 'Weekend barista' }).locator('.tag-private').count() === 0, 'admin: a business\'s job is not');
     await ctx.close(); }
 
-  // ---- /employers: "Parents and private people can post too"
-  { const ctx = await b.newContext(at(375)); await mock(ctx); const p = await ctx.newPage();
+  // ---- /employers: "Parents and private people can post too", linking to
+  // /private; "How review works" for both; the business login's line.
+  for (const lang of ['en', 'it']) {
+    const ctx = await b.newContext(at(375)); await mock(ctx); const p = await ctx.newPage();
+    if (lang === 'it') { await p.goto(E + '/'); await p.evaluate(() => localStorage.setItem('gigome-lang', 'it')); }
     await p.goto(E + '/employers'); await p.waitForSelector('.employers-private-link:not(.is-pending)');
     const intro = await txt(p, '.employers-intro');
-    ok(intro.includes('Parents and private people can post too') && intro.includes('Looking for a tutor for your child? You can post for free as a private person. Your listing shows your first name and area, never your address, and carries a "Private" tag so students know who they\'re dealing with. We check every poster before their first job goes live.'), '/employers: the section and its text');
+    const W = lang === 'it' ? {
+      title: 'Anche genitori e privati possono pubblicare',
+      text: 'Cerchi chi dia ripetizioni a tuo figlio o tua figlia? Puoi pubblicare gratis come persona privata.',
+      hello: "Prima che il tuo primo annuncio vada online, una persona di GigoMe ti scrive da hello@gigome.org per salutarti e controllare un paio di dettagli. Non ti chiediamo documenti d'identità.",
+      steps: ['Azienda: accedi con la tua email di lavoro e raccontaci della tua azienda.', 'Privato: accedi con qualsiasi email su /private e raccontaci qualcosa di te.', 'Controlliamo il tuo profilo, di solito entro 2 giorni lavorativi.'],
+      step2: 'Scrivi le tue offerte. Puoi preparare delle bozze mentre controlliamo il tuo profilo.',
+      hint: 'Pubblichi come privato? Va bene qualsiasi email: usa questa pagina.', label: 'Email di lavoro'
+    } : {
+      title: 'Parents and private people can post too',
+      text: 'Looking for a tutor for your child? You can post for free as a private person. Your listing shows your first name and area, never your address, and carries a "Private" tag so students know who they\'re dealing with. We check every poster before their first job goes live.',
+      hello: "Before your first job goes live, someone from GigoMe writes to you from hello@gigome.org to say hello and check a couple of details. We don't ask for ID.",
+      steps: ['Business: log in with your work email and tell us about your company.', 'Private person: log in with any email at /private and tell us a little about yourself.', 'We review it, usually within 2 working days.'],
+      step2: 'Write your jobs. You can prepare drafts while we review your profile.',
+      hint: 'Posting as a private person? Any email works: use this page.', label: 'Work email'
+    };
+    ok(intro.includes(W.title) && intro.includes(W.text), `${lang} /employers: the private section and its text`);
     const before = await p.$$eval('.employers-intro h2', (h) => h.map((x) => x.textContent));
-    ok(before.indexOf('Parents and private people can post too') === 1, 'near the top: right after "Free to list jobs": ' + before.join(' | '));
-    await p.click('.employers-private-link button'); await p.waitForTimeout(800);
-    ok(await p.evaluate(() => document.activeElement && document.activeElement.id === 'employer-login') && path(p) === '/employers', '"Sign up as a private person" brings the sign-up into view and focuses it');
-    await ctx.close(); }
+    ok(before.indexOf(W.title) === 1, `${lang} /employers: near the top, right after "Free to list jobs": ` + before.join(' | '));
+    ok(await p.getAttribute('.employers-private-link a', 'href') === '/private' && await p.getAttribute('.employers-private-tips a', 'href') === '/safety#for-parents', `${lang} /employers: links to /private and to the tips for parents`);
+    const last = await p.evaluate(() => { const h = [...document.querySelectorAll('.employers-intro h2')][1]; let e = h.nextElementSibling, l = null; while (e && e.tagName !== 'H2') { l = e; e = e.nextElementSibling; } return l && l.textContent; });
+    ok(last === W.hello, `${lang} /employers: the private section ends with the hello from GigoMe: ` + last);
+    const step1 = await p.$$eval('.employers-steps .route-step:first-child .step-line', (els) => els.map((e) => e.textContent));
+    ok(JSON.stringify(step1) === JSON.stringify(W.steps), `${lang} /employers step 1: business, private person, then the review: ` + step1.join(' / '));
+    ok(await p.getAttribute('.employers-steps .route-step:first-child a', 'href') === '/private', `${lang} /employers step 1: /private is a link`);
+    ok((await txt(p, '.employers-steps .route-step:nth-child(2) .route-text')) === W.step2, `${lang} /employers step 2: "your profile"`);
+    const label = await p.locator('label.field', { has: p.locator('input[name=email]') }).innerText();
+    ok(label.startsWith(W.label) && (await txt(p, '.login-private-hint')) === W.hint && await p.getAttribute('.login-private-hint a', 'href') === '/private',
+      `${lang} business login: "${W.label}", with the line for private people under it`);
+    ok((await p.getAttribute('input[name=email]', 'aria-describedby')).includes('login-private-hint'), `${lang} business login: the line describes the field`);
+    await p.click('.employers-private-link a'); await p.waitForSelector('.auth-card h1');
+    ok(path(p) === '/private', `${lang} "Sign up as a private person" opens /private`);
+    await ctx.close();
+  }
   { const ctx = await b.newContext(desk); await emock(ctx, { company: { name: 'Nebbia', status: 'approved' } }); const p = await ctx.newPage();
     await employerLogin(p, E); await p.goto(E + '/employers'); await p.waitForTimeout(600);
     ok(await p.locator('.employers-private-link').count() === 0 && (await txt(p, '.employers-intro')).includes('Parents and private people can post too'), '/employers logged in: the text, no sign-up link');
     await ctx.close(); }
+
+  // ---- /private: the login in private people's words
+  const privateLogin = async (p, email = 'owner@cafe.it') => {
+    await p.goto(E + '/private'); await p.waitForSelector('input[name=email]');
+    await p.fill('input[name=email]', email); await p.click('.login-code-option button'); await p.waitForTimeout(300);
+    await p.fill('input[name=code]', '123456'); await p.waitForTimeout(900);
+  };
+  for (const lang of ['en', 'it']) {
+    const ctx = await b.newContext(desk); await mock(ctx); const p = await ctx.newPage();
+    if (lang === 'it') { await p.goto(E + '/'); await p.evaluate(() => localStorage.setItem('gigome-lang', 'it')); }
+    await p.goto(E + '/private'); await p.waitForSelector('.auth-card h1');
+    const W = lang === 'it'
+      ? { title: 'Pubblica come privato', for: 'Per genitori e privati che cercano chi dia ripetizioni.', lead: 'Va bene qualsiasi email che controlli, anche Gmail. Pubblichi a tuo nome: mostriamo il tuo nome e la zona, mai il tuo indirizzo.', tips: 'Prima di incontrare uno studente, leggi i nostri consigli per i genitori.' }
+      : { title: 'Post as a private person', for: 'For parents and private people looking for a tutor.', lead: 'Any email you check is fine, Gmail included. You post as yourself: we show your first name and area, never your address.', tips: 'Before you meet a student, read our tips for parents.' };
+    ok((await txt(p, 'h1')) === W.title && (await p.title()) === W.title + ' | GigoMe', `${lang} /private: title and page title`);
+    ok((await txt(p, '.login-for')) === W.for && (await txt(p, '.auth-card .lead')) === W.lead, `${lang} /private: who it's for, above the lead, and the lead`);
+    ok(await p.evaluate(() => document.querySelector('.login-for').getBoundingClientRect().bottom <= document.querySelector('.auth-card .lead').getBoundingClientRect().top), `${lang} /private: "${W.for}" above the lead`);
+    const label = await p.locator('label.field', { has: p.locator('input[name=email]') }).innerText();
+    // (Only the line pointing businesses to their own login names them.)
+    const words = await p.evaluate(() => { const m = document.querySelector('main').cloneNode(true); m.querySelectorAll('.login-switch').forEach((e) => e.remove()); return m.innerText; });
+    ok(label.trim() === 'Email' && !/work|lavoro|compan|aziend/i.test(words), `${lang} /private: the field is "Email", nothing about work or companies`);
+    ok(await p.locator('.login-private-hint').count() === 0 && await p.getAttribute('.login-switch a', 'href') === '/employers', `${lang} /private: a line to the business login instead`);
+    ok((await txt(p, '.login-tips')) === W.tips && await p.getAttribute('.login-tips a', 'href') === '/safety#for-parents', `${lang} /private: links to the tips for parents`);
+    ok(await p.$eval('link[rel=canonical]', (l) => l.href) === 'https://gigome.org/private' && await p.locator('meta[name=robots]').count() === 0, `${lang} /private: indexable, with its canonical link`);
+    await ctx.close();
+  }
+  // A new account from /private: straight to the private profile form, still changeable.
+  { const ctx = await b.newContext(desk); const { log, db } = await emock(ctx); const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+    await privateLogin(p); await p.waitForSelector('input[name=company_name]');
+    ok(path(p) === '/employers/setup' && new URL(p.url()).search === '?who=private', 'new account from /private: the setup with who=private: ' + p.url());
+    ok((await txt(p, 'h1')) === 'Tell us about yourself' && (await txt(p, '.who-chosen')).includes('Posting as: A private person or family') && await p.locator('input[name=website]').count() === 0, 'new account from /private: the private form, choice already made');
+    ok((await txt(p, '#company-description-hint')) === "A line about you, e.g. \"An American family in Centro Storico looking for an English-speaking tutor.\" Don't include your children's names, ages or school."
+      && await p.getAttribute('textarea[name=company_description]', 'aria-describedby') === 'company-description-hint' && !(await p.getAttribute('textarea[name=company_description]', 'placeholder')), 'private profile form: the description hint, no business placeholder');
+    await p.click('.who-chosen button'); await p.waitForSelector('.who-step');
+    ok(await p.locator('.who-option input[value=private]:checked').count() === 1, '"Change" still works: the choice, kept');
+    await chooseWho(p, 'business');
+    ok((await txt(p, 'h1')) === 'Tell us about your company' && await p.locator('input[name=website]').count() === 1 && await p.locator('#company-description-hint').count() === 0, 'and a business can still be chosen');
+    await p.click('.who-chosen button'); await chooseWho(p, 'private');
+    await p.fill('input[name=company_name]', 'Giulia, Città Studi'); await p.check('input[name=accept_terms]');
+    await p.click('button:has-text("Save profile")'); await p.waitForSelector('.signup-done');
+    const post = log.req.find((x) => x.method === 'POST' && x.path === '/rest/v1/companies');
+    ok(post && post.body.advertiser_type === 'private' && db.company.status === 'pending', 'saved as a private poster, in review');
+    ok((await txt(p, '.signup-done')).includes('someone from GigoMe writes to you from hello@gigome.org to say hello'), 'the confirmation says GigoMe will write to say hello');
+    ok(errs.length === 0, 'no page errors: ' + errs.join('; '));
+    await ctx.close(); }
+  // An existing business account logging in from /private stays a business.
+  { const ctx = await b.newContext(desk); const { log, db } = await emock(ctx, { company: { name: 'Nebbia Coffee', status: 'approved', website: 'https://nebbia.it', description: null, advertiser_type: 'business' } }); const p = await ctx.newPage();
+    await privateLogin(p); await p.waitForSelector('#company-title');
+    ok(path(p) === '/dashboard' && (await txt(p, '#company-title')) === 'Your company' && db.company.advertiser_type === 'business', 'existing business from /private: its own dashboard, still a business');
+    ok(!log.req.some((x) => x.path === '/rest/v1/companies' && x.method !== 'GET'), 'existing business from /private: nothing about the company is sent');
+    await p.goto(E + '/private'); await p.waitForSelector('.employers-login-title');
+    ok((await txt(p, 'h1')) === "You're logged in" && await p.getAttribute('.auth-card a.btn', 'href') === '/dashboard', '/private logged in: the dashboard, nothing else');
+    await ctx.close(); }
+  // A company account without a company, logged in, on /private: the setup with the choice made.
+  { const ctx = await b.newContext(desk); await emock(ctx); const p = await ctx.newPage();
+    await employerLogin(p, E); await p.goto(E + '/private'); await p.waitForSelector('.employers-login-title');
+    ok(await p.getAttribute('.auth-card a.btn', 'href') === '/employers/setup?who=private', '/private logged in without a profile: the setup, private already chosen');
+    await ctx.close(); }
+
+  // ---- A private poster's dashboard: name, area, status, one button; no
+  // followers, logo or website. A business dashboard as before.
+  for (const lang of ['en', 'it']) {
+    for (const status of ['pending', 'approved']) {
+      const ctx = await b.newContext(desk);
+      await emock(ctx, { company: { name: 'Giulia, Città Studi', status, website: null, description: null, advertiser_type: 'private' },
+        jobs: status === 'approved' ? [{ title: 'Maths tutor, high school', status: 'published', job_type: 'gig', category: 'tutoring_education', hours_per_week: 3, area_id: 3 }, { title: 'Physics tutor, high school', status: 'draft', job_type: 'gig', category: 'tutoring_education', hours_per_week: 2, area_id: 3 }] : [] });
+      const p = await ctx.newPage();
+      await employerLogin(p, E); if (lang === 'it') await p.evaluate(() => localStorage.setItem('gigome-lang', 'it'));
+      await p.goto(E + '/dashboard'); await p.waitForSelector('.dash-top'); await p.waitForTimeout(600);
+      const W = lang === 'it'
+        ? { area: status === 'approved' ? 'Zona: Porta Venezia' : 'Zona: la scegli in ogni annuncio. Non mostriamo mai il tuo indirizzo.', button: 'Pubblica un annuncio di ripetizioni', status: status === 'pending' ? 'In revisione' : 'Approvata', hello: 'una persona di GigoMe ti scrive da hello@gigome.org' }
+        : { area: status === 'approved' ? 'Area: Porta Venezia' : 'Area: you choose it on each job. We never show your address.', button: 'Post a tutoring job', status: status === 'pending' ? 'In review' : 'Approved', hello: 'someone from GigoMe writes to you from hello@gigome.org' };
+      ok((await txt(p, '.dash-top h1')) === 'Giulia, Città Studi' && (await txt(p, '.dash-top-area')) === W.area, `${lang} private dashboard (${status}): name and area on top: ` + await txt(p, '.dash-top-area'));
+      ok((await txt(p, '.dash-top-status .status-tag')).length > 0 && (await txt(p, '.dash-top-status')).length > 10, `${lang} private dashboard (${status}): the review status on top: ` + await txt(p, '.dash-top-status'));
+      ok(((await txt(p, '.dash-top')).includes(W.hello)) === (status === 'pending'), `${lang} private dashboard (${status}): the hello from GigoMe ${status === 'pending' ? 'while in review' : 'not once approved'}`);
+      ok(await p.locator('main a.btn-primary, main button.btn-primary').count() === 1 && (await txt(p, '.dash-top a.btn-primary')) === W.button && await p.getAttribute('.dash-top a.btn-primary', 'href') === '/dashboard/jobs/new',
+        `${lang} private dashboard (${status}): one primary button, "${W.button}"`);
+      const order = await p.evaluate(() => { const top = document.querySelector('.dash-top'), jobs = document.querySelector('#jobs-title'), prof = document.querySelector('#company-title'); return top.getBoundingClientRect().bottom <= jobs.getBoundingClientRect().top && jobs.getBoundingClientRect().top < prof.getBoundingClientRect().top; });
+      ok(order, `${lang} private dashboard (${status}): the top, then the listings, then the profile`);
+      if (status === 'approved') ok(await p.locator('.dash-job').count() === 2, `${lang} private dashboard: the listings as before`);
+      const main = await txt(p, 'main');
+      ok(await p.locator('.dash-followers-hint, #logo-title, .logo-section').count() === 0 && !/Website|Sito web|follow|segu/i.test(main), `${lang} private dashboard (${status}): no followers, logo or website`);
+      await ctx.close();
+    }
+  }
+  { const ctx = await b.newContext(desk); await emock(ctx, { company: { name: 'Nebbia', status: 'approved', website: null, description: null } }); const p = await ctx.newPage();
+    await employerLogin(p, E); await p.goto(E + '/dashboard'); await p.waitForSelector('#company-title'); await p.waitForTimeout(600);
+    ok(await p.locator('.dash-top').count() === 0 && await p.locator('a.btn:has-text("New job")').count() === 1 && await p.locator('.dash-followers-hint').count() === 1 && await p.locator('#logo-title').count() === 1,
+      'business dashboard as before: "New job", followers, logo');
+    await ctx.close(); }
+
+  // ---- No Follow button for a private poster (logged out and as a student)
+  for (const student of [false, true]) {
+    const ctx = await b.newContext(desk); await mock(ctx, WITH_PRIVATE); await stubMap(ctx); const p = await ctx.newPage();
+    if (student) { await p.goto(E + '/login'); await login(p); }
+    await p.goto(E + '/companies/' + PRIVATE_CO.id); await p.waitForSelector('.company-ident'); await p.waitForTimeout(500);
+    ok(await p.locator('.follow-btn, .follow').count() === 0, `${student ? 'student' : 'logged out'}: no Follow on a private poster's page`);
+    await p.goto(E + '/jobs/' + ID(7)); await p.waitForSelector('.detail-co'); await p.waitForTimeout(300);
+    ok(await p.locator('.follow-btn, .follow').count() === 0, `${student ? 'student' : 'logged out'}: no Follow on a private poster's job page`);
+    await p.goto(E + '/companies/' + JOBS[0].companies.id); await p.waitForSelector('.company-ident'); await p.waitForTimeout(500);
+    ok(await p.locator('.follow-btn').count() === 1, `${student ? 'student' : 'logged out'}: a business still has Follow`);
+    await ctx.close();
+  }
+
+  // ---- /safety: employers are businesses or private people; tips for parents
+  for (const lang of ['en', 'it']) {
+    const ctx = await b.newContext(desk); await mock(ctx); const p = await ctx.newPage();
+    if (lang === 'it') { await p.goto(E + '/'); await p.evaluate(() => localStorage.setItem('gigome-lang', 'it')); }
+    await p.goto(E + '/safety'); await p.waitForSelector('.info h1');
+    const t = await txt(p, '.info');
+    const W = lang === 'it' ? {
+      check: "Ogni datore di lavoro, azienda o persona privata, viene controllato da una persona di GigoMe prima che le sue offerte possano andare online. Per le aziende confrontiamo l'email di accesso, il sito web e la descrizione. Ai privati scriviamo prima che il loro primo annuncio vada online, per controllare chi sono.",
+      report: 'rimuovere un datore di lavoro e tutte le sue offerte', business: "Informati sull'attività prima di andare", meet: "Primo incontro a un indirizzo? Di' a qualcuno dove vai e quando torni.",
+      home: "Vai a casa di qualcuno? Conosci prima la famiglia, con una videochiamata o in un luogo pubblico se puoi. Di' a qualcuno l'indirizzo e quando torni, e vattene se qualcosa non ti convince.",
+      parents: 'Per genitori e privati', opening: /orario di apertura/,
+      items: ['Chiedi allo studente di scriverti dalla sua email universitaria, o di mostrarti la tessera universitaria.', 'Parla con lo studente, al telefono o in videochiamata, prima della prima lezione.', 'Concordate per iscritto la materia, gli orari e la paga.', 'Non pagare mai prima che il lavoro sia stato fatto.', 'Usa "Segnala questa offerta" su qualsiasi annuncio che non ti convince, e scrivi a hello@gigome.org per qualsiasi messaggio che non ti convince.']
+    } : {
+      check: 'Every employer, business or private person, is reviewed by a person at GigoMe before their jobs can go live. For businesses, we compare the login email, website and description. For private people, we write to them before their first job goes live to check who they are.',
+      report: 'remove an employer and all their jobs', business: 'Look the business up before you go', meet: "Meeting at an address for the first time? Tell someone where you're going and when you'll be back.",
+      home: "Going to someone's home? Meet the family first, by video call or somewhere public if you can. Tell someone the address and when you'll be back, and leave if anything feels wrong.",
+      parents: 'For parents and private people', opening: /opening hours/,
+      items: ['Ask the student to write to you from their university email, or to show you their student card.', 'Talk to them, by phone or video, before the first lesson.', 'Agree the subject, times and pay in writing.', 'Never pay before the work is done.', 'Use "Report this job" on any listing that seems wrong, and write to hello@gigome.org about any message that does.']
+    };
+    ok(t.includes(W.check) && t.includes(W.report), `${lang} /safety: both kinds of employer and both checks; "remove an employer"`);
+    ok(t.includes(W.business) && t.includes(W.meet) && !W.opening.test(t), `${lang} /safety: "look the business up" kept, no opening hours`);
+    ok(t.includes(W.home) && await p.$eval('.info li strong', () => true), `${lang} /safety: the tip for going to someone's home`);
+    const homeBold = await p.$$eval('.info li strong', (els) => els.map((e) => e.textContent));
+    ok(homeBold.includes(lang === 'it' ? 'Vai a casa di qualcuno?' : "Going to someone's home?"), `${lang} /safety: its first words in bold`);
+    const sections = await p.$$eval('.info section', (els) => els.map((e) => e.id || e.querySelector('h2').textContent));
+    ok(sections[sections.length - 1] === 'for-parents' && (await txt(p, '#for-parents h2')) === W.parents, `${lang} /safety: "${W.parents}" is the last section: ` + sections.join(' | '));
+    const items = await p.$$eval('#for-parents li', (els) => els.map((e) => e.textContent));
+    ok(JSON.stringify(items) === JSON.stringify(W.items), `${lang} /safety: the tips for parents: ` + items.join(' / '));
+    ok(!/\bverified\b|\bare safe\b|\bis safe\b/i.test(t), `${lang} /safety: still never "verified" or "safe"`);
+    await p.goto(E + '/safety#for-parents'); await p.waitForTimeout(600);
+    ok(await p.evaluate(() => { const r = document.getElementById('for-parents').getBoundingClientRect(); return r.top >= -2 && r.top < window.innerHeight; }), `${lang} /safety#for-parents lands on the section`);
+    await ctx.close();
+  }
 
   // ---- Layout: 320, 375, 768 and 1280px, English and Italian
   for (const lang of ['en', 'it']) {
@@ -300,9 +540,24 @@ const tagText = (loc) => loc.evaluate((e) => {
         await p.goto(E + '/employers'); await p.waitForSelector('.employers-intro');
         cut = await cutOff(p); ok(cut.length === 0 && !(await sideways(p)), `${w} /employers: nothing cut off: ${cut.join(', ')}`);
         await ctx.close(); }
-      { const ctx = await b.newContext(dev); await emock(ctx, { company: { name: 'Giulia, Città Studi', status: 'approved', website: null, description: null, advertiser_type: 'private' } }); await stubMap(ctx); const p = await ctx.newPage();
-        await employerLogin(p, E); await setLang(p); await p.goto(E + '/dashboard/jobs/new'); await p.waitForSelector('input[name=title]');
-        const cut = await cutOff(p); ok(cut.length === 0 && !(await sideways(p)), `${w} private job form: nothing cut off: ${cut.join(', ')}`);
+      { const ctx = await b.newContext(dev); await emock(ctx, { company: { name: 'Giulia, Città Studi', status: 'approved', website: null, description: null, advertiser_type: 'private' },
+          jobs: [{ title: 'Maths tutor, high school', status: 'published', job_type: 'gig', category: 'tutoring_education', hours_per_week: 3, area_id: 3 }] }); await stubMap(ctx); const p = await ctx.newPage();
+        await employerLogin(p, E); await setLang(p); await p.goto(E + '/dashboard/jobs/new'); await p.waitForSelector('input[name=subject]');
+        let cut = await cutOff(p); ok(cut.length === 0 && !(await sideways(p)), `${w} private job form: nothing cut off: ${cut.join(', ')}`);
+        await p.fill('input[name=subject]', 'Physics, chemistry and mathematics'); await p.selectOption('select[name=level]', 'university');
+        await p.check('input[name=lesson_language][value=either]'); await p.check('input[name=frequency][value=one_off]');
+        cut = await cutOff(p); ok(cut.length === 0 && !(await sideways(p)), `${w} private job form, filled in: nothing cut off: ${cut.join(', ')}`);
+        ok(await p.$$eval('form.job-form input[type=radio], form.job-form input[type=checkbox]', (els) => els.every((e) => e.closest('label').getBoundingClientRect().height >= 24)), `${w} private job form: choices big enough to tap`);
+        await p.goto(E + '/dashboard'); await p.waitForSelector('.dash-top'); await p.waitForTimeout(400);
+        cut = await cutOff(p); ok(cut.length === 0 && !(await sideways(p)), `${w} private dashboard: nothing cut off: ${cut.join(', ')}`);
+        const btn = await p.locator('.dash-top-post').boundingBox();
+        ok(btn && btn.height >= 44 && btn.y + btn.height <= 760 + (await p.evaluate(() => scrollY)), `${w} private dashboard: "Post a tutoring job" on the first screen`);
+        await ctx.close(); }
+      { const ctx = await b.newContext(dev); await mock(ctx); const p = await ctx.newPage(); await prep(p);
+        await p.goto(E + '/private'); await p.waitForSelector('input[name=email]');
+        let cut = await cutOff(p); ok(cut.length === 0 && !(await sideways(p)), `${w} /private: nothing cut off: ${cut.join(', ')}`);
+        await p.goto(E + '/safety#for-parents'); await p.waitForSelector('#for-parents');
+        cut = await cutOff(p); ok(cut.length === 0 && !(await sideways(p)), `${w} /safety: nothing cut off: ${cut.join(', ')}`);
         await ctx.close(); }
     }
   }

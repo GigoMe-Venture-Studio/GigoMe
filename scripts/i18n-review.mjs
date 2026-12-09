@@ -51,7 +51,7 @@ const PAGES = [
   [/^(dashboard|employer|employerGate)\./, '/dashboard'],
   [/^companyForm\./, '/employers/setup and /dashboard (company form)'],
   [/^logo\./, '/employers/setup and /dashboard (company logo)'],
-  [/^(editor|picker|geocode)\./, '/dashboard/jobs (job form)'],
+  [/^(editor|picker|geocode|tutor)\./, '/dashboard/jobs (job form)'],
   [/^(saved|student)\./, '/saved'],
   [/^admin\./, '/admin (moderation)'],
   [/^(how|faq)\./, '/how-it-works'],

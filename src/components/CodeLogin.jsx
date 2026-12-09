@@ -49,6 +49,11 @@ import { useT } from '../lib/useLang.js';
 //     sent to the student login); after login, /employers/setup when the
 //     company account has no company yet, otherwise `next` or /dashboard. A
 //     student account is told so by the page's loggedIn (Employers.jsx).
+//     variant 'private' (/private): the same login in private people's words
+//     ("Email", any email they check); a new account goes on to
+//     /employers/setup?who=private, the setup with "Who's posting?" already
+//     set to a private person. An existing account goes where it always
+//     goes: nothing about it is changed.
 
 // Remembers the email a code was sent to, so a student who switches to their
 // mail app and back (and whose browser reloads the tab) lands on the code step.
@@ -71,12 +76,14 @@ function writePending(audience, p) {
   }
 }
 
-export default function CodeLogin({ audience = 'student', next = '', loggedIn }) {
+export default function CodeLogin({ audience = 'student', variant = '', next = '', loggedIn }) {
   const navigate = useNavigate();
   const t = useT();
   const { session, loading } = useSession();
   const pending = useRef(readPending(audience)).current;
   const employer = audience === 'employer';
+  // /private: the employer login for parents and private people.
+  const priv = employer && variant === 'private';
 
   const [step, setStep] = useState(pending ? 'code' : 'email');
   // Each code sent (resends too) opens "Check your Junk folder" once.
@@ -224,7 +231,7 @@ export default function CodeLogin({ audience = 'student', next = '', loggedIn })
     } catch {
       /* the welcome page loads the profile again and shows any error */
     }
-    const to = await destination(audience, profile, userId, next);
+    const to = await destination(audience, profile, userId, next, priv ? SETUP_PRIVATE : SETUP);
     if (!to) {
       // The other role's account (one email, one role): the logged-in view
       // (LoggedIn, or the employer page's loggedIn) says so.
@@ -233,7 +240,7 @@ export default function CodeLogin({ audience = 'student', next = '', loggedIn })
       return;
     }
     if (byCode) {
-      const newAccount = to === '/employers/setup' || (to.startsWith('/welcome') && !(profile && profile.full_name));
+      const newAccount = to.startsWith(SETUP) || (to.startsWith('/welcome') && !(profile && profile.full_name));
       if (!newAccount && (intent === 'reset' || !(await hasPassword()))) {
         setAfter({ to, reset: intent === 'reset' });
         setFinishing(false);
@@ -327,14 +334,17 @@ export default function CodeLogin({ audience = 'student', next = '', loggedIn })
   return (
     <>
     <div className="auth-card">
-      <h1>{employer ? t('codeLogin.titleEmployer') : t('codeLogin.titleStudent')}</h1>
-      <p className="lead">{t(employer ? 'codeLogin.leadEmployer' : 'codeLogin.leadStudent')}</p>
+      <h1>{priv ? t('codeLogin.titlePrivate') : employer ? t('codeLogin.titleEmployer') : t('codeLogin.titleStudent')}</h1>
+      {priv && <p className="login-for">{t('codeLogin.forPrivate')}</p>}
+      <p className="lead">{t(priv ? 'codeLogin.leadPrivate' : employer ? 'codeLogin.leadEmployer' : 'codeLogin.leadStudent')}</p>
       {/* This line is always on the student login, above the only place a
           university is named: "Which emails verify you as a student?"
           (folded, CLAUDE.md). */}
       {/* Which login is which: the other one, in one line. */}
       <p className="auth-small login-switch">
-        {employer
+        {priv
+          ? t('codeLogin.switchPrivate', { link: (s) => <Link to="/employers">{s}</Link> })
+          : employer
           ? t('codeLogin.switchEmployer', { link: (s) => <Link to="/login">{s}</Link> })
           : t('codeLogin.switchStudent', { link: (s) => <Link to="/employers">{s}</Link> })}
       </p>
@@ -363,7 +373,7 @@ export default function CodeLogin({ audience = 'student', next = '', loggedIn })
       )}
       <form className="auth-form" onSubmit={onSubmitPassword} noValidate>
         <label className="field">
-          {employer ? t('codeLogin.labelWorkEmail') : t('codeLogin.labelEmail')}
+          {employer && !priv ? t('codeLogin.labelWorkEmail') : t('codeLogin.labelEmail')}
           <input
             className="input"
             type="email"
@@ -372,7 +382,7 @@ export default function CodeLogin({ audience = 'student', next = '', loggedIn })
             autoComplete="username" /* i18n-ignore: attribute value, not text */
             autoCapitalize="none"
             spellCheck="false"
-            placeholder={employer ? t('codeLogin.placeholderEmployer') : t('codeLogin.placeholderStudent')}
+            placeholder={priv ? t('codeLogin.placeholderPrivate') : employer ? t('codeLogin.placeholderEmployer') : t('codeLogin.placeholderStudent')}
             value={email}
             onChange={(e) => {
               setEmail(e.target.value);
@@ -380,15 +390,22 @@ export default function CodeLogin({ audience = 'student', next = '', loggedIn })
               setEmailInvalid(false);
             }}
             aria-invalid={emailInvalid || isStudentEmail}
-            aria-describedby="login-privacy"
+            aria-describedby={employer && !priv ? 'login-private-hint login-privacy' : 'login-privacy'}
             /* Not on /employers: the form is under the pitch there, and focusing
                it would scroll the pitch out of sight on phones. */
-            autoFocus={!employer}
+            autoFocus={!employer || priv}
             required
           />
         </label>
+        {/* The business login asks for a work email: private people are
+            told, under the field, that any email works on /private. */}
+        {employer && !priv && (
+          <p className="auth-small login-private-hint" id="login-private-hint">
+            {t('codeLogin.privateHint', { link: (s) => <Link to="/private">{s}</Link> })}
+          </p>
+        )}
         <p className="auth-small" id="login-privacy">
-          {t(employer ? 'codeLogin.privacyEmployer' : 'codeLogin.privacyStudent', { link: (s) => <Link to="/privacy">{s}</Link> })}
+          {t(priv ? 'codeLogin.privacyPrivate' : employer ? 'codeLogin.privacyEmployer' : 'codeLogin.privacyStudent', { link: (s) => <Link to="/privacy">{s}</Link> })}
         </p>
         <label className="field">
           {t('password.label')}
@@ -662,9 +679,16 @@ export function LoggedIn({ userId, email, next }) {
   );
 }
 
+// The employer setup, and the setup with "Who's posting?" already set to a
+// private person (from /private).
+const SETUP = '/employers/setup';
+const SETUP_PRIVATE = SETUP + '?who=private';
+
 // Where to go after the code is accepted.
 // null: the account has the other role (one email, one role); stay and say so.
-async function destination(audience, profile, userId, next) {
+// setup: where a company account without a company goes (SETUP_PRIVATE from
+// /private); an account with one goes to `next` or its dashboard, unchanged.
+async function destination(audience, profile, userId, next, setup) {
   if (audience !== 'employer') {
     if (profile && profile.account_type === 'company') return null;
     return profile && profile.full_name && hasAcceptedTerms(profile) && !needsStudentAnswers(profile)
@@ -675,7 +699,7 @@ async function destination(audience, profile, userId, next) {
   if (profile && profile.account_type !== 'company') return null;
   try {
     const company = await fetchMyCompany(userId, { withEmail: false });
-    if (!company) return '/employers/setup';
+    if (!company) return setup;
   } catch {
     /* the dashboard loads the company again and shows any error */
   }

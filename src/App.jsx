@@ -17,6 +17,7 @@ import Company from './pages/Company.jsx';
 import Saved from './pages/Saved.jsx';
 import Account from './pages/Account.jsx';
 import Employers from './pages/Employers.jsx';
+import Private from './pages/Private.jsx';
 import EmployerSetup from './pages/EmployerSetup.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import JobEditor from './pages/JobEditor.jsx';
@@ -61,6 +62,7 @@ export default function App() {
             <Route path="/saved" element={<Saved />} />
             <Route path="/employers" element={<Employers />} />
             <Route path="/employers/setup" element={<EmployerSetup />} />
+            <Route path="/private" element={<Private />} />
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/dashboard/jobs/new" element={<JobEditor />} />
             <Route path="/dashboard/jobs/:id/edit" element={<JobEditor />} />

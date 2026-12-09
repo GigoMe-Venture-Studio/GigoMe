@@ -22,7 +22,7 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
 - `src/main.jsx`, `src/App.jsx`: entry point and router. Routes: `/` (home),
   `/jobs`, `/jobs/:id`, `/companies/:id`, `/saved`, `/account`, `/login`, `/welcome`, `/privacy`, `/terms`,
   `/how-it-works`, `/safety`, `/partners`,
-  `/employers`, `/employers/setup`, `/dashboard`, `/dashboard/jobs/new`,
+  `/employers`, `/private`, `/employers/setup`, `/dashboard`, `/dashboard/jobs/new`,
   `/dashboard/jobs/:id/edit`, `/admin` and `*` (404). `/about` only
   redirects to `/`: there is no About page, and no team names, biographies or
   anything suggesting a university's endorsement or affiliation anywhere
@@ -174,9 +174,17 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   when opened, linked from the footer, the home page's "How it works" and
   each other. Every sentence must match what the app does and the legal
   texts; the legal person reviews them, so tell the owner when you change
-  them. `/safety` says what GigoMe checks (a person reviews every company
-  and job) and, as clearly, what it can't (Terms 15.2 and 19): never call
-  employers "verified" or jobs "safe" (checked in `info-pages.test.js`).
+  them. `/safety` says what GigoMe checks (a person reviews every employer,
+  business or private person, and every job; businesses: we compare the
+  login email, website and description; private people: we write to them
+  before their first job goes live) and, as clearly, what it can't (Terms
+  15.2 and 19): never call employers "verified" or jobs "safe" (checked in
+  `info-pages.test.js`). "Employer" there means businesses and private
+  people; "the business" only where it means businesses (the tip to look
+  it up). It has a tip for going to someone's home and ends with "For
+  parents and private people" (`#for-parents`, scrolled to when opened with
+  that hash; linked from `/private` and /employers' private section;
+  checked in `private.test.js`).
   Links to Terms clauses use the Terms page's anchors, which count every
   heading (clause 8 = `#section-11`, 15 = `#section-21`, 17 =
   `#section-23`, 19 = `#section-26`). The residence-permit tip is a link
@@ -564,8 +572,10 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   "Continue" for any other `?next=`, "Browse jobs", and "Edit or delete
   your account"); `CompanySubmitted` after the employer setup (in review,
   what they can do meanwhile, that the dashboard shows the status and no
-  email is sent, dashboard and draft-job buttons). It must describe the
-  review flow as it is: no emails, and no timing other than the review
+  email is sent, dashboard and draft-job buttons; a private poster's also
+  says someone from GigoMe writes to them from hello@gigome.org before
+  their first job goes live). It must describe the review flow as it is:
+  no automatic emails, and no timing other than the review
   promise every employer page makes ("We'll review your company, usually
   within 2 working days."; admins check /admin daily). Checked in
   `signup.test.js`.
@@ -583,7 +593,7 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   (`src/components/TermsGate.jsx`, around the routes in `App.jsx`) sends a
   logged-in account whose acceptance doesn't count any more to
   `/welcome?next=<page>` once (checked once per login), except on
-  `/welcome`, `/login`, `/employers`, `/employers/setup`, `/privacy`, `/terms`
+  `/welcome`, `/login`, `/employers`, `/private`, `/employers/setup`, `/privacy`, `/terms`
   and `/account` (to read the texts, download the data or delete the account
   without accepting). `/welcome` asks only the Terms ("Before you continue")
   when the details are already there or it's a company account. The test
@@ -617,7 +627,10 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
 - Employer side: `src/pages/Employers.jsx` (`/employers`: pitch and employer
   login; under 900px, where the login comes after the pitch, "Log in or
   register your company" under the lead scrolls to it and focuses it, for
-  logged-out visitors only, checked in `employer-phone.test.js`),
+  logged-out visitors only, checked in `employer-phone.test.js`; "How
+  review works" step 1 is two lines, "Business: ..." and "Private person:
+  log in with any email at /private ...", then "We review it, usually
+  within 2 working days."; step 2 says "your profile"),
   `EmployerSetup.jsx` (`/employers/setup`: a company account without
   a company creates it, status pending; "I'm 18 or older and I accept the
   Terms" must be ticked: the account records the version (`accept_terms`)
@@ -637,25 +650,60 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   only through `get_company_contact_email()`. Styles in `employer.css`.
 - Private posters (a private person or family, e.g. a parent looking for a
   tutor; `companies.advertiser_type` `private`, else `business`; migration
-  `20261207130000`, SUPABASE.md "Private advertisers"): `/employers/setup`
+  `20261207130000`, SUPABASE.md "Private advertisers") sign up on
+  `/private` (`src/pages/Private.jsx`: `CodeLogin` with `audience="employer"
+  variant="private"`: "Post as a private person", "For parents and private
+  people looking for a tutor.", the field is "Email", any email; a new
+  account goes to `/employers/setup?who=private`, an existing one where it
+  always goes, unchanged; under the card a link to `/safety#for-parents`).
+  The business login keeps "Work email" with "Posting as a private person?
+  Any email works: use this page." under the field. `/employers/setup`
   starts with "Who's posting?" (`AdvertiserChoice.jsx`: "A business or
   organisation" / "A private person or family", each with its line; no
-  default; Continue, then the form with "Posting as: ... Change"). Private:
+  default; Continue, then the form with "Posting as: ... Change");
+  `?who=private` skips to the private form, "Change" still there. Before
+  their first job goes live an admin writes to them from hello@gigome.org
+  (HANDOVER.md section 5; never ask for ID): /employers, the confirmation
+  after the setup, their pending dashboard and /safety say so. Private:
   the name field is "Name shown on your listings" with the hint (first
-  name and area), no website, no logo (`CompanyForm` `advertiserType`;
-  the dashboard has no Logo card for them and shows "Who's posting",
-  changeable in the edit form only while pending: `chooseType`). Everything
+  name and area), the description hint "A line about you, e.g. ... Don't
+  include your children's names, ages or school." (no placeholder), no
+  website, no logo (`CompanyForm` `advertiserType`; the dashboard has no
+  Logo card for them and shows "Who's posting", changeable in the edit
+  form only while pending: `chooseType`). Their dashboard: on top
+  (`PrivateTop`) the name, the area (the areas of their jobs: the profile
+  has none), the review status and one primary button, "Post a tutoring
+  job"; then their listings (no "New job" there); then "Your profile". No
+  followers, logo or website, and nobody can follow them: no Follow
+  button on their company page (job pages have none). Everything
   else, review included, is the same, except the words: they read "your
   profile" wherever a business reads "your company" (the confirmation after
   the setup, `CompanySubmitted privatePoster`; the dashboard's heading,
-  status, notes and followers; the job form's approval lines; /account's
+  status and notes; the job form's approval lines; /account's
   university line, download and delete texts, "your poster profile":
   `fetchAccount()` reads the company's `advertiser_type`; the
-  `...Private` / `...Profile` keys), checked in `private.test.js`. Their job form: no category picker
-  (always `tutoring_education`, one line says so), no place field, pin or
-  "Only show the area" (area only; the database drops them too: trigger
-  `job_area_only_private`), and "Don't include your child's name, age,
-  school or your address." under the description. `isPrivatePoster()`
+  `...Private` / `...Profile` keys), checked in `private.test.js`. Their
+  job form is `JobEditor` in private mode ("New tutoring job"), asking
+  only, in this order: Subject, Level (`TUTOR_LEVELS`), Lesson language
+  (English / Italian / Either), Area with "Online lessons are fine"
+  (`remote`), How often (a date only for one-off, not in the past), When,
+  "About how many hours a week", "Pay per hour" (one amount or a range),
+  Description ("Don't include your child's name, age, school or your
+  address.") and "Email for replies" (pre-filled with the login email,
+  "Shown only to logged-in students who apply."). Built, never shown
+  (`src/lib/tutoring.js`, no imports, unit-tested): the title "{Subject}
+  tutor, {level}" / "Ripetizioni di {subject}, {level}" (`tutor.title`,
+  `tutor.levelInTitle.*`; previewed live; read back from the title when
+  the job is edited, in either language, else the old title is shown until
+  subject and level are filled in), `job_type` `gig`, `tutoring_education`,
+  `pay_unit` `hour`, English lessons = `['en']` and no Italian needed,
+  Italian = `['it']` and fluent, Either = both and no Italian needed; no
+  apply link, no pay note, no "Show until" (the database's 60 days; an
+  edited job whose date passed gets 60 days from now); no place field or
+  pin (the database drops them too: trigger `job_area_only_private`).
+  Nothing new is stored; saving, review and every database rule are the
+  business ones. The business form is unchanged (checked field by field in
+  `private.test.js`). `isPrivatePoster()`
   (`jobs.js`, a job or a company) decides the "Private" tag
   (`PrivateTag.jsx`, the neutral `.tag`, "Privato" in Italian, screen
   readers hear "Private: a private person, not a business") right after
@@ -663,8 +711,9 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   and jobs waiting; business listings get none. Private job pages add one
   line above "How to apply" (`.private-safety`, link to /safety). /employers
   has "Parents and private people can post too" after "Free to list jobs",
-  with "Sign up as a private person" (logged out: brings the login into
-  view). Every query that shows a job's or company's name reads
+  with "Sign up as a private person" (a link to `/private`, logged out
+  only), the tips for parents link and, last, the line about the hello
+  email from GigoMe. Every query that shows a job's or company's name reads
   `advertiser_type`. Checked in `private.test.js`; the other suites go
   through the first step with `chooseWho()` (`tests/e2e/lib/emock.js`).
 - Moderation: `src/pages/Admin.jsx` (`/admin`, logic in `src/lib/admin.js`,
