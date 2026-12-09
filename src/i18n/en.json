@@ -1285,6 +1285,8 @@
   "partners.lead": "Organisations that help GigoMe reach students and employers in Milan. They don't run GigoMe.",
   "partners.visit": "Visit website",
   "partners.visitLabel": "Visit the {name} website (opens in a new tab)",
+  "partners.members": "On GigoMe:",
+  "partners.filiera-agroalimentare": "Our partner association. Companies from its network that are on GigoMe are listed below.",
   "partners.joinTitle": "Become a partner",
   "partners.joinText": "Associations, student groups and business networks that share GigoMe with students or with their member businesses can become partners.",
   "partners.joinContact": "Write to us at {email}.",

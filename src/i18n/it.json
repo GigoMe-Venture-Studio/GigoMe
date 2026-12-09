@@ -1285,6 +1285,8 @@
   "partners.lead": "Organizzazioni che aiutano GigoMe a raggiungere studenti e aziende a Milano. Non gestiscono GigoMe.",
   "partners.visit": "Visita il sito",
   "partners.visitLabel": "Visita il sito di {name} (si apre in una nuova scheda)",
+  "partners.members": "Su GigoMe:",
+  "partners.filiera-agroalimentare": "La nostra associazione partner. Qui sotto le aziende della sua rete presenti su GigoMe.",
   "partners.joinTitle": "Diventa partner",
   "partners.joinText": "Associazioni, gruppi studenteschi e reti di imprese che fanno conoscere GigoMe agli studenti o alle aziende associate possono diventare partner.",
   "partners.joinContact": "Scrivici a {email}.",
