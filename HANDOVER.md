@@ -321,24 +321,31 @@ the `moderation_log` table).
   advertisers in section 13.
 
   They usually sign up on https://gigome.org/private (any email, Gmail
-  included), so there is no work email or website to compare. Instead,
-  /employers, /private's sign-up confirmation, their dashboard and /safety
-  all promise that someone from GigoMe writes to them before their first job
-  goes live. So, for every pending private poster:
+  included), so there is no work email or website to compare. Instead, when
+  they sign up they must write "Who you are and what you're looking for"
+  (at least 30 characters), and that text is the first thing on their card
+  in /admin. We don't write to them by default: /employers, the
+  confirmation after the setup, their dashboard and /safety say a person
+  reads what they told us and reviews their profile and every job, that we
+  can't confirm who they are, and that we don't ask for ID. So, for every
+  pending private poster:
 
-  1. Write to their login email (shown in the company's card) from
-     hello@gigome.org. Say hello, ask who they are and what they need
-     ("Who will the lessons be for, which subject and level, and roughly
-     where in Milan?"), and offer to answer questions.
-  2. Approve only after a real reply that makes sense: a person who answers
-     your questions and matches what they wrote on their profile. No reply,
-     an automatic reply, or answers that don't fit: leave them pending, or
-     reject with a note if it looks like a business or a scam.
-  3. Never ask for an ID card, a passport, a tax code or any other document.
+  1. Read "Who they are and what they're looking for" and check it makes
+     sense and matches their job (subject, level, area, how often).
+  2. Check the name is a first name and an area, and that nothing in the
+     profile or the job names a child or mentions health.
+  3. Check the job is tutoring and reads genuine.
+  4. Then approve in /admin. If anything looks off, reject with a note, or
+     leave them pending and write to them from hello@gigome.org. No contact
+     by default.
+  5. Never ask for an ID card, a passport, a tax code or any other document.
      The pages promise "We don't ask for ID". If someone sends one anyway,
-     delete it and tell them it wasn't needed.
-  4. Keep the exchange in the hello@gigome.org mailbox only; don't copy it
+     delete it and tell them it wasn't needed. If you do write to someone,
+     keep the exchange in the hello@gigome.org mailbox only; don't copy it
      into the database or a spreadsheet.
+  Profiles from before this rule may have no description: their owner is
+  asked for one the next time they save their profile. Nothing was filled
+  in for them.
 - **Jobs waiting:** tick the five checklist items honestly; Publish stays off
   until all five are ticked. Request changes or reject with a note: the
   employer sees it on their dashboard.

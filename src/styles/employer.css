@@ -164,7 +164,7 @@
 .employers-private-link.is-pending { visibility: hidden; }
 /* "Parents and private people can post too": the tips for parents and the
    line about the hello email from GigoMe, under the link to /private. */
-.employers-intro .employers-private-tips, .employers-intro .employers-private-hello { margin-top: var(--s2); }
+.employers-intro .employers-private-tips, .employers-intro .employers-private-review { margin-top: var(--s2); }
 /* "How review works", step 1: one line for businesses, one for private
    people, then the review. */
 .route-text .step-line { display: block; }
@@ -173,7 +173,7 @@
 .dash-top-area { margin-top: var(--s2); color: var(--muted); }
 .dash-top-status { margin-top: var(--s3); }
 .dash-top-status .status-tag { margin-right: var(--s1); }
-.dash-top-hello { margin-top: var(--s2); color: var(--muted); }
+.dash-top-review { margin-top: var(--s2); color: var(--muted); }
 .dash-top-post { margin-top: var(--s4); max-width: 100%; height: auto; min-height: 44px; padding-top: var(--s2); padding-bottom: var(--s2); white-space: normal; text-align: center; line-height: 1.25; }
 /* A private poster's job form: the listing's title as it will read. */
 .tutor-title-preview { padding: var(--s3) var(--s4); border-radius: var(--r-sm); background: var(--tint); overflow-wrap: anywhere; }

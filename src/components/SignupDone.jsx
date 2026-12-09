@@ -1,7 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Link } from 'react-router';
 import { isJobPath } from '../lib/links.js';
-import { CONTACT_EMAIL } from '../lib/contact.js';
 import { useT } from '../lib/useLang.js';
 
 // The confirmation shown once, right after signing up, so people know their
@@ -84,7 +83,7 @@ export function CompanySubmitted({ companyName, email, withPassword = true, logo
         <li>{t('signup.step1')}</li>
         <li>{t(privatePoster ? 'signup.step2Private' : 'signup.step2')}</li>
         <li>{t(privatePoster ? 'signup.step3Private' : 'signup.step3')}</li>
-        {privatePoster && <li>{t('signup.helloPrivate', { email: CONTACT_EMAIL })}</li>}
+        {privatePoster && <li>{t('signup.reviewPrivate')}</li>}
       </ul>
       {logoFailed && <p className="err" role="alert">{t('signup.logoFailed')}</p>}
       <NextLogin email={email} page={t('signup.pageEmployers')} withPassword={withPassword} />

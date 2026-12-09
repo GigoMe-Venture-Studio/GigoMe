@@ -208,6 +208,11 @@ jobs like businesses do, kept apart from them (migration
 - A private poster's "company" name is the name shown on their listings:
   their first name and area ("Giulia, Città Studi"). The site doesn't ask
   them for a website or a logo.
+- Their `description` is "Who you are and what you're looking for": the
+  site requires at least 30 characters for private posters (businesses'
+  stays optional). Only the site checks it, not the database, and older
+  private profiles without one were left as they are: the owner is asked
+  for one the next time they save. Admins read it first in /admin.
 - Their jobs never show a place: trigger `job_area_only_private` keeps the
   area only (no free-text place, no pin, no nearest station) on every
   insert and update, whatever is sent, also for a job saved before the

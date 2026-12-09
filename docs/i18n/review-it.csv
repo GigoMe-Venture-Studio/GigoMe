@@ -577,7 +577,7 @@ After signing up (confirmation),signup.profileTitle,Your profile is submitted,Il
 After signing up (confirmation),signup.profileLead,"{name} is now in review. GigoMe checks every poster by hand before their jobs can go live. We'll review your profile, usually within 2 working days.","{name} è ora in revisione. GigoMe controlla a mano ogni inserzionista prima che le sue offerte possano andare online. Controlleremo il tuo profilo, di solito entro 2 giorni lavorativi."
 After signing up (confirmation),signup.step2Private,"Once your profile is approved, submit each job. Students see a job only after it has been reviewed too.","Quando il tuo profilo sarà approvato, invia ogni offerta. Gli studenti vedono un'offerta solo dopo che è stata controllata anche quella."
 After signing up (confirmation),signup.step3Private,"Your dashboard shows your profile's status. We don't send an email when it changes, so check there.","La dashboard mostra lo stato del tuo profilo. Non inviamo email quando cambia, quindi controlla lì."
-After signing up (confirmation),signup.helloPrivate,"Before your first job goes live, someone from GigoMe writes to you from {email} to say hello and check a couple of details. We don't ask for ID.","Prima che il tuo primo annuncio vada online, una persona di GigoMe ti scrive da {email} per salutarti e controllare un paio di dettagli. Non ti chiediamo documenti d'identità."
+After signing up (confirmation),signup.reviewPrivate,A person at GigoMe reads what you told us about yourself and reviews your profile and every job before it goes live. We don't ask for ID.,Una persona di GigoMe legge quello che ci hai detto di te e controlla il tuo profilo e ogni annuncio prima che vada online. Non ti chiediamo documenti d'identità.
 After signing up (confirmation),signup.goDashboard,Go to your dashboard,Vai alla dashboard
 After signing up (confirmation),signup.writeDraft,Write a draft job,Scrivi una bozza di offerta
 Terms checkbox,termsBox.accept,I'm 18 or older and I accept the <link>Terms</link>,Ho almeno 18 anni e accetto i <link>Termini</link>
@@ -644,7 +644,7 @@ Log out,logout.busy,Logging out…,Uscita in corso…
 /employers,employers.privateTitle,Parents and private people can post too,Anche genitori e privati possono pubblicare
 /employers,employers.privateText,"Looking for a tutor for your child? You can post for free as a private person. Your listing shows your first name and area, never your address, and carries a ""Private"" tag so students know who they're dealing with. We check every poster before their first job goes live.","Cerchi chi dia ripetizioni a tuo figlio o tua figlia? Puoi pubblicare gratis come persona privata. Il tuo annuncio mostra il tuo nome e la zona, mai il tuo indirizzo, e ha l'etichetta ""Privato"", così gli studenti sanno con chi hanno a che fare. Controlliamo ogni inserzionista prima che il suo primo annuncio vada online."
 /employers,employers.privateLink,Sign up as a private person,Registrati come persona privata
-/employers,employers.privateHello,"Before your first job goes live, someone from GigoMe writes to you from {email} to say hello and check a couple of details. We don't ask for ID.","Prima che il tuo primo annuncio vada online, una persona di GigoMe ti scrive da {email} per salutarti e controllare un paio di dettagli. Non ti chiediamo documenti d'identità."
+/employers,employers.privateReview,"When you sign up, you tell us who you are and what you're looking for. A person at GigoMe reads it and reviews your profile and every job before it goes live. We don't ask for ID.","Quando ti registri, ci dici chi sei e cosa cerchi. Una persona di GigoMe lo legge e controlla il tuo profilo e ogni annuncio prima che vada online. Non ti chiediamo documenti d'identità."
 /employers,employers.reviewTitle,How review works,Come funziona la revisione
 /employers,employers.step1Business,<b>Business:</b> log in with your work email and tell us about your company.,<b>Azienda:</b> accedi con la tua email di lavoro e raccontaci della tua azienda.
 /employers,employers.step1Private,<b>Private person:</b> log in with any email at <link>/private</link> and tell us a little about yourself.,<b>Privato:</b> accedi con qualsiasi email su <link>/private</link> e raccontaci qualcosa di te.
@@ -678,6 +678,7 @@ Log out,logout.busy,Logging out…,Uscita in corso…
 /employers/setup and /dashboard (company form),companyForm.privateNameLabel,Name shown on your listings,Nome mostrato nei tuoi annunci
 /employers/setup and /dashboard (company form),companyForm.privateNameHint,"Your first name and area, e.g. Giulia, Città Studi. Your full name stays private.","Il tuo nome, senza cognome, e la zona, per esempio Giulia, Città Studi. Il tuo nome completo resta privato."
 /employers/setup and /dashboard (company form),companyForm.privateNameMissing,Add the name shown on your listings.,Aggiungi il nome da mostrare nei tuoi annunci.
+/employers/setup and /dashboard (company form),companyForm.privateDescriptionLabel,Who you are and what you're looking for,Chi sei e cosa cerchi
 /employers/setup and /dashboard (company form),companyForm.websiteLabel,Website,Sito web
 /employers/setup and /dashboard (company form),companyForm.notAdded,Not added,Non aggiunto
 /employers/setup and /dashboard (company form),companyForm.changeThese,"To change these, write to {email}.","Per modificarli, scrivi a {email}."
@@ -691,7 +692,8 @@ Log out,logout.busy,Logging out…,Uscita in corso…
 /employers/setup and /dashboard (company form),companyForm.nameTooLong,Keep the name under 120 characters.,Il nome deve avere meno di 120 caratteri.
 /employers/setup and /dashboard (company form),companyForm.websiteInvalid,"Enter a web address like www.yourcompany.it, or leave it empty.","Inserisci un indirizzo web come www.tuaazienda.it, oppure lascia il campo vuoto."
 /employers/setup and /dashboard (company form),companyForm.descriptionTooLong,Keep it under {max} characters.,Deve avere meno di {max} caratteri.
-/employers/setup and /dashboard (company form),companyForm.privateDescriptionHint,"A line about you, e.g. ""An American family in Centro Storico looking for an English-speaking tutor."" Don't include your children's names, ages or school.","Una riga su di te, per esempio ""Una famiglia americana in Centro Storico che cerca chi dia ripetizioni in inglese."" Non scrivere i nomi, l'età o la scuola dei tuoi figli."
+/employers/setup and /dashboard (company form),companyForm.privateDescriptionHint,"For example: 'An American family in Centro Storico looking for an English-speaking maths tutor for high-school level, twice a week.' This is shown on your profile, so don't include your children's names, ages, school or anything about health.","Per esempio: 'Una famiglia americana in Centro Storico che cerca chi dia ripetizioni di matematica in inglese, livello scuola superiore, due volte a settimana.' Questo testo compare sul tuo profilo, quindi non scrivere i nomi, l'età o la scuola dei tuoi figli, né nulla sulla salute."
+/employers/setup and /dashboard (company form),companyForm.privateDescriptionMissing,"Tell us who you are and what you're looking for, in at least {min} characters.","Scrivi chi sei e cosa cerchi, in almeno {min} caratteri."
 /employers/setup and /dashboard (company form),companyForm.emailMissing,Add an email address we can reach you at.,Aggiungi un indirizzo email a cui possiamo contattarti.
 /employers/setup and /dashboard (company form),companyForm.emailInvalid,That email address doesn't look right.,Questo indirizzo email non sembra corretto.
 /employers/setup and /dashboard (company form),companyForm.saveError,We couldn't save your company. Check your connection and try again.,Non siamo riusciti a salvare la tua azienda. Controlla la connessione e riprova.
@@ -724,7 +726,7 @@ Log out,logout.busy,Logging out…,Uscita in corso…
 /dashboard,dashboard.privateAreas_one,Area: {areas},Zona: {areas}
 /dashboard,dashboard.privateAreas_other,Areas: {areas},Zone: {areas}
 /dashboard,dashboard.privateAreaNone,Area: you choose it on each job. We never show your address.,Zona: la scegli in ogni annuncio. Non mostriamo mai il tuo indirizzo.
-/dashboard,dashboard.privateHello,"Before your first job goes live, someone from GigoMe writes to you from {email} to say hello and check a couple of details.","Prima che il tuo primo annuncio vada online, una persona di GigoMe ti scrive da {email} per salutarti e controllare un paio di dettagli."
+/dashboard,dashboard.privateReview,A person at GigoMe reads what you told us about yourself and reviews your profile and every job before it goes live.,Una persona di GigoMe legge quello che ci hai detto di te e controlla il tuo profilo e ogni annuncio prima che vada online.
 /dashboard,dashboard.pendingNote,You can prepare drafts now and submit them once your company is approved.,Puoi preparare delle bozze già ora e inviarle quando la tua azienda sarà approvata.
 /dashboard,dashboard.pendingNotePrivate,You can prepare drafts now and submit them once your profile is approved.,Puoi preparare delle bozze già ora e inviarle quando il tuo profilo sarà approvato.
 /dashboard,dashboard.notApprovedNote,Jobs can only be submitted by approved companies.,Solo le aziende approvate possono inviare offerte.
@@ -969,6 +971,8 @@ Dettagli pratici:
 /dashboard/jobs (job form),picker.mapLabel,"Map: tap to place the pin, drag it to adjust","Mappa: tocca per mettere il segnaposto, trascinalo per sistemarlo"
 /dashboard/jobs (job form),picker.error,The map can't be shown right now. You can still save the job with its area.,Al momento la mappa non si può mostrare. Puoi comunque salvare l'offerta con la sua zona.
 /admin (moderation),admin.check.company,"Login email, website and description match","Email di accesso, sito web e descrizione corrispondono"
+/admin (moderation),admin.check.private,Who they are and what they're looking for makes sense and fits their jobs,Chi è e cosa cerca ha senso e corrisponde ai suoi annunci
+/admin (moderation),admin.check.privateName,The name is a first name and area; nothing names a child or mentions health,Il nome è un nome proprio e una zona; niente nomina un figlio o parla di salute
 /admin (moderation),admin.check.role,Role clearly described,Ruolo descritto chiaramente
 /admin (moderation),admin.check.payHours,Pay and hours stated,Paga e orari indicati
 /admin (moderation),admin.check.upFront,"Nothing asked of students up front (fees, deposits, documents)","Nulla chiesto in anticipo agli studenti (quote, cauzioni, documenti)"
@@ -1086,6 +1090,7 @@ Dettagli pratici:
 /admin (moderation),admin.company.contactEmail,Contact email,Email di contatto
 /admin (moderation),admin.company.loginEmail,Logs in with,Accede con
 /admin (moderation),admin.company.checkTitle,Check before approving,Da controllare prima di approvare
+/admin (moderation),admin.company.privateAbout,Who they are and what they're looking for,Chi è e cosa cerca
 /admin (moderation),admin.approve,Approve,Approva
 /admin (moderation),admin.approving,Approving…,Approvazione…
 /admin (moderation),admin.reject,Reject,Rifiuta
@@ -1271,7 +1276,7 @@ Dettagli pratici:
 /safety,safety.title,Staying safe,Sicurezza
 /safety,safety.lead,"Some jobs mean meeting an employer at an address you don't know. Here's what GigoMe checks, what it can't, and how to look after yourself.","Per alcune offerte devi incontrare un datore di lavoro a un indirizzo che non conosci. Ecco cosa controlla GigoMe, cosa non può controllare e come tutelarti."
 /safety,safety.checksTitle,What GigoMe checks,Cosa controlla GigoMe
-/safety,safety.check1,"Every employer, business or private person, is reviewed by a person at GigoMe before their jobs can go live. For businesses, we compare the login email, website and description. For private people, we write to them before their first job goes live to check who they are.","Ogni datore di lavoro, azienda o persona privata, viene controllato da una persona di GigoMe prima che le sue offerte possano andare online. Per le aziende confrontiamo l'email di accesso, il sito web e la descrizione. Ai privati scriviamo prima che il loro primo annuncio vada online, per controllare chi sono."
+/safety,safety.check1,"Every employer, business or private person, is reviewed by a person at GigoMe before their jobs can go live. For businesses we compare the login email, website and description. For private people we read what they tell us about themselves and check every job they post, but we can't confirm who they are, so take extra care with jobs in someone's home.","Ogni datore di lavoro, azienda o persona privata, viene controllato da una persona di GigoMe prima che le sue offerte possano andare online. Per le aziende confrontiamo l'email di accesso, il sito web e la descrizione. Per i privati leggiamo quello che ci dicono di sé e controlliamo ogni annuncio che pubblicano, ma non possiamo confermare chi sono: fai particolare attenzione ai lavori a casa di qualcuno."
 /safety,safety.check2,"Every job is reviewed by a person before students see it. We check that the role is clearly described, that pay and hours are stated, that nothing is asked of students up front, and that nothing in it looks discriminatory or unlawful.","Ogni offerta viene controllata da una persona prima che gli studenti la vedano. Controlliamo che il ruolo sia descritto chiaramente, che paga e orari siano indicati, che agli studenti non venga chiesto nulla in anticipo e che nell'offerta nulla sembri discriminatorio o illecito."
 /safety,safety.check3,"Every report is read by a person. We can take a job down, or remove an employer and all their jobs.","Ogni segnalazione viene letta da una persona. Possiamo ritirare un'offerta, oppure rimuovere un datore di lavoro e tutte le sue offerte."
 /safety,safety.limitsTitle,What GigoMe can't do,Cosa GigoMe non può fare

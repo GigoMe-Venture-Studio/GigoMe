@@ -96,7 +96,7 @@ function PrivateTop({ company, areas }) {
             : COMPANY_STATUS[company.status].text}
         </span>
       </p>
-      {pending && <p className="dash-top-hello">{t('dashboard.privateHello', { email: CONTACT_EMAIL })}</p>}
+      {pending && <p className="dash-top-review">{t('dashboard.privateReview')}</p>}
       <Link className="btn btn-primary dash-top-post" to="/dashboard/jobs/new">{t('dashboard.postTutoring')}</Link>
     </section>
   );
@@ -148,7 +148,7 @@ function CompanySection({ company, onSaved }) {
             </p>
           )}
           <dl className="dash-facts">
-            <div><dt>{t('dashboard.description')}</dt><dd>{company.description || <span className="muted">{t('dashboard.descriptionNone')}</span>}</dd></div>
+            <div><dt>{priv ? t('companyForm.privateDescriptionLabel') : t('dashboard.description')}</dt><dd>{company.description || <span className="muted">{t('dashboard.descriptionNone')}</span>}</dd></div>
             <div><dt>{t('dashboard.contactEmail')}</dt><dd className="auth-email">{company.contact_email}</dd></div>
             {/* Students can't follow a private poster. */}
             {company.status === 'approved' && !priv && <Followers />}
