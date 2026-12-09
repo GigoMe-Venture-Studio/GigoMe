@@ -84,7 +84,7 @@ const barProblems = (p) => p.evaluate(() => {
     ok((await rtxt(p, '.partner-name')) === 'Filiera Agroalimentare', 'the name, as they write it');
     ok((await rtxt(p, '.partner-line')) === en['partners.filiera-agroalimentare'], 'the English line');
     const logo = row(p).locator('.partner-logo img');
-    ok(await logo.getAttribute('src') === '/partners/filiera-agroalimentare.png' && await logo.getAttribute('alt') === '', 'the logo is our own file, alt=""');
+    ok(await logo.getAttribute('src') === '/partners/filiera-agroalimentare.jpg' && await logo.getAttribute('alt') === '', 'the logo is our own file, alt=""');
     await logo.scrollIntoViewIfNeeded();
     ok(await logo.evaluate((i) => i.complete && i.naturalWidth > 0), 'the logo file loads');
     const lb = await logo.boundingBox();
@@ -116,7 +116,7 @@ const barProblems = (p) => p.evaluate(() => {
     await settled(p);
     ok((await rtxt(p, '.partner-name')) === 'Filiera Agroalimentare', 'IT: the name is never translated');
     ok((await rtxt(p, '.partner-line')) === it['partners.filiera-agroalimentare'], 'IT: the Italian line');
-    ok(await row(p).locator('.partner-logo img').getAttribute('src') === '/partners/filiera-agroalimentare.png', 'IT: the same logo');
+    ok(await row(p).locator('.partner-logo img').getAttribute('src') === '/partners/filiera-agroalimentare.jpg', 'IT: the same logo');
     if (partner.url) ok((await rtxt(p, '.partner-visit')) === it['partners.visit'], 'IT: "Visita il sito"');
     else ok(await row(p).locator('.partner-visit').count() === 0, 'IT: no website, no link');
     await ctx.close(); }

@@ -35,7 +35,7 @@ export const PARTNERS = [
     id: 'filiera-agroalimentare',
     name: 'Filiera Agroalimentare', // i18n-ignore: an organisation's name, never translated
     url: '',
-    logo: '/partners/filiera-agroalimentare.png',
+    logo: '/partners/filiera-agroalimentare.jpg',
     visible: true,
     members: ['d8416e92-3502-4edc-97fa-7d079b954721']
   }
