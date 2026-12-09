@@ -9,6 +9,7 @@ import { supabase } from '../lib/supabase.js';
 import { CONTACT_EMAIL } from '../lib/contact.js';
 import { announceProfileChange } from '../lib/profile.js';
 import { useCompanyAccount } from '../lib/useCompanyAccount.js';
+import { fetchAreas } from '../lib/areas.js';
 import { useT } from '../lib/useLang.js';
 import { JOB_TYPE_LABEL, dateLabel, websiteHref, websiteText } from '../lib/jobs.js';
 import {
@@ -29,6 +30,10 @@ import {
 } from '../lib/employer.js';
 
 // /dashboard: a company account's company and jobs.
+// A private poster (a parent looking for a tutor) gets a simpler page: on
+// top their name and area, the review status and one button, "Post a
+// tutoring job"; then their listings; then their profile details. No
+// followers, logo or website.
 export default function Dashboard() {
   return <PageShell className="dashboard-main">{supabase ? <DashboardPage /> : <ConfigError />}</PageShell>;
 }
@@ -43,19 +48,57 @@ function DashboardPage() {
   useEffect(() => {
     if (location.state && location.state.flash) navigate('/dashboard', { replace: true, state: null });
   }, [location.state, navigate]);
+  // A private poster's areas, from their jobs (shown on top).
+  const [jobAreas, setJobAreas] = useState(null);
   const gate = <EmployerGate account={account} here="/dashboard" />;
   if (account.status !== 'ready') return gate;
   const { company } = account;
+
+  if (company.advertiser_type === 'private') {
+    return (
+      <div className="dashboard dashboard-private">
+        <PrivateTop company={company} areas={jobAreas} />
+        {flash && <p className="home-notice dash-flash" role="status">{flash}</p>}
+        <JobsSection company={company} onJobs={setJobAreas} />
+        <CompanySection company={company} onSaved={account.setCompany} />
+      </div>
+    );
+  }
 
   return (
     <div className="dashboard">
       <h1 className="page-title">{company.name}</h1>
       {flash && <p className="home-notice dash-flash" role="status">{flash}</p>}
       <CompanySection company={company} onSaved={account.setCompany} />
-      {/* No logo for a private person or family (only their name and area). */}
-      {company.advertiser_type !== 'private' && <LogoSection company={company} />}
+      <LogoSection company={company} />
       <JobsSection company={company} />
     </div>
+  );
+}
+
+// The top of a private poster's dashboard: their name and area (the areas of
+// their jobs: a private person's profile has none of its own), the review
+// status and the one button.
+function PrivateTop({ company, areas }) {
+  const t = useT();
+  const pending = company.status === 'pending';
+  return (
+    <section className="dash-top" aria-labelledby="dash-top-title">
+      <h1 className="page-title" id="dash-top-title">{company.name}</h1>
+      <p className="dash-top-area">
+        {areas === null ? '\u00a0' : areas.length ? t('dashboard.privateAreas', { count: areas.length, areas: areas.join(', ') }) : t('dashboard.privateAreaNone')}
+      </p>
+      <p className="dash-top-status">
+        <StatusTag status={company.status} table={COMPANY_STATUS} />{' '}
+        <span>
+          {company.status !== 'approved'
+            ? t(`employer.companyStatus.${company.status}.textPrivate`, { email: CONTACT_EMAIL })
+            : COMPANY_STATUS[company.status].text}
+        </span>
+      </p>
+      {pending && <p className="dash-top-hello">{t('dashboard.privateHello', { email: CONTACT_EMAIL })}</p>}
+      <Link className="btn btn-primary dash-top-post" to="/dashboard/jobs/new">{t('dashboard.postTutoring')}</Link>
+    </section>
   );
 }
 
@@ -86,13 +129,10 @@ function CompanySection({ company, onSaved }) {
     <section className="dash-card" aria-labelledby="company-title">
       <div className="dash-card-head">
         <h2 id="company-title">{t(priv ? 'dashboard.yourProfile' : 'dashboard.yourCompany')}</h2>
-        <StatusTag status={company.status} table={COMPANY_STATUS} />
+        {/* A private poster's status is at the top of the page. */}
+        {!priv && <StatusTag status={company.status} table={COMPANY_STATUS} />}
       </div>
-      <p className="dash-status-text">
-        {priv && company.status !== 'approved'
-          ? t(`employer.companyStatus.${company.status}.textPrivate`, { email: CONTACT_EMAIL })
-          : COMPANY_STATUS[company.status].text}
-      </p>
+      {!priv && <p className="dash-status-text">{COMPANY_STATUS[company.status].text}</p>}
       {editing ? (
         <CompanyForm initial={company} identityLocked={locked} chooseType={company.status === 'pending'} submitLabel={t('dashboard.saveChanges')} onSave={onSave} onCancel={() => setEditing(false)} />
       ) : (
@@ -110,7 +150,8 @@ function CompanySection({ company, onSaved }) {
           <dl className="dash-facts">
             <div><dt>{t('dashboard.description')}</dt><dd>{company.description || <span className="muted">{t('dashboard.descriptionNone')}</span>}</dd></div>
             <div><dt>{t('dashboard.contactEmail')}</dt><dd className="auth-email">{company.contact_email}</dd></div>
-            {company.status === 'approved' && <Followers privatePoster={priv} />}
+            {/* Students can't follow a private poster. */}
+            {company.status === 'approved' && !priv && <Followers />}
           </dl>
           {saved && <p className="dash-saved" role="status">{t(priv ? 'dashboard.savedPrivate' : 'dashboard.saved')}</p>}
           <button type="button" className="btn btn-secondary btn-sm dash-edit-btn" onClick={() => { setSaved(false); setEditing(true); }}>
@@ -122,7 +163,8 @@ function CompanySection({ company, onSaved }) {
   );
 }
 
-function JobsSection({ company }) {
+// onJobs (private posters): told the names of the areas of their jobs.
+function JobsSection({ company, onJobs }) {
   const t = useT();
   const priv = company.advertiser_type === 'private';
   const [state, setState] = useState({ status: 'loading', jobs: [], clicks: {} });
@@ -139,6 +181,24 @@ function JobsSection({ company }) {
       active = false;
     };
   }, [company.id, version]);
+  const jobs = state.jobs;
+  const loaded = state.status !== 'loading';
+  useEffect(() => {
+    if (!onJobs || !loaded) return undefined;
+    // Newest job first; each area once.
+    const ids = [...new Set(jobs.map((j) => j.area_id).filter((x) => x != null))];
+    if (!ids.length) {
+      onJobs([]);
+      return undefined;
+    }
+    let active = true;
+    fetchAreas()
+      .then((areas) => active && onJobs(ids.map((id) => (areas.find((a) => a.id === id) || {}).name).filter(Boolean)))
+      .catch(() => active && onJobs([]));
+    return () => {
+      active = false;
+    };
+  }, [onJobs, jobs, loaded]);
 
   async function act(job, kind) {
     setActionError('');
@@ -172,7 +232,8 @@ function JobsSection({ company }) {
     <section className="dash-card" aria-labelledby="jobs-title">
       <div className="dash-card-head">
         <h2 id="jobs-title">{t('dashboard.yourJobs')}</h2>
-        <Link className="btn btn-primary btn-sm" to="/dashboard/jobs/new">{t('dashboard.newJob')}</Link>
+        {/* A private poster has one button, "Post a tutoring job", at the top. */}
+        {!priv && <Link className="btn btn-primary btn-sm" to="/dashboard/jobs/new">{t('dashboard.newJob')}</Link>}
       </div>
       {company.status !== 'approved' && (
         <p className="dash-status-text">
@@ -284,7 +345,7 @@ function JobRow({ job, clicks, onAct }) {
 
 // How many students follow the company: a number only. GigoMe never shows
 // companies who follows them.
-function Followers({ privatePoster }) {
+function Followers() {
   const t = useT();
   const [count, setCount] = useState(null);
   useEffect(() => {
@@ -298,7 +359,7 @@ function Followers({ privatePoster }) {
     <div>
       <dt>{t('dashboard.followers')}</dt>
       <dd className="tnum">
-        {count === null ? '…' : count < 0 ? <span className="muted">{t('dashboard.followersError')}</span> : t(privatePoster ? 'dashboard.followersCountPrivate' : 'dashboard.followersCount', { count })}
+        {count === null ? '…' : count < 0 ? <span className="muted">{t('dashboard.followersError')}</span> : t('dashboard.followersCount', { count })}
         <span className="field-hint dash-followers-hint">{t('dashboard.followersHint')}</span>
       </dd>
     </div>

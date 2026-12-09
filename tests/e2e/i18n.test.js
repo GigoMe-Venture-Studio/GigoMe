@@ -116,7 +116,7 @@ async function audit(p, label, { layout = true } = {}) {
   }
 }
 
-const PUBLIC = ['/', '/jobs', `/jobs/${ID(1)}`, `/jobs/${ID(2)}`, `/companies/${NEBBIA.id}`, '/login', '/employers', '/how-it-works', '/safety', '/partners', '/privacy', '/terms', '/nope'];
+const PUBLIC = ['/', '/jobs', `/jobs/${ID(1)}`, `/jobs/${ID(2)}`, `/companies/${NEBBIA.id}`, '/login', '/employers', '/private', '/how-it-works', '/safety', '/partners', '/privacy', '/terms', '/nope'];
 
 (async () => {
   const b = await chromium.launch();
@@ -293,6 +293,18 @@ const PUBLIC = ['/', '/jobs', `/jobs/${ID(1)}`, `/jobs/${ID(2)}`, `/companies/${
       await employerLogin(p, E); await p.evaluate(() => localStorage.setItem('gigome-lang', 'it'));
       await p.goto(E + '/dashboard'); await p.waitForTimeout(800);
       await audit(p, `${w} company in review /dashboard`);
+      await ctx.close(); }
+    // A private poster: the dashboard, the tutoring job form (with its errors) and an edit.
+    { const ctx = await b.newContext(dev); await emock(ctx, { company: { name: 'Giulia, Città Studi', status: 'pending', website: null, description: null, advertiser_type: 'private' },
+        jobs: [{ title: 'Ripetizioni di latino, scuola media', job_type: 'gig', category: 'tutoring_education', hours_per_week: 2, area_id: 1, status: 'draft', languages: ['it'] }] }); await stubMap(ctx); const p = await ctx.newPage();
+      await employerLogin(p, E); await p.evaluate(() => localStorage.setItem('gigome-lang', 'it'));
+      for (const path of ['/dashboard', '/dashboard/jobs/new', '/dashboard/jobs/j1/edit']) {
+        await p.goto(E + path); await p.waitForTimeout(800);
+        await audit(p, `${w} private poster ${path}`);
+      }
+      await p.goto(E + '/dashboard/jobs/new'); await p.waitForTimeout(800);
+      await p.check('input[name=frequency][value=one_off]'); await p.locator('main .form-buttons button').nth(1).click(); await p.waitForTimeout(400);
+      await audit(p, `${w} private poster job form errors`);
       await ctx.close(); }
   }
 

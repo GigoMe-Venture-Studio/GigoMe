@@ -1,11 +1,14 @@
-import { Link } from 'react-router';
+import { useEffect } from 'react';
+import { Link, useLocation } from 'react-router';
 import PageShell from '../components/PageShell.jsx';
 import { CONTACT_EMAIL } from '../lib/contact.js';
 import { useT } from '../lib/useLang.js';
 
 // /safety ("Staying safe"): what GigoMe checks, just as clearly what it
-// can't (Terms 15.2 and 19), tips for meeting an employer, and what to do if
-// something's wrong. Never call employers "verified" or jobs "safe". Linked
+// can't (Terms 15.2 and 19), tips for meeting an employer (a business or a
+// private person: "employer" means both), what to do if something's wrong,
+// and tips for parents and private people choosing a student
+// (#for-parents, linked from /private and /employers). Never call employers "verified" or jobs "safe". Linked
 // from the footer, /how-it-works and every on-site job page. The legal person
 // reviews this text.
 // Links to Terms clauses use the Terms page's anchors, which count every
@@ -17,6 +20,13 @@ const PERMIT_SOURCE = 'https://www.integrazionemigranti.gov.it/';
 
 export default function Safety() {
   const t = useT();
+  // /safety#for-parents (from /private and /employers): to that section.
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (!hash) return;
+    const el = document.getElementById(decodeURIComponent(hash.slice(1)));
+    if (el) el.scrollIntoView();
+  }, [hash]);
   const to = (path) => (s) => <Link to={path}>{s}</Link>;
   const strong = (s) => <strong>{s}</strong>;
   return (
@@ -51,6 +61,7 @@ export default function Safety() {
             <li>{t('safety.tip1', { strong })}</li>
             <li>{t('safety.tip2', { strong })}</li>
             <li>{t('safety.tip3', { strong })}</li>
+            <li>{t('safety.tipHome', { strong })}</li>
             <li>{t('safety.tip4', { strong, link: to('/terms#section-11') })}</li>
             <li>{t('safety.tip5', { strong })}</li>
             <li>{t('safety.tip6', { strong })}</li>
@@ -74,6 +85,17 @@ export default function Safety() {
             <li>{t('safety.wrong1')}</li>
             <li>{t('safety.wrong2', { email: <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> })}</li>
             <li>{t('safety.wrong3', { strong })}</li>
+          </ul>
+        </section>
+
+        <section id="for-parents" aria-labelledby="parents-title">
+          <h2 id="parents-title">{t('safety.parentsTitle')}</h2>
+          <ul className="info-list">
+            <li>{t('safety.parents1')}</li>
+            <li>{t('safety.parents2')}</li>
+            <li>{t('safety.parents3')}</li>
+            <li>{t('safety.parents4')}</li>
+            <li>{t('safety.parents5', { email: <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> })}</li>
           </ul>
         </section>
 

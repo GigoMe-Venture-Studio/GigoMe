@@ -53,10 +53,10 @@ const STRUCTURED = "What you'll do:\n- Make coffee\n- Run the till\n\nWho we're 
     await p.goto(E + '/safety'); await p.waitForSelector('.info h1');
     ok((await txt(p, 'h1')) === 'Staying safe' && (await p.title()) === 'Staying safe | GigoMe', '/safety opens, with its title');
     const t = await txt(p, '.info');
-    ok(t.includes('Every company is reviewed by a person') && t.includes('Every job is reviewed by a person'), 'what GigoMe checks: a person reviews every company and job');
+    ok(t.includes('Every employer, business or private person, is reviewed by a person') && t.includes('Every job is reviewed by a person'), 'what GigoMe checks: a person reviews every employer and job');
     ok(t.includes("It can't verify every employer") && t.includes("It doesn't supervise any job"), "just as clearly, what it can't");
     ok(!/\bverified\b|\bguarantee[sd]?\b(?! pay)|\bare safe\b|\bis safe\b|safe jobs?/i.test(t), 'never says employers are verified or jobs are safe');
-    for (const tip of ['Never pay to get a job.', 'Look the business up before you go', 'Tell someone where you\'re going', 'opening hours', 'Get the essential terms in writing before you start', 'Unpaid "trial shifts" doing real work are a red flag.', 'Never share passwords or login codes.', 'Keep your bank details to yourself until you have the written terms of a real job.', 'never needs your card number or PIN', 'From outside the EU?'])
+    for (const tip of ['Never pay to get a job.', 'Look the business up before you go', 'Tell someone where you\'re going', 'Get the essential terms in writing before you start', 'Unpaid "trial shifts" doing real work are a red flag.', 'Never share passwords or login codes.', 'Keep your bank details to yourself until you have the written terms of a real job.', 'never needs your card number or PIN', 'From outside the EU?'])
       ok(t.includes(tip), 'tip: ' + tip);
     ok(t.includes('Report this job') && t.includes('hello@gigome.org') && t.includes('In an emergency, call 112.'), 'if something is wrong: report, email, 112');
     const permit = p.locator('a:has-text("portal for migrants")');

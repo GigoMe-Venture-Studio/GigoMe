@@ -296,6 +296,26 @@ the `moderation_log` table).
   pay is a real amount for tutoring. Students see a "Private" tag and a
   safety line on these jobs; the Privacy Notice and Terms cover private
   advertisers in section 13.
+
+  They usually sign up on https://gigome.org/private (any email, Gmail
+  included), so there is no work email or website to compare. Instead,
+  /employers, /private's sign-up confirmation, their dashboard and /safety
+  all promise that someone from GigoMe writes to them before their first job
+  goes live. So, for every pending private poster:
+
+  1. Write to their login email (shown in the company's card) from
+     hello@gigome.org. Say hello, ask who they are and what they need
+     ("Who will the lessons be for, which subject and level, and roughly
+     where in Milan?"), and offer to answer questions.
+  2. Approve only after a real reply that makes sense: a person who answers
+     your questions and matches what they wrote on their profile. No reply,
+     an automatic reply, or answers that don't fit: leave them pending, or
+     reject with a note if it looks like a business or a scam.
+  3. Never ask for an ID card, a passport, a tax code or any other document.
+     The pages promise "We don't ask for ID". If someone sends one anyway,
+     delete it and tell them it wasn't needed.
+  4. Keep the exchange in the hello@gigome.org mailbox only; don't copy it
+     into the database or a spreadsheet.
 - **Jobs waiting:** tick the five checklist items honestly; Publish stays off
   until all five are ticked. Request changes or reject with a note: the
   employer sees it on their dashboard.

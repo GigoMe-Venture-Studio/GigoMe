@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Navigate } from 'react-router';
+import { Navigate, useSearchParams } from 'react-router';
 import PageShell from '../components/PageShell.jsx';
 import ConfigError from '../components/ConfigError.jsx';
 import CompanyForm from '../components/CompanyForm.jsx';
@@ -16,7 +16,9 @@ import { useT } from '../lib/useLang.js';
 
 // /employers/setup: a company account without a company creates it here.
 // First step: "Who's posting?" (a business or organisation, or a private
-// person or family: companies.advertiser_type); then the form, which for a
+// person or family: companies.advertiser_type; from /private, ?who=private
+// has already chosen the second, still changeable with "Change"); then the
+// form, which for a
 // private person asks for the name shown on their listings and leaves out the
 // website and the logo. Everything else (review included) is the same.
 // An account without a password chooses one here too (the email code is
@@ -45,8 +47,11 @@ function Setup() {
   }, [userId]);
   const [passwordDone, setPasswordDone] = useState(null); // null | 'set' | 'later'
   // "Who's posting?": chosen (and confirmed with Continue) before the form.
-  const [who, setWho] = useState('');
-  const [whoDone, setWhoDone] = useState(false);
+  // ?who=private (from /private): already chosen, straight to the form.
+  const [params] = useSearchParams();
+  const preset = params.get('who') === 'private' ? 'private' : '';
+  const [who, setWho] = useState(preset);
+  const [whoDone, setWhoDone] = useState(Boolean(preset));
   const [whoError, setWhoError] = useState('');
 
   if (created) return <CompanySubmitted companyName={created.name} email={created.email} withPassword={created.withPassword} logoFailed={created.logoFailed} privatePoster={created.private} />;

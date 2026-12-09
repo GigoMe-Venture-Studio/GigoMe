@@ -8,7 +8,7 @@ import { acceptedInThisTab, hasAcceptedTerms } from '../lib/terms.js';
 // where it accepts them (/welcome, and the employer setup, which asks too),
 // the texts themselves, the login pages, and /account (to download its data
 // or delete the account without accepting anything).
-const OPEN = ['/welcome', '/login', '/employers', '/employers/setup', '/privacy', '/terms', '/account'];
+const OPEN = ['/welcome', '/login', '/employers', '/private', '/employers/setup', '/privacy', '/terms', '/account'];
 
 // Every logged-in account must have accepted the current Terms
 // (TERMS_MIN_VERSION or newer), and a student who signed up with a non-university email

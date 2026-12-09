@@ -88,7 +88,8 @@ function CompanyPage() {
           <h1 className="page-title">{company.name}</h1>
           {isPrivatePoster(company) && <PrivateTag />}
         </div>
-        <FollowButton company={company} />
+        {/* Students follow businesses, never a private person or family. */}
+        {!isPrivatePoster(company) && <FollowButton company={company} />}
       </div>
       {company.is_example && (
         <p className="company-example muted">

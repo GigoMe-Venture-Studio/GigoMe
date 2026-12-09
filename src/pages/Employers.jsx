@@ -37,13 +37,25 @@ export default function Employers() {
           <h2 className="employers-first" id="employers-intro-title">{t('employers.freeTitle')}</h2>
           <p>{t('employers.freeText')}</p>
           {/* Private people and families (companies.advertiser_type 'private'):
-              they sign up through the same login and choose "A private
-              person or family" in the first step of the setup. */}
+              they sign up on /private, the same login in their words, which
+              takes a new account to the setup with "A private person or
+              family" already chosen. Before their first job goes live, an
+              admin writes to them (HANDOVER.md, "Private posters"). */}
           <h2>{t('employers.privateTitle')}</h2>
           <p>{t('employers.privateText')}</p>
-          {supabase && <PrivateSignUp target={login} />}
+          {supabase && <PrivateSignUp />}
+          <p className="employers-private-tips">{t('codeLogin.parentsTips', { link: (s) => <Link to="/safety#for-parents">{s}</Link> })}</p>
+          <p className="employers-private-hello">{t('employers.privateHello', { email: CONTACT_EMAIL })}</p>
           <h2>{t('employers.reviewTitle')}</h2>
-          <RouteSteps className="employers-steps" steps={[t('employers.step1'), t('employers.step2'), t('employers.step3')]} />
+          <RouteSteps className="employers-steps" steps={[
+            <>
+              <span className="step-line">{t('employers.step1Business', { b: (s) => <b>{s}</b> })}</span>
+              <span className="step-line">{t('employers.step1Private', { b: (s) => <b>{s}</b>, link: (s) => <Link to="/private">{s}</Link> })}</span>
+              <span className="step-line">{t('employers.step1Review')}</span>
+            </>,
+            t('employers.step2'),
+            t('employers.step3')
+          ]} />
           <p className="muted">
             {t('employers.questions', { email: <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> })}
           </p>
@@ -67,17 +79,16 @@ function jumpTo(target) {
 }
 
 // "Sign up as a private person", under "Parents and private people can post
-// too": brings the login into view (signing up is the same login; "Who's
-// posting?" is the first step after the code). Logged out only: logged in,
-// the login card says where to go.
-function PrivateSignUp({ target }) {
+// too": a link to /private, the login in private people's words. Logged out
+// only: logged in, the login card says where to go.
+function PrivateSignUp() {
   const t = useT();
   const { session, loading } = useSession();
   if (session) return null;
   // While the session loads it holds its place, invisible, so nothing jumps.
   return (
     <p className={loading ? 'employers-private-link is-pending' : 'employers-private-link'} aria-hidden={loading || undefined}>
-      <button type="button" className="btn-link tap-44" onClick={() => jumpTo(target)} tabIndex={loading ? -1 : undefined}>{t('employers.privateLink')}</button>
+      <Link className="tap-44" to="/private" tabIndex={loading ? -1 : undefined}>{t('employers.privateLink')}</Link>
     </p>
   );
 }
@@ -112,7 +123,11 @@ function EmployerLogin({ next }) {
   );
 }
 
-function AlreadyIn({ account, email, next }) {
+// The login card when already logged in (/employers and /private). setupTo:
+// where a company account without a company sets it up (/private: with "A
+// private person or family" already chosen).
+// Heading: h2 under /employers' own h1, h1 on /private.
+export function AlreadyIn({ account, email, next, setupTo = '/employers/setup', Heading = 'h2' }) {
   const t = useT();
   if (account.status === 'loading') return <p className="auth-card muted">{t('common.loading')}</p>;
   if (account.status === 'student') {
@@ -129,10 +144,10 @@ function AlreadyIn({ account, email, next }) {
       </div>
     );
   }
-  const to = account.status === 'noCompany' ? '/employers/setup' : next || '/dashboard';
+  const to = account.status === 'noCompany' ? setupTo : next || '/dashboard';
   return (
     <div className="auth-card">
-      <h2 className="employers-login-title">{t('employers.loggedInTitle')}</h2>
+      <Heading className="employers-login-title">{t('employers.loggedInTitle')}</Heading>
       <p className="lead">
         {t('employers.loggedInAs', { email: <strong className="auth-email">{email}</strong> })}
       </p>
@@ -145,7 +160,7 @@ function AlreadyIn({ account, email, next }) {
   );
 }
 
-function LogOutArea() {
+export function LogOutArea() {
   const [error, setError] = useState('');
   return (
     <div className="auth-buttons">

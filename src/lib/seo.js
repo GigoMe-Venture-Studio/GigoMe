@@ -19,6 +19,7 @@ const PAGES = [
   ['/', 'home', true],
   ['/jobs', 'jobs', true],
   ['/employers', 'employers', true],
+  ['/private', 'private', true],
   ['/privacy', 'privacy', true],
   ['/how-it-works', 'howItWorks', true],
   ['/safety', 'safety', true],
