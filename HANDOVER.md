@@ -233,15 +233,38 @@ everywhere on /admin; sign-ups that never did are a separate line.
   somewhere (it isn't in the moderation log).
 - **Show a partner on `/partners`:** only after the partner's written
   permission. In `src/lib/partners.js`, fill in its entry (`name` as they
-  write it, `url` with https://, `logo`), put the logo file in
+  write it, `url` with https:// or `''` if they have no website: then the
+  row has no "Visit website" link, `logo`), put the logo file in
   `public/partners/` (from them, never linked from their site; it's shown
   as is, at most 64px tall), write its one line as
   `partners.<id>` in `src/i18n/en.json` and `it.json` (then `node
   scripts/i18n-review.mjs`), and set `visible: true`. The unit tests fail
-  if the website, the logo file or a line is missing. To take a partner
-  down, set `visible: false`: nothing about it shows any more. The list is
-  empty for now. The repository is public: don't add a partner's entry,
-  name, line or logo, even hidden, until they have agreed to be named.
+  if the logo file or a line is missing, or if a website is given that
+  isn't https. To take a partner down, set `visible: false`: nothing about
+  it shows any more. The repository is public: don't add a partner's
+  entry, name, line or logo, even hidden, until they have agreed to be
+  named. Listed now: Filiera Agroalimentare.
+- **List a company under a partner ("On GigoMe:"):** a partner's optional
+  `members` in `src/lib/partners.js` is a list of GigoMe company ids. To
+  add one, find the company in the Table Editor (`companies`, by name),
+  copy its `id` (a UUID like `d8416e92-3502-4edc-97fa-7d079b954721`) and
+  add it to the list, in the order you want them shown:
+
+  ```js
+  members: ['d8416e92-3502-4edc-97fa-7d079b954721', '<next company id>']
+  ```
+
+  Under the partner's row the page then shows "On GigoMe:" and each
+  company's logo (or monogram) and name, linking to its company page. The
+  name is read live with the public company query, so a rename shows by
+  itself; nothing about the company is written into the repository but its
+  id. Only approved companies show: a pending, rejected or deleted one (or
+  one that can't be read) is left out without an error, and "On GigoMe:"
+  disappears if none is left. A company with no live jobs is listed all the
+  same; no job count is shown. To take one off, remove its id. Ask the
+  company before listing it as a partner's member, like the partner
+  itself. The unit tests fail if an entry isn't a company id or appears
+  twice.
 - **Give a partner a link in Italian (or English):** add `?hl=it` (or
   `?hl=en`) to any page's address: https://gigome.org/?hl=it,
   https://gigome.org/employers?hl=it, or `&hl=it` after an address that

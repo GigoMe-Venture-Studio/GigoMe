@@ -24,6 +24,19 @@
 .partner-line { margin-top: var(--s1); color: var(--muted); overflow-wrap: anywhere; }
 .partner-visit { justify-self: start; }
 
+/* "On GigoMe:" under a partner: its member companies, each its logo or
+   monogram and its name, linking to its company page. Full width of the row. */
+.partner-members { grid-column: 1 / -1; min-width: 0; }
+.partner-members-title { font-size: var(--t-small); font-weight: 600; color: var(--muted); }
+.partner-member-list { list-style: none; margin-top: var(--s2); display: flex; flex-wrap: wrap; gap: var(--s2) var(--s5); }
+.partner-member { display: flex; align-items: center; gap: var(--s2); min-width: 0; max-width: 100%; }
+.partner-member-link {
+  display: inline-flex; align-items: center; gap: var(--s3); min-width: 0; min-height: 44px;
+  color: var(--ink); text-decoration: none;
+}
+.partner-member-name { font-weight: 600; overflow-wrap: anywhere; text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 3px; }
+.partner-member-link:hover .partner-member-name { text-decoration-thickness: 2px; }
+
 /* "Become a partner" */
 .partner-join { margin-top: var(--s6); }
 .partner-join h2 { font-size: 20px; font-weight: 700; }

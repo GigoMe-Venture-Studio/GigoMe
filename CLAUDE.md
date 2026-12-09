@@ -155,18 +155,23 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   tall, `alt=""` (the name is next to it), the name, one line
   (`partners.<id>` in en.json and it.json; the name is never translated)
   and "Visit website" (`safeHttpUrl()`, a new tab, `rel="noopener
-  noreferrer"`); then "Become a partner" (associations, student groups
+  noreferrer"`; only when `url` isn't empty); under a partner with
+  `members` (GigoMe company ids, `memberIds()`), "On GigoMe:" with each
+  company's logo or monogram and name, read live with `fetchCompany()`
+  and linking to `/companies/<id>` (not approved or unreadable: left out,
+  no error; no job count); then "Become a partner" (associations, student groups
   and business networks write to `CONTACT_EMAIL`). The list is
   `src/lib/partners.js` (no imports, unit-tested): `{ id, name, url, logo,
-  visible }`, logos are files in `public/partners/` (never from another
+  visible, members }`, logos are files in `public/partners/` (never from another
   host). Only `visible: true` partners render (`visiblePartners()`), and
   a partner is set visible only after its written permission: until then
   nothing about it is shown or requested (checked in `partners.test.js`).
   With none visible, the page is the lead and "Become a partner" only.
-  The list is empty for now: the repository is public, so a partner's
-  entry, name, line and logo go in only once they agree to be named.
-  `tests/unit/partners.test.mjs` fails if a visible partner has no https
-  website, no logo file or no line in both languages (its checks run on a
+  Listed: Filiera Agroalimentare. The repository is public, so a
+  partner's entry, name, line and logo go in only once they agree to be
+  named. `tests/unit/partners.test.mjs` fails if a visible partner has no
+  logo file, no line in both languages, a website that isn't https (when
+  one is given) or members that aren't company ids (its checks run on a
   made-up fixture partner too, so they work with an empty list).
 - `/how-it-works` (`src/pages/HowItWorks.jsx`: questions that open, native
   `<details>` in `Faq.jsx`, for students and for employers) and `/safety`
