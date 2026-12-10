@@ -305,10 +305,13 @@ the `moderation_log` table).
   "Remove logo" there takes a logo down (also for one that turns out to be
   a problem after approval).
 - **Private posters** (marked "Private" next to the name, in the
-  companies and jobs waiting): a private person or family, usually a
-  parent looking for a tutor. They post under a first name and area
-  ("Giulia, Città Studi"), with no website or logo, tutoring and education
-  jobs only, and only the area of Milan (the database drops any address or
+  companies and jobs waiting): a private person or family, for example a
+  parent looking for a tutor or a babysitter, or someone who needs a hand
+  with a pet, at home or at a party. They post under a first name and area
+  ("Giulia, Città Studi"), with no website or logo, in one of six kinds of
+  help (tutoring, babysitting & childcare, pet care, help at home, help at
+  a party or event, something else), and only the area of Milan (the
+  database drops any address or
   pin). Before approving, check: the name is a first name and an area, not
   a full name or a business (a business that picked "private" should be
   rejected and told to sign up as a business, or moved by hand: change
@@ -316,7 +319,7 @@ the `moderation_log` table).
   like the same real person; the description names no child, age, school
   or address. For their jobs, also check the description for a child's
   name, age or school, a street address or a phone number, and that the
-  pay is a real amount for tutoring. Students see a "Private" tag and a
+  pay is a real amount for that kind of work. Students see a "Private" tag and a
   safety line on these jobs; the Privacy Notice and Terms cover private
   advertisers in section 13.
 
@@ -331,10 +334,20 @@ the `moderation_log` table).
   pending private poster:
 
   1. Read "Who they are and what they're looking for" and check it makes
-     sense and matches their job (subject, level, area, how often).
+     sense and matches their job (what they need help with, area, how
+     often; for tutoring, the subject and level).
   2. Check the name is a first name and an area, and that nothing in the
      profile or the job names a child or mentions health.
-  3. Check the job is tutoring and reads genuine.
+  3. Check the job is in the right category and reads genuine: tutoring,
+     babysitting & childcare, pet care, help at home, help at a party or
+     event, or something else a student can do.
+     **Childcare jobs:** the checklist has one more line, "No child's name,
+     exact age, school, photo or health details." The description should
+     say only roughly how old the children are ("two children,
+     primary-school age"). Only students who signed up with their
+     university email can apply to them (the database refuses everyone
+     else), and the job page tells families' babysitters to meet the
+     family first.
   4. Then approve in /admin. If anything looks off, reject with a note, or
      leave them pending and write to them from hello@gigome.org. No contact
      by default.

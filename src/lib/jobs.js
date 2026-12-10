@@ -15,7 +15,7 @@ export const JOB_TYPE_LABEL = labelMap('jobType', JOB_TYPE_VALUES);
 export const ITALIAN_LABEL = labelMap('italian', ['none', 'basic', 'fluent']);
 export const MAX_HOURS_OPTIONS = [10, 15, 20, 25, 30];
 // Values allowed by jobs.category.
-const CATEGORY_VALUES = ['hospitality', 'retail', 'tutoring_education', 'office_admin', 'marketing_social', 'events', 'tech', 'other'];
+const CATEGORY_VALUES = ['hospitality', 'retail', 'tutoring_education', 'office_admin', 'marketing_social', 'events', 'tech', 'childcare', 'pet_care', 'home_help', 'other'];
 export const CATEGORIES = labelPairs('category', CATEGORY_VALUES);
 export const CATEGORY_LABEL = labelMap('category', CATEGORY_VALUES);
 // When a job happens (jobs.schedule) and what each value means: src/lib/schedules.js.
@@ -276,6 +276,8 @@ export async function fetchJob(id) {
 export async function revealContact(jobId) {
   const { data, error } = await supabase.rpc('reveal_job_contact', { p_job_id: jobId });
   if (error) {
+    // Childcare jobs: students with a university email only (the database's message).
+    if (error.code === '42501' && /^Childcare jobs/.test(error.message || '')) return { error: t('jobPage.childcareOnlyVerified') };
     if (error.code === '42501') return { error: t('apply.studentsOnly') };
     if (error.code === 'P0002') return { error: t('apply.gone') };
     return { error: t('apply.loadFailed') };

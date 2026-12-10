@@ -1494,6 +1494,15 @@ begin
     end;
     results := pg_temp.res(results, 'A job category outside the list is refused', 'error', v_err, v_err like 'error:%');
 
+    -- The categories (20261210120000): the eight first ones plus childcare,
+    -- pet_care and home_help, nothing else.
+    select string_agg(v, ', ' order by v) into v_text
+    from (select (regexp_matches(pg_get_constraintdef(c.oid), '''([a-z_]+)''', 'g'))[1] as v
+          from pg_constraint c where c.conname = 'jobs_category_check' and c.conrelid = 'public.jobs'::regclass) x;
+    results := pg_temp.res(results, 'jobs.category allows exactly the eleven categories',
+      'childcare, events, home_help, hospitality, marketing_social, office_admin, other, pet_care, retail, tech, tutoring_education', coalesce(v_text, 'none'),
+      v_text = 'childcare, events, home_help, hospitality, marketing_social, office_admin, other, pet_care, retail, tech, tutoring_education');
+
     begin
       perform set_config('request.jwt.claims', jsonb_build_object('sub', v_other, 'role', 'authenticated')::text, true);
       perform set_config('role', 'authenticated', true);
@@ -3156,6 +3165,8 @@ begin
       v_who     uuid;
       v_perm    text[] := '{}';
       v_brera   text;               -- "Accademia di Brera": all / entered their code
+      v_cat     text;               -- the live job's category, put back after the childcare checks
+      v_cat2    text;
     begin
       insert into auth.users (id, email, raw_user_meta_data) values
         (v_sd,      'sd.check@gmail.example',      '{"signup_as":"student"}'),
@@ -3257,6 +3268,48 @@ begin
       -- Leave the live job as it was for the checks below.
       delete from public.job_reports where reporter_id in (v_ue, v_sd);
       delete from public.job_clicks where user_id in (v_ue, v_sd);
+
+      -- Childcare (20261210120000): only students with a university email get
+      -- the contact; a self-declared student is refused before any click is
+      -- recorded. Other categories: the same for both kinds of students.
+      select category into v_cat from public.jobs where id = v_live;
+      update public.jobs set category = 'childcare' where id = v_live;
+      v_text := 'self-declared: ' || pg_temp.try_as(v_sd, format('select * from public.reveal_job_contact(%L)', v_live));
+      select v_text || ' | clicks ' || count(*) into v_text from public.job_clicks where user_id = v_sd and job_id = v_live;
+      results := pg_temp.res(results, 'Childcare: a self-declared student cannot reveal the contact, and no click is recorded',
+        'self-declared: error: Childcare jobs are open only to students who signed up with their university email. | clicks 0', v_text,
+        v_text = 'self-declared: error: Childcare jobs are open only to students who signed up with their university email. | clicks 0');
+
+      begin
+        perform set_config('request.jwt.claims', jsonb_build_object('sub', v_sd, 'role', 'authenticated')::text, true);
+        perform set_config('role', 'authenticated', true);
+        perform * from public.reveal_job_contact(v_live);
+        perform set_config('role', 'none', true);
+        v_text := 'revealed';
+      exception when others then
+        perform set_config('role', 'none', true);
+        get stacked diagnostics v_text = returned_sqlstate;
+      end;
+      results := pg_temp.res(results, 'Childcare: the refusal has errcode 42501', '42501', v_text, v_text = '42501');
+
+      select pg_temp.try_as(v_ue, format('select * from public.reveal_job_contact(%L)', v_live)) || ' | ' ||
+             coalesce((select apply_url from public.job_contacts where job_id = v_live), '-') into v_text;
+      select v_text || ' | clicks ' || count(*) into v_text from public.job_clicks where user_id = v_ue and job_id = v_live;
+      results := pg_temp.res(results, 'Childcare: a student with a university email reveals the contact, and the click is recorded',
+        'ok | clicks 1', v_text, v_text like 'ok | % | clicks 1');
+      delete from public.job_clicks where user_id in (v_ue, v_sd);
+
+      v_text := null;
+      foreach v_cat2 in array array['pet_care', 'home_help', 'events', 'tutoring_education', 'other'] loop
+        update public.jobs set category = v_cat2 where id = v_live;
+        v_text := coalesce(v_text || '; ', '') || v_cat2 || ': ' || pg_temp.try_as(v_sd, format('select * from public.reveal_job_contact(%L)', v_live));
+      end loop;
+      select v_text || ' | clicks ' || count(*) into v_text from public.job_clicks where user_id = v_sd and job_id = v_live;
+      results := pg_temp.res(results, 'Other categories, the new ones included, work as before for a self-declared student',
+        'pet_care: ok; home_help: ok; events: ok; tutoring_education: ok; other: ok | clicks 5', v_text,
+        v_text = 'pet_care: ok; home_help: ok; events: ok; tutoring_education: ok; other: ok | clicks 5');
+      delete from public.job_clicks where user_id in (v_ue, v_sd);
+      update public.jobs set category = v_cat where id = v_live;
 
       select count(*) into v_count from information_schema.column_privileges
       where table_schema = 'public' and table_name = 'profiles'

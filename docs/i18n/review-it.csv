@@ -19,6 +19,9 @@ Job lists and job pages (labels),category.office_admin,Office & admin,Ufficio e 
 Job lists and job pages (labels),category.marketing_social,Marketing & social media,Marketing e social media
 Job lists and job pages (labels),category.events,Events,Eventi
 Job lists and job pages (labels),category.tech,Tech,Tecnologia
+Job lists and job pages (labels),category.childcare,Babysitting & childcare,Babysitting e cura dei bambini
+Job lists and job pages (labels),category.pet_care,Pet care,Cura degli animali
+Job lists and job pages (labels),category.home_help,Help at home,Aiuto in casa
 Job lists and job pages (labels),category.other,Other,Altro
 Job lists and job pages (labels),language.en,English,Inglese
 Job lists and job pages (labels),language.it,Italian,Italiano
@@ -136,7 +139,7 @@ Browser tab titles and search results,seo.howItWorks.description,"How GigoMe wor
 Browser tab titles and search results,seo.safety.title,Staying safe,Sicurezza
 Browser tab titles and search results,seo.safety.description,"What GigoMe checks and what it can't, tips for meeting an employer, and what to do if something is wrong.","Cosa controlla GigoMe e cosa non può controllare, consigli per incontrare un datore di lavoro e cosa fare se qualcosa non va."
 Browser tab titles and search results,seo.private.title,Post as a private person,Pubblica come privato
-Browser tab titles and search results,seo.private.description,"Parents and private people in Milan: post a tutoring job for university students, for free. We show your first name and area, never your address.","Genitori e privati a Milano: pubblica gratis un annuncio di ripetizioni per studenti universitari. Mostriamo il tuo nome e la zona, mai il tuo indirizzo."
+Browser tab titles and search results,seo.private.description,"Parents and private people in Milan: post a job for university students for free, from tutoring and babysitting to pet care and help at home. We show your first name and area, never your address.","Genitori e privati a Milano: pubblica gratis un annuncio per studenti universitari, dalle ripetizioni al babysitting, dalla cura degli animali all'aiuto in casa. Mostriamo il tuo nome e la zona, mai il tuo indirizzo."
 Browser tab titles and search results,seo.partners.title,Partners,Partner
 Browser tab titles and search results,seo.partners.description,"Organisations that help GigoMe reach students and employers in Milan, and how to become a partner.","Le organizzazioni che aiutano GigoMe a raggiungere studenti e aziende a Milano, e come diventare partner."
 Browser tab titles and search results,seo.terms.title,Terms and Conditions,Termini e condizioni
@@ -293,6 +296,8 @@ Job lists and job pages (labels),area.elsewhere,Elsewhere in Milan,Altrove a Mil
 /jobs/<id> (job page),jobPage.exampleNote,"An example listing: Apply opens a short demo, and nothing is sent.",Annuncio di esempio: “Candidati” apre una breve demo e non viene inviato nulla.
 /jobs/<id> (job page),jobPage.safety,Meeting an employer in person? <link>Read our safety tips.</link>,Incontri un datore di lavoro di persona? <link>Leggi i nostri consigli per la sicurezza.</link>
 /jobs/<id> (job page),jobPage.privateSafety,"This is a private person, not a business. Tell someone where you're going, meet somewhere public first if you can, and never pay to get a job. <link>Safety tips</link>","Questa è una persona privata, non un'azienda. Di' a qualcuno dove vai, se puoi fai il primo incontro in un luogo pubblico e non pagare mai per ottenere un lavoro. <link>Consigli per la sicurezza</link>"
+/jobs/<id> (job page),jobPage.childcareOnlyVerified,Childcare jobs are open only to students who signed up with their university email.,Gli annunci di babysitting sono aperti solo agli studenti che si sono registrati con l'email universitaria.
+/jobs/<id> (job page),jobPage.babysittingSafety,"Babysitting? Meet the family first, agree on what to do in an emergency, and get their phone number before you're alone with the children.","Fai babysitting? Conosci prima la famiglia, concordate cosa fare in caso di emergenza e fatti dare il loro numero di telefono prima di stare con i bambini senza di loro."
 /jobs/<id> (job page),jobPage.aboutJob,About the job,Informazioni sull'offerta
 /jobs/<id> (job page),jobPage.noDescription,The employer hasn't added a description yet.,Il datore di lavoro non ha ancora aggiunto una descrizione.
 /jobs/<id> (job page),jobPage.posted,Posted {when}.,Pubblicata {when}.
@@ -419,7 +424,7 @@ Job descriptions,description.headingDetails,Practical details,Dettagli pratici
 /login and the employer login (and passwords),codeLogin.privacyEmployer,"We use your email to log you in and, if needed, to contact you about your company. See our <link>Privacy Notice</link>.","Usiamo la tua email per farti accedere e, se serve, per contattarti riguardo alla tua azienda. Leggi l'<link>Informativa sulla privacy</link>."
 /login and the employer login (and passwords),codeLogin.privacyStudent,We use your email to log you in and to check whether it's a university email on our list. See our <link>Privacy Notice</link>.,Usiamo la tua email per farti accedere e per controllare se è un'email universitaria del nostro elenco. Leggi l'<link>Informativa sulla privacy</link>.
 /login and the employer login (and passwords),codeLogin.titlePrivate,Post as a private person,Pubblica come privato
-/login and the employer login (and passwords),codeLogin.forPrivate,For parents and private people looking for a tutor.,Per genitori e privati che cercano chi dia ripetizioni.
+/login and the employer login (and passwords),codeLogin.forPrivate,"For parents and private people who need a hand: tutoring, babysitting, pet care, help at home or at a party.","Per genitori e privati che cercano una mano: ripetizioni, babysitting, cura degli animali, aiuto in casa o a una festa."
 /login and the employer login (and passwords),codeLogin.leadPrivate,"Any email you check is fine, Gmail included. You post as yourself: we show your first name and area, never your address.","Va bene qualsiasi email che controlli, anche Gmail. Pubblichi a tuo nome: mostriamo il tuo nome e la zona, mai il tuo indirizzo."
 /login and the employer login (and passwords),codeLogin.switchPrivate,Posting for a business? <link>Use the employer login</link>,Pubblichi per un'azienda? <link>Usa l'accesso aziende</link>
 /login and the employer login (and passwords),codeLogin.placeholderPrivate,name@gmail.com,nome@gmail.com
@@ -642,7 +647,7 @@ Log out,logout.busy,Logging out…,Uscita in corso…
 /employers,employers.freeTitle,Free to list jobs,Pubblicare offerte è gratis
 /employers,employers.freeText,"Listing jobs on GigoMe is free. Students apply directly with you, on your website or by email.","Pubblicare offerte su GigoMe è gratuito. Gli studenti si candidano direttamente con te, sul tuo sito o via email."
 /employers,employers.privateTitle,Parents and private people can post too,Anche genitori e privati possono pubblicare
-/employers,employers.privateText,"Looking for a tutor for your child? You can post for free as a private person. Your listing shows your first name and area, never your address, and carries a ""Private"" tag so students know who they're dealing with. We check every poster before their first job goes live.","Cerchi chi dia ripetizioni a tuo figlio o tua figlia? Puoi pubblicare gratis come persona privata. Il tuo annuncio mostra il tuo nome e la zona, mai il tuo indirizzo, e ha l'etichetta ""Privato"", così gli studenti sanno con chi hanno a che fare. Controlliamo ogni inserzionista prima che il suo primo annuncio vada online."
+/employers,employers.privateText,"Need a tutor, a babysitter or a hand at home? You can post for free as a private person. Your listing shows your first name and area, never your address, and carries a ""Private"" tag so students know who they're dealing with. We check every poster before their first job goes live.","Ti servono ripetizioni, una babysitter o una mano in casa? Puoi pubblicare gratis come persona privata. Il tuo annuncio mostra il tuo nome e la zona, mai il tuo indirizzo, e ha l'etichetta ""Privato"", così gli studenti sanno con chi hanno a che fare. Controlliamo ogni inserzionista prima che il suo primo annuncio vada online."
 /employers,employers.privateLink,Sign up as a private person,Registrati come persona privata
 /employers,employers.privateReview,"When you sign up, you tell us who you are and what you're looking for. A person at GigoMe reads it and reviews your profile and every job before it goes live. We don't ask for ID.","Quando ti registri, ci dici chi sei e cosa cerchi. Una persona di GigoMe lo legge e controlla il tuo profilo e ogni annuncio prima che vada online. Non ti chiediamo documenti d'identità."
 /employers,employers.reviewTitle,How review works,Come funziona la revisione
@@ -666,7 +671,7 @@ Log out,logout.busy,Logging out…,Uscita in corso…
 /employers/setup,setup.who.business,A business or organisation,Un'azienda o un'organizzazione
 /employers/setup,setup.who.businessText,"Shops, cafés, companies, associations.","Negozi, bar, aziende, associazioni."
 /employers/setup,setup.who.private,A private person or family,Una persona privata o una famiglia
-/employers/setup,setup.who.privateText,"For example, a parent looking for a tutor for their child. You post as yourself, and we never show your address.","Per esempio, un genitore che cerca chi dia ripetizioni al figlio o alla figlia. Pubblichi a tuo nome e non mostriamo mai il tuo indirizzo."
+/employers/setup,setup.who.privateText,"For example, a parent looking for a tutor or a babysitter, or someone who needs a hand at home. You post as yourself, and we never show your address.","Per esempio, un genitore che cerca ripetizioni o una babysitter, o chi ha bisogno di una mano in casa. Pubblichi a tuo nome e non mostriamo mai il tuo indirizzo."
 /employers/setup,setup.whoMissing,Choose who's posting.,Scegli chi pubblica.
 /employers/setup,setup.continue,Continue,Continua
 /employers/setup,setup.postingAs,Posting as: {type},Pubblichi come: {type}
@@ -722,7 +727,7 @@ Log out,logout.busy,Logging out…,Uscita in corso…
 /dashboard,dashboard.followersHint,"Students see your new jobs on their Saved jobs page. You see how many, never who.","Gli studenti vedono le tue nuove offerte nella loro pagina Offerte salvate. Tu vedi quanti sono, mai chi."
 /dashboard,dashboard.yourJobs,Your jobs,Le tue offerte
 /dashboard,dashboard.newJob,New job,Nuova offerta
-/dashboard,dashboard.postTutoring,Post a tutoring job,Pubblica un annuncio di ripetizioni
+/dashboard,dashboard.postJobPrivate,Post a job,Pubblica un annuncio
 /dashboard,dashboard.privateAreas_one,Area: {areas},Zona: {areas}
 /dashboard,dashboard.privateAreas_other,Areas: {areas},Zone: {areas}
 /dashboard,dashboard.privateAreaNone,Area: you choose it on each job. We never show your address.,Zona: la scegli in ogni annuncio. Non mostriamo mai il tuo indirizzo.
@@ -734,6 +739,7 @@ Log out,logout.busy,Logging out…,Uscita in corso…
 /dashboard,dashboard.loadingJobs,Loading your jobs…,Caricamento delle tue offerte…
 /dashboard,dashboard.loadError,We couldn't load your jobs. Check your connection and reload the page.,Non siamo riusciti a caricare le tue offerte. Controlla la connessione e ricarica la pagina.
 /dashboard,dashboard.empty,"No jobs yet. Press ""New job"" to write your first one.","Ancora nessuna offerta. Premi ""Nuova offerta"" per scrivere la prima."
+/dashboard,dashboard.emptyPrivate,"No jobs yet. Press ""Post a job"" to write your first one.","Ancora nessun annuncio. Premi ""Pubblica un annuncio"" per scrivere il primo."
 /dashboard,dashboard.extended,"""{title}"" is now shown until {date}.","""{title}"" ora è visibile fino al {date}."
 /dashboard,dashboard.extendError,We couldn't extend the job. Try again.,Non siamo riusciti a prorogare l'offerta. Riprova.
 /dashboard,dashboard.confirmClose,"Close ""{title}""? Students will no longer see it. You can edit it and submit it again later.","Chiudere ""{title}""? Gli studenti non la vedranno più. Potrai modificarla e inviarla di nuovo più avanti."
@@ -808,7 +814,22 @@ Log out,logout.busy,Logging out…,Uscita in corso…
 /dashboard/jobs (job form),editor.category,Category,Categoria
 /dashboard/jobs (job form),editor.privateDescriptionHint,"Don't include your child's name, age, school or your address.","Non scrivere il nome, l'età o la scuola di tuo figlio o tua figlia, né il tuo indirizzo."
 /dashboard/jobs (job form),editor.privateAreaHint,"Only the area is shown on your listing, never your address.","Nel tuo annuncio compare solo la zona, mai il tuo indirizzo."
-/dashboard/jobs (job form),editor.newTitlePrivate,New tutoring job,Nuovo annuncio di ripetizioni
+/dashboard/jobs (job form),editor.newTitlePrivate,New job,Nuovo annuncio
+/dashboard/jobs (job form),editor.kindQuestion,What do you need help with?,Per cosa ti serve una mano?
+/dashboard/jobs (job form),editor.kind.tutoring_education,Tutoring,Ripetizioni
+/dashboard/jobs (job form),editor.kind.childcare,Babysitting & childcare,Babysitting e cura dei bambini
+/dashboard/jobs (job form),editor.kind.pet_care,Pet care,Cura degli animali
+/dashboard/jobs (job form),editor.kind.home_help,Help at home,Aiuto in casa
+/dashboard/jobs (job form),editor.kind.events,Help at a party or event,Aiuto a una festa o a un evento
+/dashboard/jobs (job form),editor.kind.other,Something else,Qualcos'altro
+/dashboard/jobs (job form),editor.errKind,Choose what you need help with.,Scegli per cosa ti serve una mano.
+/dashboard/jobs (job form),editor.shortTitle,Short title,Titolo breve
+/dashboard/jobs (job form),editor.shortTitleHint,"What students see first, e.g. 'Help serving at a dinner party for 12' or 'Babysitter for two evenings a week'","La prima cosa che vedono gli studenti, per esempio 'Aiuto a servire a una cena per 12' o 'Babysitter per due sere a settimana'"
+/dashboard/jobs (job form),editor.helpLanguage,Languages they should speak,Lingue che deve parlare
+/dashboard/jobs (job form),editor.errHelpLanguage,Choose which languages they should speak.,Scegli quali lingue deve parlare.
+/dashboard/jobs (job form),editor.helpDescriptionHint,Say what the job involves and anything the student should know. Don't include anyone's name or your address.,Spiega in cosa consiste il lavoro e cosa deve sapere lo studente. Non scrivere nomi di persone né il tuo indirizzo.
+/dashboard/jobs (job form),editor.childcareDescriptionHint,"Say roughly how old the children are (e.g. 'two children, primary-school age') and what the job involves. Don't include their names, exact ages, school, photos or anything about health.","Indica più o meno quanti anni hanno i bambini (per esempio 'due bambini, età da scuola primaria') e in cosa consiste il lavoro. Non scrivere i loro nomi, l'età esatta, la scuola, foto o informazioni sulla salute."
+/dashboard/jobs (job form),editor.childcareOnlyVerified,Only students who signed up with their university email can apply to childcare jobs.,Possono candidarsi agli annunci di babysitting solo gli studenti che si sono registrati con l'email universitaria.
 /dashboard/jobs (job form),editor.groupLessons,The lessons,Le lezioni
 /dashboard/jobs (job form),editor.groupDetails,Pay and details,Paga e dettagli
 /dashboard/jobs (job form),editor.subject,Subject,Materia
@@ -977,6 +998,7 @@ Dettagli pratici:
 /admin (moderation),admin.check.payHours,Pay and hours stated,Paga e orari indicati
 /admin (moderation),admin.check.upFront,"Nothing asked of students up front (fees, deposits, documents)","Nulla chiesto in anticipo agli studenti (quote, cauzioni, documenti)"
 /admin (moderation),admin.check.lawful,Nothing discriminatory or unlawful,Niente di discriminatorio o illecito
+/admin (moderation),admin.check.childcare,"No child's name, exact age, school, photo or health details.","Nessun nome, età esatta, scuola, foto o informazione sulla salute di un bambino."
 /admin (moderation),admin.check.companyItem,Company: {check},Azienda: {check}
 /admin (moderation),admin.log.company_approved,Company approved,Azienda approvata
 /admin (moderation),admin.log.company_rejected,Company rejected,Azienda rifiutata
@@ -1243,7 +1265,7 @@ Dettagli pratici:
 /how-it-works,how.findA1,"Browse the list or the map on the <link>Jobs</link> page: you don't need an account for that. Filter by area, category, when the work happens, pay, hours, languages and how much Italian you need.","Sfoglia l'elenco o la mappa nella pagina <link>Offerte</link>: per questo non serve un account. Filtra per zona, categoria, quando si lavora, paga, ore, lingue e quanto italiano ti serve."
 /how-it-works,how.findA2,Log in to save jobs and searches and to follow companies. They stay on GigoMe: we don't email you about them.,Accedi per salvare offerte e ricerche e per seguire le aziende. Restano su GigoMe: non ti mandiamo email al riguardo.
 /how-it-works,how.emailQ,Do I need a university email?,Mi serve un'email universitaria?
-/how-it-works,how.emailA1,"No, any email works. GigoMe is for university students, and a student email from a university on our list verifies that you're a student. To see the list, open ""Which emails verify you as a student?"" on the <link>student login</link>. With any other email, you tell us after logging in that you're a university student and which university; we don't check that answer.","No, va bene qualsiasi email. GigoMe è per chi studia all'università, e un'email studentesca di un'università del nostro elenco verifica il tuo status di studente. Per vedere l'elenco, apri ""Quali email verificano che sei studente?"" nella pagina di <link>accesso studenti</link>. Con qualsiasi altra email, dopo l'accesso ci dici che studi all'università e in quale; non controlliamo questa risposta."
+/how-it-works,how.emailA1,"No, any email works. GigoMe is for university students, and a student email from a university on our list verifies that you're a student. To see the list, open ""Which emails verify you as a student?"" on the <link>student login</link>. With any other email, you tell us after logging in that you're a university student and which university; we don't check that answer. Childcare jobs are the one exception: only students who signed up with their university email can apply to them.","No, va bene qualsiasi email. GigoMe è per chi studia all'università, e un'email studentesca di un'università del nostro elenco verifica il tuo status di studente. Per vedere l'elenco, apri ""Quali email verificano che sei studente?"" nella pagina di <link>accesso studenti</link>. Con qualsiasi altra email, dopo l'accesso ci dici che studi all'università e in quale; non controlliamo questa risposta. Unica eccezione: agli annunci di babysitting possono candidarsi solo gli studenti che si sono registrati con l'email universitaria."
 /how-it-works,how.emailA2,"The first time you log in, we send a 6-digit code to your email, then you choose a password for next time. You can always log in with a new code instead, for example if you forget your password. The code only shows that you can read that inbox. It doesn't check that you're enrolled or that you're allowed to work in Italy. Your password is kept only in scrambled form (a one-way hash) by our login provider: nobody at GigoMe can see it. Is your university missing from the list? Write to {email}.","La prima volta che accedi ti mandiamo un codice di 6 cifre via email, poi scegli una password per le volte successive. Puoi sempre accedere con un nuovo codice, per esempio se dimentichi la password. Il codice dimostra solo che puoi leggere quella casella di posta. Non controlla la tua iscrizione né il tuo diritto a lavorare in Italia. La tua password è conservata solo in forma cifrata (un hash non reversibile) dal nostro fornitore di accesso: nessuno di GigoMe può vederla. La tua università non è nell'elenco? Scrivi a {email}."
 /how-it-works,how.applyQ,"What happens when I press ""Apply""?","Cosa succede quando premo ""Candidati""?"
 /how-it-works,how.applyA1,"GigoMe shows you how to apply for that job, the employer's application page or email address, and opens it. You then contact the employer directly, outside GigoMe. GigoMe doesn't send them your profile, your CV or anything else, and pressing Apply isn't an application.","GigoMe ti mostra come candidarti per quell'offerta, cioè la pagina di candidatura o l'indirizzo email del datore di lavoro, e la apre. Poi contatti direttamente il datore di lavoro, fuori da GigoMe. GigoMe non gli invia il tuo profilo, il tuo CV né nient'altro, e premere ""Candidati"" non è una candidatura."
@@ -1288,6 +1310,7 @@ Dettagli pratici:
 /safety,safety.tip2,"<strong>Look the business up before you go:</strong> its website, its reviews and the address on a map. Check that the name and the place match the listing.","<strong>Informati sull'attività prima di andare:</strong> il suo sito web, le recensioni e l'indirizzo su una mappa. Controlla che il nome e il luogo corrispondano all'annuncio."
 /safety,safety.tip3,<strong>Meeting at an address for the first time?</strong> Tell someone where you're going and when you'll be back.,<strong>Primo incontro a un indirizzo?</strong> Di' a qualcuno dove vai e quando torni.
 /safety,safety.tipHome,"<strong>Going to someone's home?</strong> Meet the family first, by video call or somewhere public if you can. Tell someone the address and when you'll be back, and leave if anything feels wrong.","<strong>Vai a casa di qualcuno?</strong> Conosci prima la famiglia, con una videochiamata o in un luogo pubblico se puoi. Di' a qualcuno l'indirizzo e quando torni, e vattene se qualcosa non ti convince."
+/safety,safety.tipBabysitting,"<strong>Babysitting?</strong> Meet the family first, agree on what to do in an emergency, and get their phone number before you're alone with the children.","<strong>Fai babysitting?</strong> Conosci prima la famiglia, concordate cosa fare in caso di emergenza e fatti dare il loro numero di telefono prima di stare con i bambini senza di loro."
 /safety,safety.tip4,"<strong>Get the essential terms in writing before you start:</strong> what you'll do, the hours, the place, the pay and the type of contract (<link>Terms, section 8.1</link>).","<strong>Fatti dare per iscritto le condizioni essenziali prima di iniziare:</strong> cosa farai, l'orario, il luogo, la paga e il tipo di contratto (<link>Termini, sezione 8.1</link>)."
 /safety,safety.tip5,"<strong>Unpaid ""trial shifts"" doing real work are a red flag.</strong> Work should be paid.","<strong>I ""turni di prova"" non pagati in cui fai un lavoro vero sono un campanello d'allarme.</strong> Il lavoro va pagato."
 /safety,safety.tip6,<strong>Never share passwords or login codes.</strong> GigoMe never asks for your password or your login code.,<strong>Non condividere mai password o codici di accesso.</strong> GigoMe non ti chiede mai la tua password né il tuo codice di accesso.
@@ -1299,8 +1322,9 @@ Dettagli pratici:
 /safety,safety.wrong3,"<strong>In an emergency, call 112.</strong> It's free.","<strong>In caso di emergenza, chiama il 112.</strong> È gratuito."
 /safety,safety.parentsTitle,For parents and private people,Per genitori e privati
 /safety,safety.parents1,"Ask the student to write to you from their university email, or to show you their student card.","Chiedi allo studente di scriverti dalla sua email universitaria, o di mostrarti la tessera universitaria."
-/safety,safety.parents2,"Talk to them, by phone or video, before the first lesson.","Parla con lo studente, al telefono o in videochiamata, prima della prima lezione."
-/safety,safety.parents3,"Agree the subject, times and pay in writing.","Concordate per iscritto la materia, gli orari e la paga."
+/safety,safety.parents2,"Talk to them, by phone or video, before they start.","Parla con lo studente, al telefono o in videochiamata, prima che inizi."
+/safety,safety.parents3,"Agree in writing what they'll do, the times and the pay.","Concordate per iscritto cosa farà, gli orari e la paga."
+/safety,safety.parentsChildcare,"Childcare jobs are open only to students who signed up with their university email. GigoMe doesn't check references or criminal records, so meet the student first, ask for references, and stay at home for the first session.","Gli annunci di babysitting sono aperti solo agli studenti che si sono registrati con l'email universitaria. GigoMe non controlla referenze né precedenti penali, quindi conosci prima lo studente, chiedi delle referenze e resta in casa la prima volta."
 /safety,safety.parents4,Never pay before the work is done.,Non pagare mai prima che il lavoro sia stato fatto.
 /safety,safety.parents5,"Use ""Report this job"" on any listing that seems wrong, and write to {email} about any message that does.","Usa ""Segnala questa offerta"" su qualsiasi annuncio che non ti convince, e scrivi a {email} per qualsiasi messaggio che non ti convince."
 /safety,safety.more,See also <link>How GigoMe works</link>.,Vedi anche <link>Come funziona GigoMe</link>.

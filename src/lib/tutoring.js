@@ -1,13 +1,25 @@
-// The job form of a private poster (a parent looking for a tutor): what they
-// answer and what is built from it. No imports, unit-tested
+// The job form of a private poster (a parent, a family): what they answer
+// and what is built from it. No imports, unit-tested
 // (tests/unit/tutoring.test.mjs).
 //
-// They answer the subject, the level and the lesson language; the listing's
+// They first say what they need help with (PRIVATE_KINDS, each a value of
+// jobs.category). For tutoring they answer the subject, the level and the lesson language; the listing's
 // title is built from the first two ("Maths tutor, high school", in Italian
 // "Ripetizioni di matematica, scuola superiore": the templates and the words
 // are the translation files' tutor.title and tutor.levelInTitle.*), and the
 // lesson language becomes the job's languages and Italian level. Nothing new
 // is stored: editing the job reads the subject and level back from its title.
+
+// "What do you need help with?", in the order the form shows it: tutoring,
+// babysitting and childcare, pet care, help at home, help at a party or event,
+// something else. Every value is a jobs.category value.
+export const PRIVATE_KINDS = ['tutoring_education', 'childcare', 'pet_care', 'home_help', 'events', 'other'];
+export const TUTORING = 'tutoring_education';
+// A saved job's answer: its category when it is one of them, else ''.
+export const privateKindOf = (category) => (PRIVATE_KINDS.includes(category) ? category : '');
+// Every other kind: the poster writes the title, at most this long (the
+// database's limit).
+export const TITLE_MAX = 120;
 
 export const TUTOR_LEVELS = ['primary', 'middle', 'high', 'university', 'adult'];
 export const LESSON_LANGUAGES = ['en', 'it', 'either'];
@@ -43,7 +55,8 @@ export function parseTutorTitle(title, template, levelWords) {
   return null;
 }
 
-// The lesson language as the job's languages and Italian level: English
+// The lesson language (tutoring) or the languages the student should speak
+// (every other kind) as the job's languages and Italian level: English
 // lessons need no Italian; Italian lessons need it fluent; either way, a
 // student can teach in English, so no Italian is needed.
 export function lessonLanguageFields(lessonLanguage) {

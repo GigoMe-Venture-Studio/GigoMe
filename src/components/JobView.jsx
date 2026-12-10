@@ -112,6 +112,10 @@ export default function JobView({ job, apply, preview = false }) {
         </dl>
       </div>
       <aside className="detail-apply" aria-label={t('jobPage.howToApply')}>
+        {/* Childcare jobs, for everyone: the same small line as above. */}
+        {job.category === 'childcare' && (
+          <p className="private-safety childcare-safety">{t('jobPage.babysittingSafety')}</p>
+        )}
         {priv && (
           <p className="private-safety">
             {t('jobPage.privateSafety', { link: (s) => (preview ? <span className="link-like">{s}</span> : <Link to="/safety">{s}</Link>) })}
