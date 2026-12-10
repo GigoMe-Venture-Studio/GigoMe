@@ -18,9 +18,11 @@ export const companyChecks = () => [t('admin.check.company')];
 // themselves, and their name (HANDOVER.md, "Private posters").
 export const privateChecks = () => [t('admin.check.private'), t('admin.check.privateName')];
 export const jobChecks = () => [t('admin.check.role'), t('admin.check.payHours'), t('admin.check.upFront'), t('admin.check.lawful')];
-export const reviewChecklist = () => {
+// A childcare job gets one more line: nothing that identifies a child.
+export const reviewChecklist = (job) => {
   const c = companyChecks()[0];
-  return [t('admin.check.companyItem', { check: c.charAt(0).toLowerCase() + c.slice(1) }), ...jobChecks()];
+  const list = [t('admin.check.companyItem', { check: c.charAt(0).toLowerCase() + c.slice(1) }), ...jobChecks()];
+  return job && job.category === 'childcare' ? [...list, t('admin.check.childcare')] : list;
 };
 
 export const LOG_ACTION_LABEL = labelMap('admin.log', [

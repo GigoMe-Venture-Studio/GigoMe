@@ -303,6 +303,7 @@ const PUBLIC = ['/', '/jobs', `/jobs/${ID(1)}`, `/jobs/${ID(2)}`, `/companies/${
         await audit(p, `${w} private poster ${path}`);
       }
       await p.goto(E + '/dashboard/jobs/new'); await p.waitForTimeout(800);
+      await p.check('input[name=private_kind][value=tutoring_education]');
       await p.check('input[name=frequency][value=one_off]'); await p.locator('main .form-buttons button').nth(1).click(); await p.waitForTimeout(400);
       await audit(p, `${w} private poster job form errors`);
       await ctx.close(); }

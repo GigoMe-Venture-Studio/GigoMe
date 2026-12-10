@@ -85,7 +85,7 @@ if ! out=$("${P[@]}" -U supa -d "$DB" -At -F '|' -f supabase/seed/examples.sql 2
 fi
 for want in '1|Example companies|5: Brusio Eventi, Caffè Lumetto, Centro Studi Lavagnetta, Libreria Pennalunga, Ordito Labs' \
              '2|Live example jobs|10' '3|Job types|gig, other, part_time' \
-             '4|Categories|7 of 8: events, hospitality, marketing_social, office_admin, retail, tech, tutoring_education' \
+             '4|Categories|7 of 11: events, hospitality, marketing_social, office_admin, retail, tech, tutoring_education' \
              '6|Remote / on site|2 remote, 8 on site' '7|Italian|basic, fluent, none' \
              '9|Schedules|flexible, weekday_afternoons, weekday_evenings, weekday_mornings, weekends' \
              '11|Pay|hour, month, project; hourly equivalent 9.00 to 15.00' \
@@ -178,4 +178,7 @@ mistake 'Advertiser type: the owner changes it while pending, never once approve
   'drop trigger companies_advertiser_type_locked on public.companies'
 mistake "Private advertisers' jobs show only the area (no place, pin or station), on every save; a business keeps its exact place" \
   "$(break_function 'public.job_area_only_private()' 'new.location := null;' '')"
+# December 2026: childcare jobs only for students with a university email (20261210120000).
+mistake 'Childcare: a self-declared student cannot reveal the contact, and no click is recorded' \
+  "$(break_function 'public.reveal_job_contact(uuid)' "j.category = 'childcare'" "false")"
 echo "All checks passed (except Automatic RLS, which only exists on Supabase); nothing left behind."

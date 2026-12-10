@@ -94,7 +94,7 @@ function JobPage() {
   return (
     <>
       <BackLink />
-      <JobView job={job} apply={<HowToApply jobId={job.id} jobTitle={job.title} demoJob={isExample(job) ? job : null} />} />
+      <JobView job={job} apply={<HowToApply jobId={job.id} jobTitle={job.title} childcare={job.category === 'childcare'} demoJob={isExample(job) ? job : null} />} />
     </>
   );
 }
@@ -111,12 +111,16 @@ function mailtoFor(email, title) {
 // then opens a short demo of the real step (ApplyDemo.jsx) instead: nothing
 // opens, the database isn't asked (it would refuse) and no apply click is
 // counted.
-function HowToApply({ jobId, jobTitle, demoJob = null }) {
+// childcare: a childcare job, open only to students who signed up with their
+// university email. A self-declared student sees why instead of "Apply", and
+// nothing is asked of the database (reveal_job_contact refuses them too).
+function HowToApply({ jobId, jobTitle, childcare = false, demoJob = null }) {
   const t = useT();
   const example = Boolean(demoJob);
   const { session, loading } = useSession();
   const userId = session ? session.user.id : null;
   const [accountType, setAccountType] = useState(null);
+  const [selfDeclared, setSelfDeclared] = useState(false);
   const [reveal, setReveal] = useState({ status: 'idle' });
   const [demo, setDemo] = useState(false);
   const applyButton = useRef(null);
@@ -128,7 +132,11 @@ function HowToApply({ jobId, jobTitle, demoJob = null }) {
     }
     let active = true;
     fetchProfile(userId)
-      .then((p) => active && setAccountType((p && p.account_type) || 'student'))
+      .then((p) => {
+        if (!active) return;
+        setAccountType((p && p.account_type) || 'student');
+        setSelfDeclared(Boolean(p) && p.student_verification === 'self_declared');
+      })
       .catch(() => active && setAccountType('student')); // the database checks again anyway
     return () => {
       active = false;
@@ -185,6 +193,10 @@ function HowToApply({ jobId, jobTitle, demoJob = null }) {
 
   if (accountType === 'company') {
     return frame(<p className="apply-note apply-company">{t('jobPage.companyAccount')}</p>);
+  }
+
+  if (childcare && selfDeclared && !example) {
+    return frame(<p className="apply-note apply-company apply-childcare">{t('jobPage.childcareOnlyVerified')}</p>);
   }
 
   // Called only when the student presses "Apply": each call counts an apply

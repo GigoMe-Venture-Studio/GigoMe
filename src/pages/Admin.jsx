@@ -487,7 +487,7 @@ function JobSummary({ job }) {
 function JobItem({ job, onDone }) {
   const t = useT();
   const { busy, error, setError, run } = useAction(onDone);
-  const checklist = reviewChecklist();
+  const checklist = reviewChecklist(job);
   const [ticks, setTicks] = useState(() => checklist.map(() => false));
   const [note, setNote] = useState('');
   const allTicked = ticks.every(Boolean);

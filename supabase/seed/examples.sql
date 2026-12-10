@@ -154,7 +154,7 @@ select 1 as n, 'Example companies' as what,
        (select count(*) || ': ' || string_agg(name, ', ' order by name) from public.companies where is_example) as covered
 union all select 2, 'Live example jobs', count(*)::text from ex
 union all select 3, 'Job types', string_agg(distinct job_type, ', ') from ex
-union all select 4, 'Categories', count(distinct category) || ' of 8: ' || string_agg(distinct category, ', ') from ex
+union all select 4, 'Categories', count(distinct category) || ' of 11: ' || string_agg(distinct category, ', ') from ex
 union all select 5, 'Areas', count(distinct area_id) || ' of ' || (select count(*) from public.areas) from ex
 union all select 6, 'Remote / on site', count(*) filter (where remote) || ' remote, ' || count(*) filter (where not remote) || ' on site' from ex
 union all select 7, 'Italian', string_agg(distinct italian_level, ', ') from ex

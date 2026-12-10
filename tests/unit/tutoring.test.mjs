@@ -7,13 +7,18 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import {
   LESSON_LANGUAGES,
+  PRIVATE_KINDS,
   SUBJECT_MAX,
+  TITLE_MAX,
+  TUTORING,
   TUTOR_LEVELS,
   lessonLanguageFields,
   lessonLanguageOf,
   parseTutorTitle,
+  privateKindOf,
   tutorTitle
 } from '../../src/lib/tutoring.js';
+import { PREF_VALUES } from '../../src/lib/preferences.js';
 
 const dict = (l) => JSON.parse(readFileSync(new URL(`../../src/i18n/${l}.json`, import.meta.url), 'utf8'));
 const words = (d) => Object.fromEntries(TUTOR_LEVELS.map((l) => [l, d['tutor.levelInTitle.' + l]]));
@@ -67,4 +72,22 @@ test('the lesson language: English needs no Italian', () => {
   assert.equal(lessonLanguageOf([]), '');
   assert.equal(lessonLanguageOf(['en', 'es']), '');
   assert.equal(lessonLanguageOf(null), '');
+});
+
+test('"What do you need help with?": six kinds, each a category, tutoring first', () => {
+  assert.deepEqual(PRIVATE_KINDS, ['tutoring_education', 'childcare', 'pet_care', 'home_help', 'events', 'other']);
+  assert.equal(TUTORING, PRIVATE_KINDS[0]);
+  for (const k of PRIVATE_KINDS) assert.ok(PREF_VALUES.category.includes(k), k);
+  for (const l of ['en', 'it']) for (const k of PRIVATE_KINDS) assert.ok(dict(l)['editor.kind.' + k], `${l} editor.kind.${k}`);
+  assert.equal(privateKindOf('childcare'), 'childcare');
+  assert.equal(privateKindOf('tutoring_education'), 'tutoring_education');
+  assert.equal(privateKindOf('retail'), '');
+  assert.equal(privateKindOf(null), '');
+  assert.equal(TITLE_MAX, 120);
+});
+
+test('the languages they should speak map like the lesson language', () => {
+  assert.deepEqual(lessonLanguageFields('en'), { languages: ['en'], italian_level: 'none' });
+  assert.deepEqual(lessonLanguageFields('it'), { languages: ['it'], italian_level: 'fluent' });
+  assert.deepEqual(lessonLanguageFields('either'), { languages: ['en', 'it'], italian_level: 'none' });
 });

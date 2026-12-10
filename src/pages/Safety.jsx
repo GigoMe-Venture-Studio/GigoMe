@@ -62,6 +62,7 @@ export default function Safety() {
             <li>{t('safety.tip2', { strong })}</li>
             <li>{t('safety.tip3', { strong })}</li>
             <li>{t('safety.tipHome', { strong })}</li>
+            <li>{t('safety.tipBabysitting', { strong })}</li>
             <li>{t('safety.tip4', { strong, link: to('/terms#section-11') })}</li>
             <li>{t('safety.tip5', { strong })}</li>
             <li>{t('safety.tip6', { strong })}</li>
@@ -94,6 +95,7 @@ export default function Safety() {
             <li>{t('safety.parents1')}</li>
             <li>{t('safety.parents2')}</li>
             <li>{t('safety.parents3')}</li>
+            <li>{t('safety.parentsChildcare')}</li>
             <li>{t('safety.parents4')}</li>
             <li>{t('safety.parents5', { email: <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> })}</li>
           </ul>

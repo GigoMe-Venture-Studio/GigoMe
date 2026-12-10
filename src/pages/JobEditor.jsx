@@ -19,25 +19,31 @@ import { useT } from '../lib/useLang.js';
 import en from '../i18n/en.json' with { type: 'json' };
 import {
   LESSON_LANGUAGES,
+  PRIVATE_KINDS,
   SUBJECT_MAX,
+  TITLE_MAX,
+  TUTORING,
   TUTOR_LEVELS,
   lessonLanguageFields,
   lessonLanguageOf,
   parseTutorTitle,
+  privateKindOf,
   tutorTitle
 } from '../lib/tutoring.js';
 
-// The one category a private person or family can post in.
-const PRIVATE_CATEGORY = 'tutoring_education';
-
-// A private poster's job form (a parent looking for a tutor) asks only what
-// a tutoring job needs: subject, level, lesson language, area (or online),
-// how often, when, hours, pay per hour, description and the email for
-// replies. The rest is built from it and never shown: the title ("Maths
-// tutor, high school", previewed live), a gig, tutoring and education, paid
-// by the hour, the lesson language as languages and Italian level
-// (src/lib/tutoring.js), no apply link, no pay note and the usual 60 days.
-// Saving, review and every database rule are the same as for businesses.
+// A private poster's job form (a parent, a family) first asks "What do you
+// need help with?" (PRIVATE_KINDS: the job's category). Tutoring asks only
+// what a tutoring job needs: subject, level, lesson language, area (or
+// online), how often, when, hours, pay per hour, description and the email
+// for replies; the title is built from it ("Maths tutor, high school",
+// previewed live). Every other kind asks a short title, the area (no online),
+// the languages the student should speak, how often, when, hours, pay per
+// hour, description and the email for replies. Either way the rest is never
+// shown: a gig paid by the hour, the language answer as languages and Italian
+// level (src/lib/tutoring.js), no apply link, no pay note and the usual 60
+// days. Saving, review and every database rule are the same as for
+// businesses; childcare jobs are open only to students with a university
+// email (the database's reveal_job_contact, said above the buttons).
 
 // The title's template and level words in one language: get(key) reads the
 // raw text from that language's translations.
@@ -165,17 +171,19 @@ const inDays = (n) => toDateInput(new Date(Date.now() + n * 86400000).toISOStrin
 function JobForm({ company, job, email = '' }) {
   const t = useT();
   const navigate = useNavigate();
-  // A private person or family: the tutoring form (above). Tutoring and
-  // education only, the area only (no place, pin or address search: the
-  // database keeps only the area for them too) and a hint not to name their
-  // child.
+  // A private person or family: the private form (above). The area only (no
+  // place, pin or address search: the database keeps only the area for them
+  // too) and a hint not to name their child.
   const priv = company.advertiser_type === 'private';
+  // What they need help with: a saved job's category; a new job starts empty.
+  const [kind, setKind] = useState(() => (priv && job ? privateKindOf(job.category) : ''));
+  const tutoring = priv && kind === TUTORING;
   const [v, setV] = useState(() => ({
     title: job ? job.title : '',
     // A type or pay unit that isn't offered any more (an internship, unpaid)
     // starts empty, so the owner chooses again.
     jobType: job && JOB_TYPE_LABEL[job.job_type] ? job.job_type : '',
-    category: priv ? PRIVATE_CATEGORY : job ? job.category || 'other' : '',
+    category: priv ? '' : job ? job.category || 'other' : '',
     description: job ? job.description || '' : '',
     location: job && !priv ? job.location || '' : '',
     remote: job ? job.remote : false,
@@ -196,16 +204,19 @@ function JobForm({ company, job, email = '' }) {
     frequency: job && FREQUENCY_LABEL[job.frequency] ? job.frequency : '',
     languages: job ? job.languages || [] : []
   }));
-  // Private posters: subject, level and lesson language. A saved job's are
-  // read back from its title (this language, else English; Italian below);
-  // a title written before this form keeps showing until they're filled in.
+  // Private posters: subject, level and lesson language (tutoring), or the
+  // languages the student should speak (every other kind: lesson holds it).
+  // A tutoring job's subject and level are read back from its title (this
+  // language, else English; Italian below); a title written before this form
+  // keeps showing until they're filled in.
   const [tutor, setTutor] = useState(() => {
-    const found = priv && job ? readTutorTitle(job.title, [tutorTemplates(t), tutorTemplates((k) => en[k])]) : null;
+    const isTutoring = priv && job && privateKindOf(job.category) === TUTORING;
+    const found = isTutoring ? readTutorTitle(job.title, [tutorTemplates(t), tutorTemplates((k) => en[k])]) : null;
     return {
       subject: found ? found.subject : '',
       level: found ? found.level : '',
       lesson: priv && job ? lessonLanguageOf(job.languages) : '',
-      oldTitle: priv && job && !found ? job.title : ''
+      oldTitle: isTutoring && !found ? job.title : ''
     };
   });
   const unread = tutor.oldTitle;
@@ -282,6 +293,8 @@ function JobForm({ company, job, email = '' }) {
     target.focus({ preventScroll: true });
   }, [focusTry]);
 
+  // Only tutoring can be online: every other kind happens at the poster's.
+  const remote = priv && !tutoring ? false : Boolean(v.remote);
   const current = job ? job.status : null;
   // What the company sees: an expired job isn't live (shownStatus), but it's
   // still saved from its stored status (current).
@@ -292,17 +305,22 @@ function JobForm({ company, job, email = '' }) {
 
   function check(submitting) {
     const found = {};
-    const title = priv ? builtTitle : v.title.trim().replace(/\s+/g, ' ');
-    if (priv) {
+    const title = tutoring ? builtTitle : v.title.trim().replace(/\s+/g, ' ');
+    if (priv && !kind) found.kind = 'editor.errKind';
+    else if (tutoring) {
       if (!tutorSubject) found.subject = 'editor.errSubject';
       if (!tutor.level) found.level = 'editor.errLevel';
       if (submitting && !tutor.lesson) found.lesson = 'editor.errLessonLanguage';
+    } else if (priv) {
+      if (!title) found.title = 'editor.errTitle';
+      else if (title.length > TITLE_MAX) found.title = 'editor.errTitleLong';
+      if (submitting && !tutor.lesson) found.lesson = 'editor.errHelpLanguage';
     } else {
       if (!title) found.title = 'editor.errTitle';
       else if (title.length > 120) found.title = 'editor.errTitleLong';
       if (!v.jobType) found.jobType = 'editor.errJobType';
     }
-    if (submitting && !v.category) found.category = 'editor.errCategory';
+    if (!priv && submitting && !v.category) found.category = 'editor.errCategory';
     if (v.description.trim().length > 10000) found.description = 'editor.errDescription';
     if (v.location.trim().length > 200) found.location = 'editor.errLocation';
     if (!v.hours) found.hours = 'editor.errHours';
@@ -319,7 +337,7 @@ function JobForm({ company, job, email = '' }) {
     // Private posters aren't asked: their jobs show for the usual 60 days.
     if (!priv && v.endDate && v.endDate < today()) found.endDate = 'editor.errEndPast';
     else if (!priv && v.endDate && v.endDate > inDays(60) && v.endDate !== loadedEndDate) found.endDate = 'editor.errEndFar';
-    if (submitting && !v.remote && !v.area) found.area = 'editor.errArea';
+    if (submitting && !remote && !v.area) found.area = 'editor.errArea';
     if (submitting && !v.schedule.length) found.schedule = 'editor.errSchedule';
     if (submitting && !v.frequency) found.frequency = 'editor.errFrequency';
     // A one-off job needs its date (or first day) to be submitted, and that
@@ -339,10 +357,10 @@ function JobForm({ company, job, email = '' }) {
     const fields = {
       title,
       job_type: priv ? 'gig' : v.jobType,
-      category: priv ? PRIVATE_CATEGORY : v.category || 'other',
+      category: priv ? kind || 'other' : v.category || 'other',
       description: v.description.trim() || null,
       location: priv ? null : v.location.trim() || null,
-      remote: Boolean(v.remote),
+      remote,
       hours_per_week: hours,
       pay: priv ? null : v.pay.trim() || null,
       // A unit only with its amount (a half-filled draft keeps neither).
@@ -483,8 +501,84 @@ function JobForm({ company, job, email = '' }) {
     </label>
   );
 
-  // The private poster's form, in the order they think about it.
-  const privateFields = (
+  // The private poster's form, in the order they think about it. Pieces
+  // shared by tutoring and every other kind:
+  const privateArea = (
+    <label className="field">
+      <span>{t('editor.area')} {remote && <span className="field-optional">{t('editor.areaOptionalOnline')}</span>}</span>
+      <select className="select" name="area_id" value={v.area} onChange={set('area')} aria-invalid={Boolean(errors.area)} aria-describedby="area-private-hint">
+        <option value="">{t('editor.choose')}</option>
+        {areas.map((a) => <option key={a.id} value={String(a.id)}>{a.name}</option>)}
+      </select>
+      <span className="field-hint" id="area-private-hint">{t('editor.privateAreaHint')}</span>
+      {err('area')}
+    </label>
+  );
+  const oneOffDate = v.frequency === 'one_off' && (
+    <label className="field">
+      <span>{t('editor.oneOffDate')} <span className="field-optional">{t('editor.dateRequired')}</span></span>
+      <input className="input" type="date" name="start_date" value={v.startDate} onChange={set('startDate')}
+        min={today()} aria-invalid={Boolean(errors.startDate)} />
+      {err('startDate')}
+    </label>
+  );
+  // The lesson language (tutoring) or the languages they should speak.
+  const languageField = (legend, required) => (
+    <fieldset className="check-group" aria-invalid={Boolean(errors.lesson)}>
+      <legend>{legend} <span className="field-optional">{required}</span></legend>
+      <div className="check-grid">
+        {LESSON_LANGUAGES.map((value) => (
+          <label key={value} className="check">
+            <input type="radio" name="lesson_language" value={value} checked={tutor.lesson === value} onChange={setTutorField('lesson')} /> {t(`tutor.lang.${value}`)}
+          </label>
+        ))}
+      </div>
+      {err('lesson')}
+    </fieldset>
+  );
+  // The description's hint: tutoring keeps its own; childcare asks for the
+  // children's rough age and nothing that identifies them.
+  const descriptionHint = tutoring ? 'editor.privateDescriptionHint' : kind === 'childcare' ? 'editor.childcareDescriptionHint' : 'editor.helpDescriptionHint';
+  const privateDetails = (
+    <fieldset className="form-group">
+      <legend>{t('editor.groupDetails')}</legend>
+      <fieldset className="check-group pay-group">
+        <legend>{t('editor.payPerHour')} <span className="field-optional">{t('editor.payRequired')}</span></legend>
+        <div className="form-row pay-amounts">
+          <label className="field">
+            <span>{t('editor.perHour')}</span>
+            <input className="input" type="text" inputMode="decimal" name="pay_min" value={v.payMin} onChange={set('payMin')}
+              placeholder={t('editor.payMinPlaceholder')} aria-invalid={Boolean(errors.payMin)} />
+            {err('payMin')}
+          </label>
+          <label className="field">
+            <span>{t('editor.payMax')} <span className="field-optional">{t('editor.payMaxOptional')}</span></span>
+            <input className="input" type="text" inputMode="decimal" name="pay_max" value={v.payMax} onChange={set('payMax')}
+              placeholder={t('editor.payMaxPlaceholder')} aria-invalid={Boolean(errors.payMax)} />
+            {err('payMax')}
+          </label>
+        </div>
+      </fieldset>
+      <label className="field">
+        <span>{t('editor.description')} <span className="field-optional">{t('editor.optional')}</span></span>
+        <span className="field-hint private-hint" id="description-private-hint">{t(descriptionHint)}</span>
+        <textarea className="input textarea" name="description" rows={6} maxLength={10000} value={v.description}
+          onChange={set('description')} placeholder={tutoring ? t('editor.privateDescriptionPlaceholder') : undefined}
+          aria-invalid={Boolean(errors.description)} aria-describedby="description-private-hint" />
+        {err('description')}
+      </label>
+      <label className="field">
+        {t('editor.replyEmail')}
+        <input className="input" type="email" name="apply_email" inputMode="email" autoCapitalize="none" spellCheck="false" /* i18n-ignore: attribute values, not text */
+          maxLength={254} value={v.applyEmail} onChange={set('applyEmail')}
+          aria-invalid={Boolean(errors.applyEmail)} aria-describedby="reply-email-hint" required />
+        <span className="field-hint" id="reply-email-hint">{t('editor.replyEmailHint')}</span>
+        {err('applyEmail')}
+      </label>
+    </fieldset>
+  );
+
+  const tutoringFields = (
     <>
       <fieldset className="form-group">
         <legend>{t('editor.groupLessons')}</legend>
@@ -502,17 +596,7 @@ function JobForm({ company, job, email = '' }) {
           </select>
           {err('level')}
         </label>
-        <fieldset className="check-group" aria-invalid={Boolean(errors.lesson)}>
-          <legend>{t('editor.lessonLanguage')} <span className="field-optional">{t('editor.lessonLanguageRequired')}</span></legend>
-          <div className="check-grid">
-            {LESSON_LANGUAGES.map((value) => (
-              <label key={value} className="check">
-                <input type="radio" name="lesson_language" value={value} checked={tutor.lesson === value} onChange={setTutorField('lesson')} /> {t(`tutor.lang.${value}`)}
-              </label>
-            ))}
-          </div>
-          {err('lesson')}
-        </fieldset>
+        {languageField(t('editor.lessonLanguage'), t('editor.lessonLanguageRequired'))}
         {tutor.oldTitle && <p className="field-hint tutor-old-title">{t('editor.oldTitle', { title: tutor.oldTitle })}</p>}
         <p className="tutor-title-preview" aria-live="polite">
           {builtTitle ? t('editor.titlePreview', { title: <strong>{builtTitle}</strong> }) : t('editor.titlePreviewEmpty')}
@@ -521,67 +605,62 @@ function JobForm({ company, job, email = '' }) {
 
       <fieldset className="form-group">
         <legend>{t('editor.groupWhere')}</legend>
-        <label className="field">
-          <span>{t('editor.area')} {v.remote && <span className="field-optional">{t('editor.areaOptionalOnline')}</span>}</span>
-          <select className="select" name="area_id" value={v.area} onChange={set('area')} aria-invalid={Boolean(errors.area)} aria-describedby="area-private-hint">
-            <option value="">{t('editor.choose')}</option>
-            {areas.map((a) => <option key={a.id} value={String(a.id)}>{a.name}</option>)}
-          </select>
-          <span className="field-hint" id="area-private-hint">{t('editor.privateAreaHint')}</span>
-          {err('area')}
-        </label>
+        {privateArea}
         <label className="check">
           <input type="checkbox" name="remote" checked={v.remote} onChange={set('remote')} /> {t('editor.onlineOk')}
         </label>
         {frequencyField}
-        {v.frequency === 'one_off' && (
-          <label className="field">
-            <span>{t('editor.oneOffDate')} <span className="field-optional">{t('editor.dateRequired')}</span></span>
-            <input className="input" type="date" name="start_date" value={v.startDate} onChange={set('startDate')}
-              min={today()} aria-invalid={Boolean(errors.startDate)} />
-            {err('startDate')}
-          </label>
-        )}
+        {oneOffDate}
         {whenField}
         {hoursField(t('editor.hoursPrivate'))}
       </fieldset>
 
+      {privateDetails}
+    </>
+  );
+
+  // Babysitting, pet care, help at home, at a party or event, or anything else.
+  const helpFields = (
+    <>
       <fieldset className="form-group">
-        <legend>{t('editor.groupDetails')}</legend>
-        <fieldset className="check-group pay-group">
-          <legend>{t('editor.payPerHour')} <span className="field-optional">{t('editor.payRequired')}</span></legend>
-          <div className="form-row pay-amounts">
-            <label className="field">
-              <span>{t('editor.perHour')}</span>
-              <input className="input" type="text" inputMode="decimal" name="pay_min" value={v.payMin} onChange={set('payMin')}
-                placeholder={t('editor.payMinPlaceholder')} aria-invalid={Boolean(errors.payMin)} />
-              {err('payMin')}
-            </label>
-            <label className="field">
-              <span>{t('editor.payMax')} <span className="field-optional">{t('editor.payMaxOptional')}</span></span>
-              <input className="input" type="text" inputMode="decimal" name="pay_max" value={v.payMax} onChange={set('payMax')}
-                placeholder={t('editor.payMaxPlaceholder')} aria-invalid={Boolean(errors.payMax)} />
-              {err('payMax')}
-            </label>
-          </div>
-        </fieldset>
+        <legend>{t('editor.groupJob')}</legend>
         <label className="field">
-          <span>{t('editor.description')} <span className="field-optional">{t('editor.optional')}</span></span>
-          <span className="field-hint private-hint" id="description-private-hint">{t('editor.privateDescriptionHint')}</span>
-          <textarea className="input textarea" name="description" rows={6} maxLength={10000} value={v.description}
-            onChange={set('description')} placeholder={t('editor.privateDescriptionPlaceholder')}
-            aria-invalid={Boolean(errors.description)} aria-describedby="description-private-hint" />
-          {err('description')}
+          {t('editor.shortTitle')}
+          <span className="field-hint" id="short-title-hint">{t('editor.shortTitleHint')}</span>
+          <input className="input" type="text" name="title" maxLength={TITLE_MAX} value={v.title} onChange={set('title')}
+            aria-invalid={Boolean(errors.title)} aria-describedby="short-title-hint" required />
+          {err('title')}
         </label>
-        <label className="field">
-          {t('editor.replyEmail')}
-          <input className="input" type="email" name="apply_email" inputMode="email" autoCapitalize="none" spellCheck="false" /* i18n-ignore: attribute values, not text */
-            maxLength={254} value={v.applyEmail} onChange={set('applyEmail')}
-            aria-invalid={Boolean(errors.applyEmail)} aria-describedby="reply-email-hint" required />
-          <span className="field-hint" id="reply-email-hint">{t('editor.replyEmailHint')}</span>
-          {err('applyEmail')}
-        </label>
+        {languageField(t('editor.helpLanguage'), t('editor.lessonLanguageRequired'))}
       </fieldset>
+
+      <fieldset className="form-group">
+        <legend>{t('editor.groupWhere')}</legend>
+        {privateArea}
+        {frequencyField}
+        {oneOffDate}
+        {whenField}
+        {hoursField(t('editor.hours'))}
+      </fieldset>
+
+      {privateDetails}
+    </>
+  );
+
+  const privateFields = (
+    <>
+      <fieldset className="form-group private-kind" aria-invalid={Boolean(errors.kind)}>
+        <legend>{t('editor.kindQuestion')}</legend>
+        <div className="check-grid">
+          {PRIVATE_KINDS.map((value) => (
+            <label key={value} className="check">
+              <input type="radio" name="private_kind" value={value} checked={kind === value} onChange={(e) => setKind(e.target.value)} /> {t(`editor.kind.${value}`)}
+            </label>
+          ))}
+        </div>
+        {err('kind')}
+      </fieldset>
+      {kind && (tutoring ? tutoringFields : helpFields)}
     </>
   );
 
@@ -814,6 +893,7 @@ function JobForm({ company, job, email = '' }) {
         </>
         )}
 
+        {priv && kind === 'childcare' && <p className="note childcare-note" role="note">{t('editor.childcareOnlyVerified')}</p>}
         {saveError && <p className="err" role="alert">{saveError}</p>}
         {!canSubmit && (
           <p className="field-hint">

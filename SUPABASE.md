@@ -58,7 +58,7 @@ automatically, and records how a student account came about
 - Any other email used on the **employer login** (`/employers`) becomes a
   **company** account.
 
-Both kinds of students can do exactly the same things. **One email, one
+Both kinds of students can do exactly the same things, except apply to childcare jobs (university emails only: "Childcare jobs" below). **One email, one
 role:** the role is set when the account is created and nobody can switch
 their own account type, verification method or university. An email that
 has a company account stays one if it is used on the student login (the
@@ -132,7 +132,20 @@ A few details worth knowing:
   site shows a badge like "M1 Porta Venezia · 4 min walk" when it is within
   about 1 km. Jobs that show only their area get no station.
 - **Category** (hospitality, retail, tutoring & education, office & admin,
-  marketing & social media, events, tech, other) is chosen by the employer.
+  marketing & social media, events, tech, babysitting & childcare, pet
+  care, help at home, other) is chosen by the employer. The last three
+  arrived with migration `20261210120000_more_categories_childcare.sql`,
+  which replaced the check `jobs_category_check` with one that allows the
+  eight values before plus `childcare`, `pet_care` and `home_help`; no row
+  was changed.
+- **Childcare jobs** (`category` = `childcare`): `reveal_job_contact()`
+  gives their contact only to students whose `student_verification` is
+  `university_email`. A self-declared student gets "Childcare jobs are open
+  only to students who signed up with their university email." (errcode
+  42501), before any apply click is recorded (same migration). Everything
+  else about a childcare job (saving, review, the other rules) is as for
+  any job. `security_check.sql` checks it both ways, and that every other
+  category works as before for self-declared students.
 - **Pay:** required to submit or publish: how it's paid (per hour, per
   month or per project) and the amount, or a range. The database works out
   an hourly equivalent for hourly and monthly pay (monthly ÷ (hours per
@@ -195,7 +208,8 @@ A few details worth knowing:
 
 ## Private advertisers
 
-Private people and families (for example a parent looking for a tutor) post
+Private people and families (for example a parent looking for a tutor or a
+babysitter) post
 jobs like businesses do, kept apart from them (migration
 `20261207130000_private_advertisers.sql`):
 
@@ -216,8 +230,11 @@ jobs like businesses do, kept apart from them (migration
 - Their jobs never show a place: trigger `job_area_only_private` keeps the
   area only (no free-text place, no pin, no nearest station) on every
   insert and update, whatever is sent, also for a job saved before the
-  company became private. The site offers them only the category
-  "Tutoring & education".
+  company became private. The site asks them "What do you need help
+  with?" and offers six categories: tutoring & education, babysitting &
+  childcare, pet care, help at home, events (a party or event) and other.
+  Childcare jobs are open only to students with a university email (see
+  "Childcare jobs" above).
 - The site shows a "Private" tag next to their name and, on their job
   pages, a safety line above "How to apply". Review works exactly as for
   businesses (HANDOVER.md, section 5).

@@ -97,7 +97,7 @@ function PrivateTop({ company, areas }) {
         </span>
       </p>
       {pending && <p className="dash-top-review">{t('dashboard.privateReview')}</p>}
-      <Link className="btn btn-primary dash-top-post" to="/dashboard/jobs/new">{t('dashboard.postTutoring')}</Link>
+      <Link className="btn btn-primary dash-top-post" to="/dashboard/jobs/new">{t('dashboard.postJobPrivate')}</Link>
     </section>
   );
 }
@@ -232,7 +232,7 @@ function JobsSection({ company, onJobs }) {
     <section className="dash-card" aria-labelledby="jobs-title">
       <div className="dash-card-head">
         <h2 id="jobs-title">{t('dashboard.yourJobs')}</h2>
-        {/* A private poster has one button, "Post a tutoring job", at the top. */}
+        {/* A private poster has one button, "Post a job", at the top. */}
         {!priv && <Link className="btn btn-primary btn-sm" to="/dashboard/jobs/new">{t('dashboard.newJob')}</Link>}
       </div>
       {company.status !== 'approved' && (
@@ -249,7 +249,7 @@ function JobsSection({ company, onJobs }) {
         <p className="err" role="alert">{t('dashboard.loadError')}</p>
       )}
       {state.status === 'ready' && state.jobs.length === 0 && (
-        <p className="muted dash-empty">{t('dashboard.empty')}</p>
+        <p className="muted dash-empty">{t(priv ? 'dashboard.emptyPrivate' : 'dashboard.empty')}</p>
       )}
       {state.status === 'ready' && state.jobs.length > 0 && (
         <ul className="dash-jobs">

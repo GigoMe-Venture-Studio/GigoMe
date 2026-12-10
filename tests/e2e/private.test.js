@@ -1,15 +1,15 @@
 // Private posters (companies.advertiser_type 'private', migration
 // 20261207130000): a parent looking for a tutor, say. The employer setup asks
 // "Who's posting?" first; a private person's form asks for the name shown on
-// their listings (no website, no logo); their job form offers tutoring only,
-// the area only and a hint not to name their child; their listings carry a
+// their listings (no website, no logo); their job form first asks what they
+// need help with (childcare.test.js covers every kind but tutoring), the area only and a hint not to name their child; their listings carry a
 // neutral "Private" tag (cards, job pages, company pages, /admin) and their
 // job pages a safety line above "How to apply". Businesses see none of it
 // except the first step. /employers has "Parents and private people can post
 // too", linking to /private: the employer login in private people's words,
 // which takes a new account to the setup with "A private person or family"
 // already chosen (an existing account is never changed). A private poster's
-// job form asks only what a tutoring job needs and builds the rest; their
+// tutoring form asks only what a tutoring job needs and builds the rest; their
 // dashboard shows name, area, status and one button; nobody can follow them.
 // A private person must say who they are and what they're looking for (at
 // least 30 characters; a business's description stays optional), and
@@ -45,6 +45,8 @@ const WITH_PRIVATE = { jobs: JOBS.concat([PRIVATE_JOB]), companies: [PRIVATE_CO]
 const ABOUT = 'An American family in Centro Storico looking for a maths tutor, twice a week.';
 const HINT = "For example: 'An American family in Centro Storico looking for an English-speaking maths tutor for high-school level, twice a week.' This is shown on your profile, so don't include your children's names, ages, school or anything about health.";
 const SAFETY = "This is a private person, not a business. Tell someone where you're going, meet somewhere public first if you can, and never pay to get a job.";
+// "What do you need help with?": the first question of a new private job.
+const chooseKind = (p, kind = 'tutoring_education') => p.check(`input[name=private_kind][value=${kind}]`);
 const tagText = (loc) => loc.evaluate((e) => {
   const shown = e.cloneNode(true); shown.querySelectorAll('.sr-only').forEach((x) => x.remove());
   const s = getComputedStyle(e); return { visible: shown.textContent.trim(), full: e.textContent, cls: e.className, bg: s.backgroundColor };
@@ -59,7 +61,7 @@ const tagText = (loc) => loc.evaluate((e) => {
     await employerLogin(p, E); await p.waitForSelector('.who-step');
     ok(path(p) === '/employers/setup' && (await txt(p, 'h1')) === "Who's posting?", 'the setup starts with "Who\'s posting?"');
     const options = await p.$$eval('.who-option', (els) => els.map((e) => e.innerText.replace(/\s+/g, ' ').trim()));
-    ok(options.join(' | ') === 'A business or organisation Shops, cafés, companies, associations. | A private person or family For example, a parent looking for a tutor for their child. You post as yourself, and we never show your address.',
+    ok(options.join(' | ') === 'A business or organisation Shops, cafés, companies, associations. | A private person or family For example, a parent looking for a tutor or a babysitter, or someone who needs a hand at home. You post as yourself, and we never show your address.',
       'two large choices, each with its line: ' + options.join(' | '));
     ok(await p.locator('.who-option input:checked').count() === 0 && await p.locator('input[name=company_name]').count() === 0, 'nothing chosen yet, no form yet');
     await p.click('.who-step button[type=submit]'); await p.waitForTimeout(150);
@@ -181,7 +183,7 @@ const tagText = (loc) => loc.evaluate((e) => {
       ok(want.every((x) => main.includes(x)), `${lang} private dashboard (${status}): ${want.join(' / ')}`);
       ok(!main.includes(w.followers) && await p.locator('.dash-followers-hint').count() === 0, `${lang} private dashboard (${status}): no followers`);
       if (status === 'pending') {
-        await stubMap(ctx); await p.goto(E + '/dashboard/jobs/new'); await p.waitForSelector('input[name=subject]');
+        await stubMap(ctx); await p.goto(E + '/dashboard/jobs/new'); await chooseKind(p); await p.waitForSelector('input[name=subject]');
         const form = await txt(p, 'main');
         ok(form.includes(w.editor) && !COMPANY_WORD.test(form), `${lang} private job form while in review: "${w.editor}", never "company"`);
       }
@@ -221,16 +223,16 @@ const tagText = (loc) => loc.evaluate((e) => {
 
   // ---- The job form for a private poster: only what a tutoring job needs,
   // in this order; the rest is built and never shown.
-  const PRIVATE_FIELDS = ['subject', 'level', 'lesson_language', 'area_id', 'remote', 'frequency', 'schedule', 'hours_per_week', 'pay_min', 'pay_max', 'description', 'apply_email'];
+  const PRIVATE_FIELDS = ['private_kind', 'subject', 'level', 'lesson_language', 'area_id', 'remote', 'frequency', 'schedule', 'hours_per_week', 'pay_min', 'pay_max', 'description', 'apply_email'];
   const fieldNames = (p) => p.$$eval('form.job-form [name]', (els) => [...new Set(els.map((e) => e.name))]);
   for (const lang of ['en', 'it']) {
     const ctx = await b.newContext(desk); const { log, db } = await emock(ctx, { company: { name: 'Giulia, Città Studi', status: 'approved', website: null, description: null, advertiser_type: 'private' } });
     await stubMap(ctx); const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
     await employerLogin(p, E); if (lang === 'it') await p.evaluate(() => localStorage.setItem('gigome-lang', 'it'));
-    await p.goto(E + '/dashboard/jobs/new'); await p.waitForSelector('input[name=subject]');
+    await p.goto(E + '/dashboard/jobs/new'); await chooseKind(p); await p.waitForSelector('input[name=subject]');
     const L = lang === 'it'
-      ? { h1: 'Nuovo annuncio di ripetizioni', empty: 'Aggiungi materia e livello per vedere il titolo del tuo annuncio.', title: 'Ripetizioni di matematica, scuola superiore', reply: "La vedono solo gli studenti che hanno effettuato l'accesso e si candidano.", hint: "Non scrivere il nome, l'età o la scuola di tuo figlio o tua figlia, né il tuo indirizzo.", subject: 'matematica' }
-      : { h1: 'New tutoring job', empty: "Add the subject and level to see your listing's title.", title: 'Maths tutor, high school', reply: 'Shown only to logged-in students who apply.', hint: "Don't include your child's name, age, school or your address.", subject: 'maths' };
+      ? { h1: 'Nuovo annuncio', empty: 'Aggiungi materia e livello per vedere il titolo del tuo annuncio.', title: 'Ripetizioni di matematica, scuola superiore', reply: "La vedono solo gli studenti che hanno effettuato l'accesso e si candidano.", hint: "Non scrivere il nome, l'età o la scuola di tuo figlio o tua figlia, né il tuo indirizzo.", subject: 'matematica' }
+      : { h1: 'New job', empty: "Add the subject and level to see your listing's title.", title: 'Maths tutor, high school', reply: 'Shown only to logged-in students who apply.', hint: "Don't include your child's name, age, school or your address.", subject: 'maths' };
     ok((await txt(p, 'h1')) === L.h1, `${lang} private form: its own title`);
     const names = await fieldNames(p);
     ok(JSON.stringify(names) === JSON.stringify(PRIVATE_FIELDS), `${lang} private form: only the listed fields, in order: ` + names.join(', '));
@@ -375,14 +377,14 @@ const tagText = (loc) => loc.evaluate((e) => {
     const intro = await txt(p, '.employers-intro');
     const W = lang === 'it' ? {
       title: 'Anche genitori e privati possono pubblicare',
-      text: 'Cerchi chi dia ripetizioni a tuo figlio o tua figlia? Puoi pubblicare gratis come persona privata.',
+      text: 'Ti servono ripetizioni, una babysitter o una mano in casa? Puoi pubblicare gratis come persona privata.',
       hello: "Quando ti registri, ci dici chi sei e cosa cerchi. Una persona di GigoMe lo legge e controlla il tuo profilo e ogni annuncio prima che vada online. Non ti chiediamo documenti d'identità.",
       steps: ['Azienda: accedi con la tua email di lavoro e raccontaci della tua azienda.', 'Privato: accedi con qualsiasi email su /private e raccontaci qualcosa di te.', 'Controlliamo il tuo profilo, di solito entro 2 giorni lavorativi.'],
       step2: 'Scrivi le tue offerte. Puoi preparare delle bozze mentre controlliamo il tuo profilo.',
       hint: 'Pubblichi come privato? Va bene qualsiasi email: usa questa pagina.', label: 'Email di lavoro'
     } : {
       title: 'Parents and private people can post too',
-      text: 'Looking for a tutor for your child? You can post for free as a private person. Your listing shows your first name and area, never your address, and carries a "Private" tag so students know who they\'re dealing with. We check every poster before their first job goes live.',
+      text: 'Need a tutor, a babysitter or a hand at home? You can post for free as a private person. Your listing shows your first name and area, never your address, and carries a "Private" tag so students know who they\'re dealing with. We check every poster before their first job goes live.',
       hello: "When you sign up, you tell us who you are and what you're looking for. A person at GigoMe reads it and reviews your profile and every job before it goes live. We don't ask for ID.",
       steps: ['Business: log in with your work email and tell us about your company.', 'Private person: log in with any email at /private and tell us a little about yourself.', 'We review it, usually within 2 working days.'],
       step2: 'Write your jobs. You can prepare drafts while we review your profile.',
@@ -423,8 +425,8 @@ const tagText = (loc) => loc.evaluate((e) => {
     if (lang === 'it') { await p.goto(E + '/'); await p.evaluate(() => localStorage.setItem('gigome-lang', 'it')); }
     await p.goto(E + '/private'); await p.waitForSelector('.auth-card h1');
     const W = lang === 'it'
-      ? { title: 'Pubblica come privato', for: 'Per genitori e privati che cercano chi dia ripetizioni.', lead: 'Va bene qualsiasi email che controlli, anche Gmail. Pubblichi a tuo nome: mostriamo il tuo nome e la zona, mai il tuo indirizzo.', tips: 'Prima di incontrare uno studente, leggi i nostri consigli per i genitori.' }
-      : { title: 'Post as a private person', for: 'For parents and private people looking for a tutor.', lead: 'Any email you check is fine, Gmail included. You post as yourself: we show your first name and area, never your address.', tips: 'Before you meet a student, read our tips for parents.' };
+      ? { title: 'Pubblica come privato', for: 'Per genitori e privati che cercano una mano: ripetizioni, babysitting, cura degli animali, aiuto in casa o a una festa.', lead: 'Va bene qualsiasi email che controlli, anche Gmail. Pubblichi a tuo nome: mostriamo il tuo nome e la zona, mai il tuo indirizzo.', tips: 'Prima di incontrare uno studente, leggi i nostri consigli per i genitori.' }
+      : { title: 'Post as a private person', for: 'For parents and private people who need a hand: tutoring, babysitting, pet care, help at home or at a party.', lead: 'Any email you check is fine, Gmail included. You post as yourself: we show your first name and area, never your address.', tips: 'Before you meet a student, read our tips for parents.' };
     ok((await txt(p, 'h1')) === W.title && (await p.title()) === W.title + ' | GigoMe', `${lang} /private: title and page title`);
     ok((await txt(p, '.login-for')) === W.for && (await txt(p, '.auth-card .lead')) === W.lead, `${lang} /private: who it's for, above the lead, and the lead`);
     ok(await p.evaluate(() => document.querySelector('.login-for').getBoundingClientRect().bottom <= document.querySelector('.auth-card .lead').getBoundingClientRect().top), `${lang} /private: "${W.for}" above the lead`);
@@ -483,8 +485,8 @@ const tagText = (loc) => loc.evaluate((e) => {
       await employerLogin(p, E); if (lang === 'it') await p.evaluate(() => localStorage.setItem('gigome-lang', 'it'));
       await p.goto(E + '/dashboard'); await p.waitForSelector('.dash-top'); await p.waitForTimeout(600);
       const W = lang === 'it'
-        ? { area: status === 'approved' ? 'Zona: Porta Venezia' : 'Zona: la scegli in ogni annuncio. Non mostriamo mai il tuo indirizzo.', button: 'Pubblica un annuncio di ripetizioni', status: status === 'pending' ? 'In revisione' : 'Approvata', hello: 'Una persona di GigoMe legge quello che ci hai detto di te e controlla il tuo profilo e ogni annuncio prima che vada online.' }
-        : { area: status === 'approved' ? 'Area: Porta Venezia' : 'Area: you choose it on each job. We never show your address.', button: 'Post a tutoring job', status: status === 'pending' ? 'In review' : 'Approved', hello: 'A person at GigoMe reads what you told us about yourself and reviews your profile and every job before it goes live.' };
+        ? { area: status === 'approved' ? 'Zona: Porta Venezia' : 'Zona: la scegli in ogni annuncio. Non mostriamo mai il tuo indirizzo.', button: 'Pubblica un annuncio', status: status === 'pending' ? 'In revisione' : 'Approvata', hello: 'Una persona di GigoMe legge quello che ci hai detto di te e controlla il tuo profilo e ogni annuncio prima che vada online.' }
+        : { area: status === 'approved' ? 'Area: Porta Venezia' : 'Area: you choose it on each job. We never show your address.', button: 'Post a job', status: status === 'pending' ? 'In review' : 'Approved', hello: 'A person at GigoMe reads what you told us about yourself and reviews your profile and every job before it goes live.' };
       ok((await txt(p, '.dash-top h1')) === 'Giulia, Città Studi' && (await txt(p, '.dash-top-area')) === W.area, `${lang} private dashboard (${status}): name and area on top: ` + await txt(p, '.dash-top-area'));
       ok((await txt(p, '.dash-top-status .status-tag')).length > 0 && (await txt(p, '.dash-top-status')).length > 10, `${lang} private dashboard (${status}): the review status on top: ` + await txt(p, '.dash-top-status'));
       ok(((await txt(p, '.dash-top')).includes(W.hello)) === (status === 'pending'), `${lang} private dashboard (${status}): what the review covers ${status === 'pending' ? 'while in review' : 'not once approved'}`);
@@ -529,13 +531,13 @@ const tagText = (loc) => loc.evaluate((e) => {
       report: 'rimuovere un datore di lavoro e tutte le sue offerte', business: "Informati sull'attività prima di andare", meet: "Primo incontro a un indirizzo? Di' a qualcuno dove vai e quando torni.",
       home: "Vai a casa di qualcuno? Conosci prima la famiglia, con una videochiamata o in un luogo pubblico se puoi. Di' a qualcuno l'indirizzo e quando torni, e vattene se qualcosa non ti convince.",
       parents: 'Per genitori e privati', opening: /orario di apertura/,
-      items: ['Chiedi allo studente di scriverti dalla sua email universitaria, o di mostrarti la tessera universitaria.', 'Parla con lo studente, al telefono o in videochiamata, prima della prima lezione.', 'Concordate per iscritto la materia, gli orari e la paga.', 'Non pagare mai prima che il lavoro sia stato fatto.', 'Usa "Segnala questa offerta" su qualsiasi annuncio che non ti convince, e scrivi a hello@gigome.org per qualsiasi messaggio che non ti convince.']
+      items: ['Chiedi allo studente di scriverti dalla sua email universitaria, o di mostrarti la tessera universitaria.', 'Parla con lo studente, al telefono o in videochiamata, prima che inizi.', 'Concordate per iscritto cosa farà, gli orari e la paga.', 'Gli annunci di babysitting sono aperti solo agli studenti che si sono registrati con l\'email universitaria. GigoMe non controlla referenze né precedenti penali, quindi conosci prima lo studente, chiedi delle referenze e resta in casa la prima volta.', 'Non pagare mai prima che il lavoro sia stato fatto.', 'Usa "Segnala questa offerta" su qualsiasi annuncio che non ti convince, e scrivi a hello@gigome.org per qualsiasi messaggio che non ti convince.']
     } : {
       check: 'Every employer, business or private person, is reviewed by a person at GigoMe before their jobs can go live. For businesses we compare the login email, website and description. For private people we read what they tell us about themselves and check every job they post, but we can\'t confirm who they are, so take extra care with jobs in someone\'s home.',
       report: 'remove an employer and all their jobs', business: 'Look the business up before you go', meet: "Meeting at an address for the first time? Tell someone where you're going and when you'll be back.",
       home: "Going to someone's home? Meet the family first, by video call or somewhere public if you can. Tell someone the address and when you'll be back, and leave if anything feels wrong.",
       parents: 'For parents and private people', opening: /opening hours/,
-      items: ['Ask the student to write to you from their university email, or to show you their student card.', 'Talk to them, by phone or video, before the first lesson.', 'Agree the subject, times and pay in writing.', 'Never pay before the work is done.', 'Use "Report this job" on any listing that seems wrong, and write to hello@gigome.org about any message that does.']
+      items: ['Ask the student to write to you from their university email, or to show you their student card.', 'Talk to them, by phone or video, before they start.', 'Agree in writing what they\'ll do, the times and the pay.', 'Childcare jobs are open only to students who signed up with their university email. GigoMe doesn\'t check references or criminal records, so meet the student first, ask for references, and stay at home for the first session.', 'Never pay before the work is done.', 'Use "Report this job" on any listing that seems wrong, and write to hello@gigome.org about any message that does.']
     };
     ok(t.includes(W.check) && t.includes(W.report), `${lang} /safety: both kinds of employer and both checks; "remove an employer"`);
     ok(t.includes(W.business) && t.includes(W.meet) && !W.opening.test(t), `${lang} /safety: "look the business up" kept, no opening hours`);
@@ -596,7 +598,7 @@ const tagText = (loc) => loc.evaluate((e) => {
         await ctx.close(); }
       { const ctx = await b.newContext(dev); await emock(ctx, { company: { name: 'Giulia, Città Studi', status: 'approved', website: null, description: null, advertiser_type: 'private' },
           jobs: [{ title: 'Maths tutor, high school', status: 'published', job_type: 'gig', category: 'tutoring_education', hours_per_week: 3, area_id: 3 }] }); await stubMap(ctx); const p = await ctx.newPage();
-        await employerLogin(p, E); await setLang(p); await p.goto(E + '/dashboard/jobs/new'); await p.waitForSelector('input[name=subject]');
+        await employerLogin(p, E); await setLang(p); await p.goto(E + '/dashboard/jobs/new'); await chooseKind(p); await p.waitForSelector('input[name=subject]');
         let cut = await cutOff(p); ok(cut.length === 0 && !(await sideways(p)), `${w} private job form: nothing cut off: ${cut.join(', ')}`);
         await p.fill('input[name=subject]', 'Physics, chemistry and mathematics'); await p.selectOption('select[name=level]', 'university');
         await p.check('input[name=lesson_language][value=either]'); await p.check('input[name=frequency][value=one_off]');
@@ -605,7 +607,7 @@ const tagText = (loc) => loc.evaluate((e) => {
         await p.goto(E + '/dashboard'); await p.waitForSelector('.dash-top'); await p.waitForTimeout(400);
         cut = await cutOff(p); ok(cut.length === 0 && !(await sideways(p)), `${w} private dashboard: nothing cut off: ${cut.join(', ')}`);
         const btn = await p.locator('.dash-top-post').boundingBox();
-        ok(btn && btn.height >= 44 && btn.y + btn.height <= 760 + (await p.evaluate(() => scrollY)), `${w} private dashboard: "Post a tutoring job" on the first screen`);
+        ok(btn && btn.height >= 44 && btn.y + btn.height <= 760 + (await p.evaluate(() => scrollY)), `${w} private dashboard: "Post a job" on the first screen`);
         await ctx.close(); }
       { const ctx = await b.newContext(dev); await mock(ctx); const p = await ctx.newPage(); await prep(p);
         await p.goto(E + '/private'); await p.waitForSelector('input[name=email]');

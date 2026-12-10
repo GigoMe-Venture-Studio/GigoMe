@@ -21,7 +21,7 @@ export const MAX_MIN_PAY = 30; // € an hour, as the /jobs slider
 // The values each one takes, in the order the /jobs filters show them.
 // "When" offers the four times /jobs offers: flexible jobs always match.
 export const PREF_VALUES = {
-  category: ['hospitality', 'retail', 'tutoring_education', 'office_admin', 'marketing_social', 'events', 'tech', 'other'],
+  category: ['hospitality', 'retail', 'tutoring_education', 'office_admin', 'marketing_social', 'events', 'tech', 'childcare', 'pet_care', 'home_help', 'other'],
   when: ['weekday_mornings', 'weekday_afternoons', 'weekday_evenings', 'weekends'],
   freq: ['one_off', 'recurring'],
   italian: ['none', 'basic'],

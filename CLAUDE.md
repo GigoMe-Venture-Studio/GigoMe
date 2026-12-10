@@ -187,8 +187,10 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   15.2 and 19): never call employers "verified" or jobs "safe" (checked in
   `info-pages.test.js`). "Employer" there means businesses and private
   people; "the business" only where it means businesses (the tip to look
-  it up). It has a tip for going to someone's home and ends with "For
-  parents and private people" (`#for-parents`, scrolled to when opened with
+  it up). It has a tip for going to someone's home, one for babysitting
+  (the same words as the childcare job pages' line) and ends with "For
+  parents and private people" (with the childcare line: university emails
+  only, no references or criminal-record checks) (`#for-parents`, scrolled to when opened with
   that hash; linked from `/private` and /employers' private section;
   checked in `private.test.js`).
   Links to Terms clauses use the Terms page's anchors, which count every
@@ -655,11 +657,12 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   edited in one update that sends it back to `pending`. Contact email is read
   only through `get_company_contact_email()`. Styles in `employer.css`.
 - Private posters (a private person or family, e.g. a parent looking for a
-  tutor; `companies.advertiser_type` `private`, else `business`; migration
+  tutor or a babysitter; `companies.advertiser_type` `private`, else `business`; migration
   `20261207130000`, SUPABASE.md "Private advertisers") sign up on
   `/private` (`src/pages/Private.jsx`: `CodeLogin` with `audience="employer"
   variant="private"`: "Post as a private person", "For parents and private
-  people looking for a tutor.", the field is "Email", any email; a new
+  people who need a hand: tutoring, babysitting, pet care, help at home or
+  at a party.", the field is "Email", any email; a new
   account goes to `/employers/setup?who=private`, an existing one where it
   always goes, unchanged; under the card a link to `/safety#for-parents`).
   The business login keeps "Work email" with "Posting as a private person?
@@ -686,8 +689,9 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   Logo card for them and shows "Who's posting", changeable in the edit
   form only while pending: `chooseType`). Their dashboard: on top
   (`PrivateTop`) the name, the area (the areas of their jobs: the profile
-  has none), the review status and one primary button, "Post a tutoring
-  job"; then their listings (no "New job" there); then "Your profile". No
+  has none), the review status and one primary button, "Post a job"; then
+  their listings (no "New job" there; the empty list says to press "Post a
+  job", `dashboard.emptyPrivate`); then "Your profile". No
   followers, logo or website, and nobody can follow them: no Follow
   button on their company page (job pages have none). Everything
   else, review included, is the same, except the words: they read "your
@@ -697,7 +701,13 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   university line, download and delete texts, "your poster profile":
   `fetchAccount()` reads the company's `advertiser_type`; the
   `...Private` / `...Profile` keys), checked in `private.test.js`. Their
-  job form is `JobEditor` in private mode ("New tutoring job"), asking
+  job form is `JobEditor` in private mode ("New job"). It first asks "What
+  do you need help with?" (radios, no default; `PRIVATE_KINDS` in
+  `tutoring.js`, each a category: Tutoring `tutoring_education`,
+  Babysitting & childcare `childcare`, Pet care `pet_care`, Help at home
+  `home_help`, Help at a party or event `events`, Something else `other`;
+  nothing else shows until one is chosen; a saved job reopens with its
+  category). Tutoring asks
   only, in this order: Subject, Level (`TUTOR_LEVELS`), Lesson language
   (English / Italian / Either), Area with "Online lessons are fine"
   (`remote`), How often (a date only for one-off, not in the past), When,
@@ -715,15 +725,31 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   apply link, no pay note, no "Show until" (the database's 60 days; an
   edited job whose date passed gets 60 days from now); no place field or
   pin (the database drops them too: trigger `job_area_only_private`).
-  Nothing new is stored; saving, review and every database rule are the
-  business ones. The business form is unchanged (checked field by field in
+  Every other kind asks: "Short title" (required, at most `TITLE_MAX` 120,
+  with its hint), "Languages they should speak" (English / Italian /
+  Either, mapped like the lesson language), Area (no online), How often,
+  When, the business form's hours field, "Pay per hour", Description and
+  "Email for replies"; `job_type` `gig`, `pay_unit` `hour`, the kind as
+  the category. Childcare: the description hint asks for the children's
+  rough age and nothing identifying, and "Only students who signed up with
+  their university email can apply to childcare jobs." sits above the
+  buttons. Nothing new is stored; saving, review and every database rule
+  are the business ones. The business form is unchanged (checked field by field in
   `private.test.js`). `isPrivatePoster()`
   (`jobs.js`, a job or a company) decides the "Private" tag
   (`PrivateTag.jsx`, the neutral `.tag`, "Privato" in Italian, screen
   readers hear "Private: a private person, not a business") right after
   the name on job cards, job pages, company pages and /admin's companies
   and jobs waiting; business listings get none. Private job pages add one
-  line above "How to apply" (`.private-safety`, link to /safety). /employers
+  line above "How to apply" (`.private-safety`, link to /safety). Every
+  childcare job page (any poster, any visitor) adds "Babysitting? Meet the
+  family first, ..." above it (`.private-safety.childcare-safety`). A
+  logged-in self-declared student sees "Childcare jobs are open only to
+  students who signed up with their university email." in place of
+  "Apply" (`HowToApply` reads `student_verification`; no
+  `reveal_job_contact` call), and the database refuses them anyway
+  (`revealContact()` shows the same words). Checked in `childcare.test.js`.
+  /employers
   has "Parents and private people can post too" after "Free to list jobs",
   with "Sign up as a private person" (a link to `/private`, logged out
   only), the tips for parents link and, last, the line about the hello
@@ -753,7 +779,8 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   Pending companies (approve/reject, with contact and login email from
   `admin_company_contact`), pending jobs (publish/request changes/reject, a
   note required for the last two, Publish only once the five-item review
-  checklist is ticked; companies show "Check before approving", display
+  checklist is ticked (six for childcare jobs: `reviewChecklist(job)` adds
+  "No child's name, exact age, school, photo or health details."); companies show "Check before approving", display
   only; both lists, `COMPANY_CHECKS` and `JOB_CHECKS` in `admin.js`, use the
   same words as what /how-it-works and /safety promise: change them
   together; how to apply from `admin_job_contact`), open reports
@@ -1096,7 +1123,7 @@ Schema rules
   university_id, other_university)` (own row, only while
   `student_declared_at` is empty; one of the two; "Other" names 2 to 200
   characters, spaces tidied, no control characters). Both kinds of students
-  have exactly the same permissions: rules check `account_type` only.
+  have exactly the same permissions (rules check `account_type` only), except one: a childcare job's contact goes only to `university_email` students (`reveal_job_contact`, below).
   Users can edit only `full_name`, `degree_level` and `graduation_year`;
   nobody can change `account_type`, `student_verification`,
   `university_id`, `other_university` or `student_declared_at` from the
@@ -1189,7 +1216,10 @@ Schema rules
   fire in name order) stores `nearest_station_id`/`nearest_station_m` for
   exact locations only. `job_published_at` sets `published_at` on the first
   publication. Neither column has insert or update grants. `category` is one
-  of the eight values in `CATEGORIES` (`src/lib/jobs.js`).
+  of the eleven values in `CATEGORIES` (`src/lib/jobs.js`; the same list in
+  `PREF_VALUES.category`, `preferences.js`): the eight first ones plus
+  `childcare`, `pet_care` and `home_help` (migration `20261210120000`,
+  check `jobs_category_check`).
 - `jobs.schedule` (weekday_mornings, weekday_afternoons, weekday_evenings,
   weekends, flexible) is required to submit or publish (trigger
   `job_schedule_required`, admins included; fires only when status or
@@ -1265,7 +1295,13 @@ Schema rules
   `admin_review_job`, `admin_resolve_report`), read only by admins. A new
   admin action must write to it too.
 - Job contacts are only revealed to logged-in students by
-  `reveal_job_contact(job_id)`, which also writes `job_clicks`.
+  `reveal_job_contact(job_id)`, which also writes `job_clicks`. A childcare
+  job's contact only to students whose `student_verification` is
+  `university_email`: a self-declared student gets "Childcare jobs are open
+  only to students who signed up with their university email." (errcode
+  42501) before any click is recorded (migration `20261210120000`; the
+  security check proves both ways, and a deliberate mistake in
+  `run-check.sh` removes the check).
 - `delete_my_account()` deletes only the caller (no arguments, `auth.uid()`):
   their feedback explicitly, then the `auth.users` row, which cascades to the
   profile (with the Terms acceptance), their feedback, saved jobs, saved

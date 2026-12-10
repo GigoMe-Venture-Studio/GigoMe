@@ -182,7 +182,11 @@ async function mock(ctx, opts = {}) {
     }
     if (path === '/rest/v1/rpc/reveal_job_contact') { log.rpc.push(req.postDataJSON()); if (profile.account_type !== 'student') return j(403, { code: '42501', message: 'x' });
       if (EXAMPLE_JOBS.some((x) => x.id === req.postDataJSON().p_job_id)) return j(404, { code: 'P0002', message: 'This is an example listing, not a real job: there is nobody to apply to.' });
-      return j(200, CONTACT[req.postDataJSON().p_job_id] ? [CONTACT[req.postDataJSON().p_job_id]] : []); }
+      // Childcare jobs: students with a university email only (reveal_job_contact, migration 20261210120000).
+      const asked = (opts.jobs || JOBS).find((x) => x.id === req.postDataJSON().p_job_id);
+      if (asked && asked.category === 'childcare' && profile.student_verification !== 'university_email') return j(403, { code: '42501', message: 'Childcare jobs are open only to students who signed up with their university email.' });
+      const contact = { ...CONTACT, ...(opts.contacts || {}) }[req.postDataJSON().p_job_id];
+      return j(200, contact ? [contact] : []); }
     // Approved logos (opts.logos: company id -> the logo as PostgREST sends
     // binary data, "\\x" and hex): what the job cards ask for, together.
     if (path === '/rest/v1/companies' && method === 'GET' && (url.searchParams.get('id') || '').startsWith('in.') && url.searchParams.get('logo') === 'not.is.null') {
