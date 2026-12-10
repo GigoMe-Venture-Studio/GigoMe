@@ -529,6 +529,7 @@ title and company name, until 730 days after they are resolved.
 | `my_feedback()`, `my_reports()` | Logged-in users | The caller's own feedback and the reports they filed (without the admin's note or who resolved them), for "Download my data". |
 | `extend_my_job(job_id)` | Company owners | "Extend by 60 days": a published job of the caller's own approved company, live or expired at most 14 days ago, is shown until 60 days from now, without a new review. Older expired jobs are refused ("Edit it and submit it again for review"). |
 | `admin_stats()` | Admins | The numbers at the top of /admin, the same definitions as `supabase/queries/kpis.sql` (example listings left out; "students" counts only student accounts that entered their code, `auth.users.email_confirmed_at`, because a profile is created as soon as someone asks for a code). |
+| `admin_analytics(days)` | Admins | Everything /admin/analytics shows for the last `days` days (1 to 180, days in UTC), as one JSON: visits and page views per day, page, referring site, country, device and browser (Cloudflare Web Analytics' daily counts, stored by the daily job, "Analytics" below), and, live from the tables, sign-ups, jobs published, apply clicks, saves, follows and saved searches, and per listing its views, apply clicks, students, saves and all-time clicks. Example listings and admin accounts are left out of the totals; examples are listed, marked. Read only. |
 | `is_admin()`, `current_account_type()` | Logged-in users | Small helpers used by the access rules. |
 
 "Download my data" on /account builds its file in the browser from these
@@ -607,6 +608,71 @@ git:
 - **Change a period:** edit the number in the Table Editor. Never shorter
   than the Privacy Notice says, and never set a period without the owner's
   go-ahead.
+
+## Analytics
+
+`/admin/analytics` shows the whole team how GigoMe is used (migration
+`20261210190000_admin_analytics.sql`), so nobody needs a Cloudflare or
+Supabase login to see the numbers.
+
+**Where the numbers come from.** Visits are Cloudflare Web Analytics, which
+already runs on every page (no cookies; in the Privacy Notice, section 6).
+The database copies its daily counts once a day; GigoMe stores nothing about
+single visits or visitors, only counts per day, and per page, referring
+site, country, device and browser. Sign-ups, jobs, apply clicks, saves and
+follows are read live from the tables when an admin opens the page.
+
+| Table | What it holds | Who can read it |
+| --- | --- | --- |
+| `analytics_days` | One row per day (UTC): page views and visits from Web Analytics; requests, HTML pages, IP addresses, threats and bytes from Cloudflare's edge (bots included) | Nobody through the API: only `admin_analytics()` |
+| `analytics_breakdown` | One row per day, kind (`page`, `referrer`, `country`, `device`, `browser`) and value, with page views and visits | Same |
+| `analytics_fetches` | One row: the request waiting for Cloudflare, the last success and the last error (shown on the page) | Same |
+
+**The daily job.** pg_cron job `gigome-analytics` runs
+`analytics_daily_job()` every 5 minutes from 17:00 to 17:55 UTC (18:00 in
+Milan in winter, 19:00 in summer). The first run asks Cloudflare's GraphQL
+API for the days since the last stored day minus two (pg_net, so the
+request goes out after the run ends), the next run stores the answer with
+`analytics_store()`, and the rest do nothing ("up to date"). The first time
+it fetches the last 30 days. Days without visits are stored as zeros, and
+the last two days are fetched again every day, so today's partial count is
+replaced. Older days can be Cloudflare's estimates from a sample (the page
+says so). Neither function can be called through the API.
+
+**Setting it up (once, by hand).** Until this is done the job records "Not
+set up yet" and the page shows it; nothing else changes.
+
+1. Cloudflare dashboard → My Profile → API Tokens → Create Token → Custom
+   token. Name it "GigoMe analytics (Supabase)". Permissions: Account →
+   Account Analytics → Read, and Zone → Analytics → Read. Account
+   resources: the GigoMe account; Zone resources: gigome.org. Nothing else.
+   Copy the token (it's shown once).
+2. Supabase → SQL Editor, with the token and the two ids (Cloudflare shows
+   both on the gigome.org Overview page, in the API box):
+
+   ```sql
+   select vault.create_secret('<the token>', 'cloudflare_analytics_token');
+   select vault.create_secret('<account id>', 'cloudflare_account_id');
+   select vault.create_secret('<zone id>', 'cloudflare_zone_id');
+   ```
+
+   The token lives only in Vault (encrypted), never in the repo.
+3. Run `select public.analytics_daily_job();` (it says "asked Cloudflare"),
+   wait a few seconds and run it again ("stored"). Open /admin/analytics.
+
+- **Check the schedule:** `select jobname, schedule, command from cron.job;`
+  should show `gigome-analytics`. If it doesn't: Database → Extensions →
+  enable `pg_cron` and `pg_net`, then run
+  `select cron.schedule('gigome-analytics', '*/5 17 * * *', 'select public.analytics_daily_job()');`
+- **Check it runs:** `select * from public.analytics_fetches;` (the last
+  success and the last error), or the top of /admin/analytics.
+- **A new token** (the old one expired or leaked): roll it in Cloudflare,
+  then `select vault.update_secret((select id from vault.secrets where name
+  = 'cloudflare_analytics_token'), '<the new token>');`.
+- **Web Analytics has to cover everyone.** In Cloudflare → Analytics & Logs
+  → Web Analytics → gigome.org → Manage site, "Enable" (not "Enable,
+  excluding visitor data in the EU"): the EU-excluding option leaves out
+  almost every GigoMe visitor.
 
 ## Why it's safe
 

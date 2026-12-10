@@ -315,6 +315,8 @@ const PUBLIC = ['/', '/jobs', `/jobs/${ID(1)}`, `/jobs/${ID(2)}`, `/companies/${
     await p.goto(E + '/login'); await login(p); await p.evaluate(() => localStorage.setItem('gigome-lang', 'it'));
     await p.goto(E + '/admin'); await p.waitForTimeout(1000);
     await audit(p, `${w} admin /admin`);
+    await p.goto(E + '/admin/analytics'); await p.waitForTimeout(1000);
+    await audit(p, `${w} admin /admin/analytics`);
     await ctx.close();
   }
 

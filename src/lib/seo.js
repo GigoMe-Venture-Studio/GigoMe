@@ -31,7 +31,8 @@ const PAGES = [
   ['/saved', 'saved', false],
   ['/employers/setup', 'setup', false],
   ['/dashboard', 'dashboard', false],
-  ['/admin', 'admin', false]
+  ['/admin', 'admin', false],
+  ['/admin/analytics', 'adminAnalytics', false]
 ];
 const pageDescription = (key) => {
   const d = t(`seo.${key}.description`);

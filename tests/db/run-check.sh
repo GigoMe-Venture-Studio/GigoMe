@@ -181,4 +181,11 @@ mistake "Private advertisers' jobs show only the area (no place, pin or station)
 # December 2026: childcare jobs only for students with a university email (20261210120000).
 mistake 'Childcare: a self-declared student cannot reveal the contact, and no click is recorded' \
   "$(break_function 'public.reveal_job_contact(uuid)' "j.category = 'childcare'" "false")"
+# December 2026: analytics for the team (20261210190000).
+mistake 'No API privileges at all on public.analytics_days' \
+  'grant select on table public.analytics_days to authenticated'
+mistake "admin_analytics refuses anyone who isn't an admin" \
+  "$(break_function 'public.admin_analytics(integer)' 'if not public.is_admin() then' 'if false then')"
+mistake "Analytics: the daily job and the store can't be called through the API" \
+  'grant execute on function public.analytics_daily_job() to authenticated'
 echo "All checks passed (except Automatic RLS, which only exists on Supabase); nothing left behind."

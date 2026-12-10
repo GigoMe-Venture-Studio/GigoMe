@@ -152,6 +152,7 @@ Browser tab titles and search results,seo.saved.title,Saved jobs,Offerte salvate
 Browser tab titles and search results,seo.setup.title,Set up your company,Configura la tua azienda
 Browser tab titles and search results,seo.dashboard.title,Dashboard,Dashboard
 Browser tab titles and search results,seo.admin.title,Moderation,Moderazione
+Browser tab titles and search results,seo.adminAnalytics.title,Analytics,Statistiche
 Browser tab titles and search results,seo.yourJob.title,Your job,La tua offerta
 Browser tab titles and search results,seo.notFound.title,Page not found,Pagina non trovata
 /privacy and /terms,legal.courtesy,"Courtesy translation. If there are any differences, the English version prevails.","Traduzione di cortesia. In caso di differenze, prevale la versione inglese."
@@ -1404,3 +1405,102 @@ Daily limit messages,limits.logo,Daily limit reached: you can change your compan
 /admin (moderation),admin.log.logo_rejected,Logo rejected,Logo rifiutato
 /admin (moderation),admin.log.logo_set,Logo set by an admin,Logo impostato da un admin
 /admin (moderation),admin.log.logo_removed,Logo removed by an admin,Logo rimosso da un admin
+/admin (moderation),admin.analyticsLink,"Analytics: visits, sign-ups and apply clicks","Statistiche: visite, iscrizioni e clic su ""Candidati"""
+/admin (moderation),admin.analytics.title,Analytics,Statistiche
+/admin (moderation),admin.analytics.back,Back to moderation,Torna alla moderazione
+/admin (moderation),admin.analytics.lead,"How GigoMe is used, for the whole team. Visits come from Cloudflare Web Analytics and are updated once a day, around 18:00 Milan time. Sign-ups, jobs and apply clicks are live.","Come viene usato GigoMe, per tutto il team. Le visite arrivano da Cloudflare Web Analytics e si aggiornano una volta al giorno, verso le 18:00 ora di Milano. Iscrizioni, offerte e clic su ""Candidati"" sono in tempo reale."
+/admin (moderation),admin.analytics.period,Period,Periodo
+/admin (moderation),admin.analytics.periodDays_one,Today,Oggi
+/admin (moderation),admin.analytics.periodDays_other,Last {count} days,Ultimi {count} giorni
+/admin (moderation),admin.analytics.error,The analytics couldn't be loaded.,Non è stato possibile caricare le statistiche.
+/admin (moderation),admin.analytics.updated,Visits last updated: {when}.,Ultimo aggiornamento delle visite: {when}.
+/admin (moderation),admin.analytics.neverUpdated,Visits haven't been fetched yet. They appear after the first daily update.,Le visite non sono ancora state scaricate. Compaiono dopo il primo aggiornamento giornaliero.
+/admin (moderation),admin.analytics.updateError,The last update of the visits failed ({when}): {error},L'ultimo aggiornamento delle visite non è riuscito ({when}): {error}
+/admin (moderation),admin.analytics.overview,Overview,Panoramica
+/admin (moderation),admin.analytics.tile.visits,Visits,Visite
+/admin (moderation),admin.analytics.tile.page_views,Page views,Pagine viste
+/admin (moderation),admin.analytics.tile.job_page_views,Job page views,Visualizzazioni delle offerte
+/admin (moderation),admin.analytics.tile.students,Student sign-ups,Studenti iscritti
+/admin (moderation),admin.analytics.tile.employers,Employer sign-ups,Datori di lavoro iscritti
+/admin (moderation),admin.analytics.tile.jobs_published,Jobs published,Offerte pubblicate
+/admin (moderation),admin.analytics.tile.live_jobs,Live jobs now,Offerte attive ora
+/admin (moderation),admin.analytics.tile.apply_clicks,Apply clicks,"Clic su ""Candidati"""
+/admin (moderation),admin.analytics.tile.students_clicked,Students who clicked Apply,"Studenti che hanno cliccato ""Candidati"""
+/admin (moderation),admin.analytics.tile.saves,Jobs saved,Offerte salvate
+/admin (moderation),admin.analytics.tile.follows,Companies followed,Aziende seguite
+/admin (moderation),admin.analytics.tile.saved_searches,Searches saved,Ricerche salvate
+/admin (moderation),admin.analytics.studentsSplit,"{uni} with a university email, {self} with another email","{uni} con email universitaria, {self} con un'altra email"
+/admin (moderation),admin.analytics.employersSplit,"{business} businesses, {private} private people","{business} aziende, {private} privati"
+/admin (moderation),admin.analytics.jobsClicked_one,on {count} listing,su {count} offerta
+/admin (moderation),admin.analytics.jobsClicked_other,on {count} listings,su {count} offerte
+/admin (moderation),admin.analytics.overviewHint,"Example listings and admin accounts are left out. A visit starts when someone arrives from another site or types the address; page views count every page they open. Live jobs are counted now, not over the period.","Le offerte di esempio e gli account admin non sono contati. Una visita inizia quando qualcuno arriva da un altro sito o scrive l'indirizzo; le pagine viste contano ogni pagina aperta. Le offerte attive sono contate adesso, non nel periodo."
+/admin (moderation),admin.analytics.sampled,"Some of these days are Cloudflare's estimates from a sample, so small numbers move in steps of ten.","Per alcuni di questi giorni Cloudflare dà stime da un campione, quindi i numeri piccoli vanno di dieci in dieci."
+/admin (moderation),admin.analytics.perDay,Day by day,Giorno per giorno
+/admin (moderation),admin.analytics.chart.page_views,Page views,Pagine viste
+/admin (moderation),admin.analytics.chart.visits,Visits,Visite
+/admin (moderation),admin.analytics.chart.students,Student sign-ups,Studenti iscritti
+/admin (moderation),admin.analytics.chart.apply_clicks,Apply clicks,"Clic su ""Candidati"""
+/admin (moderation),admin.analytics.chart.summary,"{total} in total, at most {max} in a day","{total} in totale, al massimo {max} in un giorno"
+/admin (moderation),admin.analytics.col.day,Day,Giorno
+/admin (moderation),admin.analytics.col.number,Number,Numero
+/admin (moderation),admin.analytics.listings,Listings,Offerte
+/admin (moderation),admin.analytics.listingsHint,"Views: how often the job's page was opened (Cloudflare). Apply clicks: logged-in students pressing Apply, counted by GigoMe, not applications. Apply rate: apply clicks per 100 views. All numbers are for the period, except the last column.","Visualizzazioni: quante volte è stata aperta la pagina dell'offerta (Cloudflare). Clic su ""Candidati"": studenti con accesso che premono ""Candidati"", contati da GigoMe, non candidature. Tasso: clic ogni 100 visualizzazioni. Tutti i numeri sono del periodo, tranne l'ultima colonna."
+/admin (moderation),admin.analytics.noListings,No listings were live in this period.,Nessuna offerta è stata attiva in questo periodo.
+/admin (moderation),admin.analytics.col.listing,Listing,Offerta
+/admin (moderation),admin.analytics.col.views,Views,Visualizzazioni
+/admin (moderation),admin.analytics.col.apply_clicks,Apply clicks,"Clic su ""Candidati"""
+/admin (moderation),admin.analytics.col.students,Students,Studenti
+/admin (moderation),admin.analytics.col.rate,Apply rate,Tasso di clic
+/admin (moderation),admin.analytics.col.saves,Saves,Salvataggi
+/admin (moderation),admin.analytics.col.allTime,Apply clicks since it went live,Clic dalla pubblicazione
+/admin (moderation),admin.analytics.rate,{rate}%,{rate}%
+/admin (moderation),admin.analytics.status.live,Live,Attiva
+/admin (moderation),admin.analytics.status.ended,Not live,Non attiva
+/admin (moderation),admin.analytics.audience,Who visits,Chi visita
+/admin (moderation),admin.analytics.sources,Where visits come from,Da dove arrivano le visite
+/admin (moderation),admin.analytics.sourcesHint,"The site people were on just before. ""Direct or app"": the address was typed, bookmarked or opened from an app that doesn't say where it came from (WhatsApp and Instagram's app often don't).","Il sito in cui erano prima. ""Diretto o app"": l'indirizzo è stato scritto, aperto dai preferiti o da un'app che non dice da dove arriva (WhatsApp e l'app di Instagram spesso non lo dicono)."
+/admin (moderation),admin.analytics.source.direct,Direct or app,Diretto o app
+/admin (moderation),admin.analytics.source.instagram,Instagram,Instagram
+/admin (moderation),admin.analytics.source.linkedin,LinkedIn,LinkedIn
+/admin (moderation),admin.analytics.source.facebook,Facebook,Facebook
+/admin (moderation),admin.analytics.source.whatsapp,WhatsApp,WhatsApp
+/admin (moderation),admin.analytics.source.google,Google,Google
+/admin (moderation),admin.analytics.source.bing,Bing,Bing
+/admin (moderation),admin.analytics.source.x,X (Twitter),X (Twitter)
+/admin (moderation),admin.analytics.source.tiktok,TikTok,TikTok
+/admin (moderation),admin.analytics.source.telegram,Telegram,Telegram
+/admin (moderation),admin.analytics.countries,Countries,Paesi
+/admin (moderation),admin.analytics.devices,Devices,Dispositivi
+/admin (moderation),admin.analytics.browsers,Browsers,Browser
+/admin (moderation),admin.analytics.device.desktop,Computer,Computer
+/admin (moderation),admin.analytics.device.mobile,Phone,Telefono
+/admin (moderation),admin.analytics.device.tablet,Tablet,Tablet
+/admin (moderation),admin.analytics.unknownCountry,Unknown,Sconosciuto
+/admin (moderation),admin.analytics.unknownDevice,Unknown,Sconosciuto
+/admin (moderation),admin.analytics.col.source,Source,Provenienza
+/admin (moderation),admin.analytics.col.visits,Visits,Visite
+/admin (moderation),admin.analytics.col.country,Country,Paese
+/admin (moderation),admin.analytics.col.device,Device,Dispositivo
+/admin (moderation),admin.analytics.col.browser,Browser,Browser
+/admin (moderation),admin.analytics.col.page,Page,Pagina
+/admin (moderation),admin.analytics.col.page_views,Page views,Pagine viste
+/admin (moderation),admin.analytics.none,Nothing yet for this period.,Ancora niente per questo periodo.
+/admin (moderation),admin.analytics.pages,Most viewed pages,Pagine più viste
+/admin (moderation),admin.analytics.pagesHint,/admin is left out: those are the team's own visits.,/admin non è contato: sono le visite del team.
+/admin (moderation),admin.analytics.page.home,Home page,Pagina iniziale
+/admin (moderation),admin.analytics.page.job,Job: {title},Offerta: {title}
+/admin (moderation),admin.analytics.edge,Everything Cloudflare served,Tutto ciò che Cloudflare ha servito
+/admin (moderation),admin.analytics.edgeHint,"Every request to gigome.org, bots and scanners included, so these are far higher than the visits above. They show load and attacks, not people.","Ogni richiesta a gigome.org, bot e scanner compresi, quindi sono molto più alti delle visite qui sopra. Mostrano il carico e gli attacchi, non le persone."
+/admin (moderation),admin.analytics.edgeTile.requests,Requests,Richieste
+/admin (moderation),admin.analytics.edgeTile.unique_ips,IP addresses (counted once a day),Indirizzi IP (contati una volta al giorno)
+/admin (moderation),admin.analytics.edgeTile.threats,Threats blocked,Minacce bloccate
+/admin (moderation),admin.analytics.edgeTile.bytes,Data served,Dati serviti
+/admin (moderation),admin.analytics.unit.gb,{n} GB,{n} GB
+/admin (moderation),admin.analytics.unit.mb,{n} MB,{n} MB
+/admin (moderation),admin.analytics.unit.kb,{n} KB,{n} KB
+/admin (moderation),admin.analytics.unit.b,{n} bytes,{n} byte
+/admin (moderation),admin.analytics.howTitle,How these are counted,Come vengono contati
+/admin (moderation),admin.analytics.how.visits,"Visits and page views come from Cloudflare Web Analytics: no cookies, nothing stored on visitors' devices. It counts browsers that load its script, so it misses visitors whose ad blocker stops it, and most bots.","Visite e pagine viste arrivano da Cloudflare Web Analytics: niente cookie, niente salvato sui dispositivi dei visitatori. Conta i browser che caricano il suo script, quindi non vede chi lo blocca con un ad blocker, né la maggior parte dei bot."
+/admin (moderation),admin.analytics.how.schedule,"Visits update once a day, around 18:00 Milan time (19:00 in summer). Today's visits are partial until the next update.","Le visite si aggiornano una volta al giorno, verso le 18:00 ora di Milano (le 19:00 d'estate). Le visite di oggi sono parziali fino al prossimo aggiornamento."
+/admin (moderation),admin.analytics.how.live,"Sign-ups, jobs, apply clicks, saves and follows are read live when this page opens. Example listings and admin accounts are left out of them.","Iscrizioni, offerte, clic su ""Candidati"", salvataggi e aziende seguite sono letti in tempo reale quando si apre questa pagina. Offerte di esempio e account admin non sono contati."
+/admin (moderation),admin.analytics.how.days,Days run from midnight to midnight UTC (1:00 to 1:00 in Milan in winter).,I giorni vanno da mezzanotte a mezzanotte UTC (dall'1:00 all'1:00 a Milano d'inverno).

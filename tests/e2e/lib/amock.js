@@ -3,6 +3,40 @@ const { mock, login, ID } = require('./mock.js');
 const SB = 'https://testproj.supabase.co';
 const ago = (h) => new Date(Date.now() - h * 3600e3).toISOString();
 
+// What admin_analytics() returns for the last `days` days: visits on every
+// third day, a sign-up and two apply clicks on the last day; three listings
+// (one of them an example and one from a private poster).
+function analytics(days, opts = {}) {
+  const dayIso = (i) => new Date(Date.now() - i * 864e5).toISOString().slice(0, 10);
+  const daily = Array.from({ length: days }, (_, k) => {
+    const i = days - 1 - k;
+    return { day: dayIso(i), fetched: true, sampled: false, page_views: i % 3 === 0 ? 30 + i : 0, visits: i % 3 === 0 ? 12 : 0,
+      students: i === 0 ? 1 : 0, employers: 0, jobs_published: 0, apply_clicks: i === 0 ? 2 : 0, saves: 0 };
+  });
+  const sum = (f) => daily.reduce((s, d) => s + d[f], 0);
+  return {
+    from: daily[0].day, to: daily[daily.length - 1].day, days,
+    updated: opts.analyticsNeverUpdated ? { at: null, error: null, error_at: null }
+      : opts.analyticsError ? { at: ago(30), error: 'Cloudflare answered HTTP 403: Authentication error', error_at: ago(2) }
+      : { at: ago(3), error: null, error_at: null },
+    daily,
+    totals: { page_views: sum('page_views'), visits: sum('visits'), job_page_views: 64, sampled: days > 30, days_fetched: days,
+      students: 1, students_university_email: 1, students_self_declared: 0, employers_business: 2, employers_private: 1,
+      jobs_published: 3, live_jobs: 2, apply_clicks: 2, students_clicked: 1, jobs_clicked: 1, saves: 4, follows: 1, saved_searches: 2, feedback: 1,
+      edge_requests: 33924, edge_unique_ips: 5145, edge_threats: 266, edge_bytes: 1115415806 },
+    pages: [{ value: '/', page_views: 120, visits: 60 }, { value: '/jobs/' + ID(1), page_views: 40, visits: 4 }, { value: '/employers', page_views: 9, visits: 2 }],
+    referrers: [{ value: '', visits: 50, page_views: 90 }, { value: 'l.instagram.com', visits: 20, page_views: 30 }, { value: 'www.instagram.com', visits: 5, page_views: 6 }, { value: 'blog.example', visits: 1, page_views: 1 }],
+    countries: [{ value: 'IT', page_views: 150, visits: 70 }, { value: 'DE', page_views: 10, visits: 3 }, { value: 'XX', page_views: 2, visits: 1 }],
+    devices: [{ value: 'mobile', page_views: 100, visits: 50 }, { value: 'desktop', page_views: 60, visits: 20 }],
+    browsers: [{ value: 'MobileSafari', page_views: 70, visits: 35 }, { value: 'Chrome', page_views: 60, visits: 25 }],
+    listings: [
+      { id: ID(1), title: 'Weekend barista (live)', company: 'Approved Co', is_example: false, advertiser_type: 'business', status: 'published', live: true, published_at: ago(50), views: 40, apply_clicks: 2, students: 1, saves: 3, apply_clicks_all_time: 5 },
+      { id: 'pj9', title: 'Christmas gift wrapping and shop help', company: 'Libreria Pennalunga', is_example: true, advertiser_type: 'business', status: 'published', live: true, published_at: ago(90), views: 24, apply_clicks: 0, students: 0, saves: 1, apply_clicks_all_time: 0 },
+      { id: 'pj8', title: 'Night shift', company: 'Gone Ltd', is_example: false, advertiser_type: 'private', status: 'closed', live: false, published_at: ago(200), views: 0, apply_clicks: 0, students: 0, saves: 0, apply_clicks_all_time: 1 }
+    ]
+  };
+}
+
 async function amock(ctx, opts = {}) {
   const log = await mock(ctx, opts);
   const co = (id, name, status, extra = {}) => ({ id, name, status, website: null, description: null, created_at: ago(30), ...extra });
@@ -68,6 +102,12 @@ async function amock(ctx, opts = {}) {
         return j(200, hit.slice(b.p_offset, b.p_offset + b.p_limit).map((a) => ({ ...a, total: hit.length, ...counted })));
       }
       if (name === 'admin_other_universities') return j(200, opts.otherUniversities || [{ name: 'Accademia di Brera', students: 3 }, { name: 'NABA', students: 1 }]);
+      // /admin/analytics: the period asked for, with made-up numbers.
+      if (name === 'admin_analytics') {
+        log.analytics = (log.analytics || []).concat([b]);
+        if (opts.analyticsFail) return j(500, { message: 'boom' });
+        return j(200, opts.analytics ? opts.analytics(b.p_days) : analytics(b.p_days, opts));
+      }
       if (name === 'admin_stats') return j(200, [opts.stats || { students: 41, companies_approved: 7, companies_with_live_job: 5, live_jobs: 12, apply_clicks_this_week: 33, students_clicked_this_week: 19 }]);
       if (name === 'admin_company_contact') { const c = db.companyContact[b.p_company_id] || []; return j(200, [{ contact_email: c[0], login_email: c[1] }]); }
       if (name === 'admin_job_contact') { const c = db.jobContact[b.p_job_id]; return j(200, c ? [{ apply_url: c[0], apply_email: c[1] }] : []); }

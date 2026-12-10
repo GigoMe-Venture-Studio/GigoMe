@@ -112,6 +112,7 @@ function AdminPage() {
   return (
     <div className="admin">
       <h1 className="page-title">{t('admin.title')}</h1>
+      <p className="admin-analytics-link"><Link to="/admin/analytics">{t('admin.analyticsLink')}</Link></p>
       <AdminStats />
       <p className="admin-summary">
         {t('admin.summary', {

@@ -23,7 +23,7 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   `/jobs`, `/jobs/:id`, `/companies/:id`, `/saved`, `/account`, `/login`, `/welcome`, `/privacy`, `/terms`,
   `/how-it-works`, `/safety`, `/partners`,
   `/employers`, `/private`, `/employers/setup`, `/dashboard`, `/dashboard/jobs/new`,
-  `/dashboard/jobs/:id/edit`, `/admin` and `*` (404). `/about` only
+  `/dashboard/jobs/:id/edit`, `/admin`, `/admin/analytics` and `*` (404). `/about` only
   redirects to `/`: there is no About page, and no team names, biographies or
   anything suggesting a university's endorsement or affiliation anywhere
   (the legal texts on `/privacy` and `/terms` name the operator, as the law
@@ -792,6 +792,22 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   50 feedback messages (time, page and message only, never the sender; the
   page is shown as text, not a link), and recent decisions from
   `moderation_log`. Not linked from the header.
+  `/admin/analytics` (`src/pages/AdminAnalytics.jsx`, lazy-loaded, styles
+  in `analytics.css`; linked under /admin's title, "Back to moderation"
+  back; admins only, everyone else the 404 page): one call,
+  `admin_analytics(p_days)` (7, 30 or 90 days, `PERIODS` in
+  `src/lib/analyticsView.js`, no imports, unit-tested), read only. Visits,
+  pages, referring sites (`groupSources()`: Instagram's hosts together,
+  "Direct or app" for none), countries, devices and browsers are Cloudflare
+  Web Analytics' daily counts, copied by the database once a day
+  (SUPABASE.md, "Analytics"); sign-ups, jobs, apply clicks, saves and
+  follows are live. Charts are plain bars (one per day, the numbers in a
+  table for screen readers); the listings table shows each job's views,
+  apply clicks, students, apply rate (clicks per 100 views), saves and
+  all-time clicks, with the Example and Private tags. Words: "apply
+  clicks", never applications; visits are Cloudflare's, never "unique
+  visitors". Nothing new runs in visitors' browsers for it. Checked in
+  `admin.test.js` and `i18n.test.js`.
 - "Report this job": `src/components/ReportJob.jsx` at the bottom of each job
   page (logged out: "Log in to report it"); `src/lib/reports.js` inserts
   into `job_reports`.
@@ -1371,6 +1387,18 @@ Schema rules
   tables other than `auth.users` from it (`auth.audit_log_entries`: the
   dashboard setting, by hand). The rest (inactive accounts after 24 months, security logs,
   email) is done by hand by Emil: `HANDOVER.md` section 7d.
+
+- Analytics (migration `20261210190000`, SUPABASE.md "Analytics"):
+  `analytics_days`, `analytics_breakdown`, `analytics_fetches` have RLS on
+  and no grants at all; only daily counts, never a single visit or visitor.
+  `analytics_daily_job()` (pg_cron `gigome-analytics`, every 5 minutes from
+  17:00 to 17:55 UTC) asks Cloudflare's GraphQL API through pg_net with a
+  read-only token from Supabase Vault (`cloudflare_analytics_token`,
+  `cloudflare_account_id`, `cloudflare_zone_id`; never in the repo), and a
+  later run stores the answer with `analytics_store()`; neither has grants.
+  `admin_analytics(days)`: admins only, read only; example listings and
+  admin accounts left out of its totals. A new number on the page goes
+  through it, not a new grant.
 
 Security check
 - `supabase/checks/security_check.sql` is pasted into the SQL Editor after a
