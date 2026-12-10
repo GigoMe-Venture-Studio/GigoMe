@@ -4,6 +4,8 @@
 .admin-main { padding-top: var(--s5); padding-bottom: var(--s8); }
 .admin { max-width: 820px; }
 .admin-summary { margin-top: var(--s2); color: var(--muted); }
+/* The link to /admin/analytics, under the title. */
+.admin-analytics-link { margin-top: var(--s1); }
 
 /* The numbers at the top: a grid of small tiles (2 a row on phones). */
 .admin-stats { margin-top: var(--s4); }

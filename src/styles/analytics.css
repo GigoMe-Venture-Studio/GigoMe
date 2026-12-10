@@ -1,0 +1,59 @@
+/* /admin/analytics (AdminAnalytics.jsx). Builds on admin.css: the tiles are
+   .admin-stats-list, the tables .admin-table. Loaded only on this page. */
+
+.analytics { max-width: 960px; }
+.analytics-back { font-size: 14px; }
+.analytics-lead { margin-top: var(--s2); color: var(--muted); max-width: 70ch; }
+
+/* Last 7 / 30 / 90 days: aria-pressed buttons, like List | Map on /jobs. */
+.analytics-period { display: inline-flex; flex-wrap: wrap; margin-top: var(--s4); border: 1.5px solid var(--plum); border-radius: var(--r-sm); overflow: hidden; }
+.analytics-period button { height: 36px; padding: 0 var(--s4); border: 0; background: var(--white); font-weight: 600; font-size: 14px; color: var(--ink); }
+.analytics-period button + button { border-left: 1.5px solid var(--plum); }
+.analytics-period button[aria-pressed=true] { background: var(--purple); color: var(--white); }
+.analytics-period button:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }
+
+.analytics-error { margin-top: var(--s4); display: grid; gap: var(--s3); justify-items: start; }
+.analytics-body.is-loading { opacity: .6; }
+.analytics-updated { margin-top: var(--s4); font-size: 14px; color: var(--muted); }
+.analytics-warn { margin-top: var(--s1); padding: var(--s2) var(--s3); background: var(--paper); color: var(--ink); overflow-wrap: anywhere; }
+
+.analytics-section { margin-top: var(--s6); padding-top: var(--s5); border-top: 1px solid var(--line); }
+.analytics-section h2 { font-size: 20px; font-weight: 600; }
+.analytics-section > .field-hint { margin-top: var(--s2); max-width: 75ch; }
+.analytics-tiles { margin-top: var(--s4); }
+.analytics-tiles .analytics-tile-sub { margin-top: var(--s1); font-size: 14px; font-weight: 400; color: var(--muted); }
+
+/* Day by day: one bar per day, the tallest day fills the box. */
+.analytics-charts { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: var(--s5); margin-top: var(--s4); }
+.analytics-chart { margin: 0; min-width: 0; }
+.analytics-chart figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s1) var(--s3); font-size: 14px; }
+.analytics-chart-title { font-weight: 600; }
+.analytics-bars { display: flex; align-items: flex-end; gap: 1px; height: 120px; margin-top: var(--s2); padding-bottom: 1px; border-bottom: 1px solid var(--line); }
+.analytics-bar { flex: 1 1 0; min-width: 0; height: 100%; display: flex; align-items: flex-end; }
+.analytics-bar-fill { display: block; width: 100%; background: var(--purple); border-radius: 2px 2px 0 0; }
+.analytics-bar-fill.has-value { min-height: 2px; }
+.analytics-bar:hover .analytics-bar-fill { background: var(--plum); }
+.analytics-axis { display: flex; justify-content: space-between; margin-top: var(--s1); font-size: 14px; color: var(--muted); }
+
+/* Listings: the job (a link), its company, tags and whether it's live. */
+.analytics-listings th:first-child { min-width: 220px; white-space: normal; }
+.analytics-job { font-weight: 600; }
+.analytics-job-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s2); margin-top: var(--s1); color: var(--muted); }
+.analytics-live { color: var(--ink); font-weight: 600; }
+.analytics-listings thead th { white-space: normal; vertical-align: bottom; }
+
+/* Where visits come from: small tables with a bar under each name. */
+.analytics-shares { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--s5); margin-top: var(--s4); }
+.analytics-shares-one { grid-template-columns: minmax(0, 1fr); }
+.analytics-share { min-width: 0; }
+.analytics-share h3 { font-size: 16px; font-weight: 600; }
+.analytics-share .field-hint { margin-top: var(--s1); }
+.analytics-share-table { width: 100%; margin-top: var(--s2); }
+.analytics-share-table th:first-child { width: 100%; }
+.analytics-share-name { display: block; overflow-wrap: anywhere; }
+.analytics-share-bar { display: block; height: 6px; margin-top: var(--s1); background: var(--paper); border-radius: 3px; overflow: hidden; }
+.analytics-share-bar > span { display: block; height: 100%; background: var(--lilac); }
+
+.analytics-edge-missing { margin-top: var(--s3); max-width: 75ch; }
+.analytics-how { margin-top: var(--s3); padding-left: 1.25em; max-width: 75ch; }
+.analytics-how li + li { margin-top: var(--s2); }

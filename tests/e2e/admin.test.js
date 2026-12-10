@@ -199,6 +199,77 @@ const probe = (sel) => { const b = document.querySelector('.feedback-fab'); cons
     const ex = p.locator('.admin-log li', { hasText: 'Barista, weekend mornings' });
     ok(await ex.locator('.tag-example').count() === 1 && await p.locator('.admin-log li', { hasText: 'Approved Co' }).locator('.tag-example').count() === 0, 'admin: recent decisions tag the example, not the real company');
     await ctx.close(); }
+
+  // ---- /admin/analytics: admins only, one call per period, nothing written
+  { const ctx = await b.newContext(desk); const { log } = await amock(ctx); const p = await ctx.newPage();
+    await p.goto(E + '/admin/analytics'); await p.waitForTimeout(800);
+    ok((await txt(p, 'main')).includes('Page not found'), 'logged out /admin/analytics: 404 page');
+    await p.goto(E + '/login'); await login(p); await p.goto(E + '/admin/analytics'); await p.waitForTimeout(800);
+    ok((await txt(p, 'main')).includes('Page not found') && !log.rpcs.some((x) => x[0] === 'admin_analytics'), 'non-admin /admin/analytics: 404 page, no analytics requested');
+    await ctx.close(); }
+  { const ctx = await b.newContext(desk); const { log } = await amock(ctx, { admin: true }); const p = await ctx.newPage();
+    await p.goto(E + '/login'); await login(p); await p.goto(E + '/admin'); await p.waitForTimeout(800);
+    await p.click('a[href="/admin/analytics"]'); await p.waitForSelector('.analytics-tiles');
+    ok(p.url().endsWith('/admin/analytics') && (await p.title()).startsWith('Analytics'), '/admin links to /admin/analytics, titled Analytics: ' + await p.title());
+    ok(JSON.stringify(log.analytics) === JSON.stringify([{ p_days: 30 }]), 'one call, the last 30 days by default: ' + JSON.stringify(log.analytics));
+    const tiles = await p.$$eval('.analytics-tiles >> nth=0 >> dt', (els) => els.map((e) => e.textContent));
+    ok(tiles.join('|') === 'Visits|Page views|Job page views|Student sign-ups|Employer sign-ups|Jobs published|Live jobs now|Apply clicks|Students who clicked Apply|Jobs saved|Companies followed|Searches saved', 'overview tiles: ' + tiles.join('|'));
+    const main = await txt(p, 'main');
+    ok(main.includes('1 with a university email, 0 with another email') && main.includes('2 businesses, 1 private people'), 'sign-ups split by kind');
+    ok(/Visits last updated: \d/.test(main), 'when the visits were last updated');
+    ok(await p.locator('.analytics-chart').count() === 4 && await p.locator('.analytics-chart').first().locator('.analytics-bar').count() === 30, 'four charts, one bar per day');
+    const sr = await p.locator('.analytics-chart').first().locator('table.sr-only tbody tr').count();
+    ok(sr === 30, 'each chart has its numbers in a table for screen readers: ' + sr);
+    const row = p.locator('.analytics-listings tbody tr', { hasText: 'Weekend barista (live)' });
+    const cells = await row.locator('td').allInnerTexts();
+    ok(cells.join('|') === '40|2|1|5%|3|5', 'listing row: views, clicks, students, apply rate, saves, all time: ' + cells.join('|'));
+    ok(await row.locator('a').getAttribute('href') === '/jobs/' + ID(1), 'the listing links to its job page');
+    const ex = p.locator('.analytics-listings tbody tr', { hasText: 'Christmas gift wrapping' });
+    ok(await ex.locator('.tag-example').count() === 1 && (await ex.locator('td').nth(3).innerText()) === '0%', 'an example listing is tagged; 0 clicks on 24 views is 0%');
+    const priv = p.locator('.analytics-listings tbody tr', { hasText: 'Night shift' });
+    ok(await priv.locator('.tag-private').count() === 1 && (await priv.locator('td').nth(3).innerText()) === '–' && (await priv.innerText()).includes('Not live'), 'a private poster is tagged; no views, no rate; not live');
+    const sources = await p.$$eval('#an-src ~ table tbody th .analytics-share-name', (els) => els.map((e) => e.textContent));
+    ok(sources.join('|') === 'Direct or app|Instagram|blog.example', 'sources grouped (both Instagram hosts together), most visits first: ' + sources.join('|'));
+    const countries = await p.$$eval('#an-ctry ~ table tbody th .analytics-share-name', (els) => els.map((e) => e.textContent));
+    ok(countries.join('|') === 'Italy|Germany|Unknown', 'countries by name: ' + countries.join('|'));
+    const pages = await p.$$eval('#an-pages-table ~ table tbody th .analytics-share-name', (els) => els.map((e) => e.textContent));
+    ok(pages.join('|') === 'Home page|Job: Weekend barista (live)|/employers', 'pages named, job pages by title: ' + pages.join('|'));
+    ok(main.includes('1.1 GB') && main.includes('33,924') && main.includes('266'), 'what Cloudflare served');
+    await p.screenshot({ path: OUT + '/admin-analytics.png', fullPage: true });
+    await p.click('.analytics-period button:has-text("Last 7 days")'); await p.waitForTimeout(600);
+    ok(JSON.stringify(log.analytics[1]) === JSON.stringify({ p_days: 7 }) && await p.locator('.analytics-chart').first().locator('.analytics-bar').count() === 7
+       && await p.getAttribute('.analytics-period button:has-text("Last 7 days")', 'aria-pressed') === 'true', 'Last 7 days: asked again, 7 bars, pressed');
+    ok(!log.rpcs.some((x) => x[0] !== 'is_admin' && !/^admin_(analytics|stats|student_counts|other_universities|list_students|list_employers|company_contact|job_contact|pending_logos)$/.test(x[0])), 'the page only reads');
+    await ctx.close(); }
+  // never updated, a failed update, a failed load, and a phone
+  { const ctx = await b.newContext(desk); await amock(ctx, { admin: true, analyticsNeverUpdated: true }); const p = await ctx.newPage();
+    await p.goto(E + '/login'); await login(p); await p.goto(E + '/admin/analytics'); await p.waitForSelector('.analytics-tiles');
+    ok((await txt(p, '.analytics-updated')).includes("Visits haven't been fetched yet."), 'never updated: says so');
+    await ctx.close(); }
+  { const ctx = await b.newContext(desk); await amock(ctx, { admin: true, analyticsNoEdge: true }); const p = await ctx.newPage();
+    await p.goto(E + '/login'); await login(p); await p.goto(E + '/admin/analytics'); await p.waitForSelector('.analytics-tiles');
+    ok((await txt(p, '#an-edge ~ .analytics-edge-missing')).includes('Not available') && await p.locator('.analytics-tiles').count() === 1,
+      'a token without Zone Analytics: the edge box says so instead of showing zeros');
+    await ctx.close(); }
+  { const ctx = await b.newContext(desk); await amock(ctx, { admin: true, analyticsError: true }); const p = await ctx.newPage();
+    await p.goto(E + '/login'); await login(p); await p.goto(E + '/admin/analytics'); await p.waitForSelector('.analytics-tiles');
+    const u = await txt(p, '.analytics-updated');
+    ok(u.includes('Visits last updated') && u.includes('The last update of the visits failed') && u.includes('Authentication error'), 'a failed update after a good one: both shown: ' + u);
+    await ctx.close(); }
+  { const ctx = await b.newContext(desk); const { log } = await amock(ctx, { admin: true, analyticsFail: true }); const p = await ctx.newPage();
+    await p.goto(E + '/login'); await login(p); await p.goto(E + '/admin/analytics'); await p.waitForTimeout(800);
+    ok((await txt(p, 'main')).includes("The analytics couldn't be loaded."), 'load error shown');
+    await p.click('main button:has-text("Try again")'); await p.waitForTimeout(500);
+    ok(log.analytics.length === 2, 'Try again asks again');
+    await ctx.close(); }
+  for (const [name, dev] of [['375', { viewport: { width: 375, height: 667 }, isMobile: true, hasTouch: true }], ['320', { viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true }]]) {
+    const ctx = await b.newContext(dev); await amock(ctx, { admin: true }); const p = await ctx.newPage();
+    await p.goto(E + '/login'); await login(p); await p.goto(E + '/admin/analytics'); await p.waitForSelector('.analytics-tiles');
+    const wide = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    ok(wide <= 0, `${name}px: nothing wider than the screen (the listings table scrolls in its own box): ${wide}`);
+    if (name === '375') await p.screenshot({ path: OUT + '/phone-admin-analytics.png', fullPage: true });
+    await ctx.close();
+  }
   await b.close();
   console.log(`\n${pass} passed, ${fail} failed`);
 })();

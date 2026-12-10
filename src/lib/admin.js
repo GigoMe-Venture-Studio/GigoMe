@@ -207,6 +207,15 @@ export async function fetchStats() {
   return (data || [])[0] || null;
 }
 
+// /admin/analytics: everything the page shows, for the last `days` days
+// (admin_analytics(): admins only). Visits are Cloudflare Web Analytics'
+// daily counts, stored by the daily job; the rest is live.
+export async function fetchAnalytics(days) {
+  const { data, error } = await supabase.rpc('admin_analytics', { p_days: days });
+  if (error) throw error;
+  return data || null;
+}
+
 // The student and employer account lists (admin_list_students(),
 // admin_list_employers()): read only, newest sign-ups first, searched and
 // paged in the database. Admins only; the database refuses anyone else.

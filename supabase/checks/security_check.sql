@@ -135,7 +135,7 @@ begin
                              case when t.relrowsecurity then 'on' else 'off' end, t.relrowsecurity);
     end loop;
 
-    foreach v_text in array array['admins', 'job_contacts'] loop
+    foreach v_text in array array['admins', 'job_contacts', 'analytics_days', 'analytics_breakdown', 'analytics_fetches'] loop
       select string_agg(x, ', ') into v_err from (
         select r || ':' || p from unnest(array['anon', 'authenticated']) r,
                unnest(array['SELECT', 'INSERT', 'UPDATE', 'DELETE', 'TRUNCATE', 'REFERENCES', 'TRIGGER']) p
@@ -2581,7 +2581,7 @@ begin
     where ns.nspname = 'public'
       and not exists (select 1 from pg_depend d where d.classid = 'pg_proc'::regclass and d.objid = p.oid and d.deptype = 'e')
       and has_function_privilege('authenticated', p.oid, 'EXECUTE');
-    results := pg_temp.res(results, 'Logged-in users can call exactly these functions, no others', 'accept_terms, admin_company_contact, admin_job_contact, admin_list_employers, admin_list_students, admin_other_universities, admin_pending_logos, admin_resolve_report, admin_review_job, admin_review_logo, admin_set_company_logo, admin_set_company_status, admin_set_job_status, admin_stats, admin_student_counts, current_account_type, declare_student, delete_my_account, extend_my_job, get_company_contact_email, get_own_job_contact, is_admin, my_company_follower_count, my_company_logo, my_feedback, my_job_stats, my_opened_jobs, my_reports, my_saved_jobs, remove_my_company_logo, reveal_job_contact, set_job_contact, set_my_company_logo', coalesce(v_text, 'none'), v_text = 'accept_terms, admin_company_contact, admin_job_contact, admin_list_employers, admin_list_students, admin_other_universities, admin_pending_logos, admin_resolve_report, admin_review_job, admin_review_logo, admin_set_company_logo, admin_set_company_status, admin_set_job_status, admin_stats, admin_student_counts, current_account_type, declare_student, delete_my_account, extend_my_job, get_company_contact_email, get_own_job_contact, is_admin, my_company_follower_count, my_company_logo, my_feedback, my_job_stats, my_opened_jobs, my_reports, my_saved_jobs, remove_my_company_logo, reveal_job_contact, set_job_contact, set_my_company_logo');
+    results := pg_temp.res(results, 'Logged-in users can call exactly these functions, no others', 'accept_terms, admin_analytics, admin_company_contact, admin_job_contact, admin_list_employers, admin_list_students, admin_other_universities, admin_pending_logos, admin_resolve_report, admin_review_job, admin_review_logo, admin_set_company_logo, admin_set_company_status, admin_set_job_status, admin_stats, admin_student_counts, current_account_type, declare_student, delete_my_account, extend_my_job, get_company_contact_email, get_own_job_contact, is_admin, my_company_follower_count, my_company_logo, my_feedback, my_job_stats, my_opened_jobs, my_reports, my_saved_jobs, remove_my_company_logo, reveal_job_contact, set_job_contact, set_my_company_logo', coalesce(v_text, 'none'), v_text = 'accept_terms, admin_analytics, admin_company_contact, admin_job_contact, admin_list_employers, admin_list_students, admin_other_universities, admin_pending_logos, admin_resolve_report, admin_review_job, admin_review_logo, admin_set_company_logo, admin_set_company_status, admin_set_job_status, admin_stats, admin_student_counts, current_account_type, declare_student, delete_my_account, extend_my_job, get_company_contact_email, get_own_job_contact, is_admin, my_company_follower_count, my_company_logo, my_feedback, my_job_stats, my_opened_jobs, my_reports, my_saved_jobs, remove_my_company_logo, reveal_job_contact, set_job_contact, set_my_company_logo');
 
     select string_agg(c.relname || ':' || pr, ', ' order by c.relname, pr) into v_err
     from pg_class c join pg_namespace ns on ns.oid = c.relnamespace, unnest(array['INSERT', 'UPDATE', 'DELETE', 'TRUNCATE']) pr
@@ -3127,6 +3127,134 @@ begin
     exception when others then v_err := 'error: ' || sqlerrm;
     end;
     results := pg_temp.res(results, 'anon cannot call admin_stats', 'error', v_err, v_err like 'error:%');
+
+    -- ----------------------------------------------------------------------
+    -- Analytics (20261210190000): /admin/analytics
+    -- ----------------------------------------------------------------------
+
+    -- Cloudflare's answer for the last three days (UTC), stored as the
+    -- daily job stores it, then read back by an admin. Rolled back with the
+    -- rest, so the real numbers come back.
+    declare
+      v_day date := (now() at time zone 'UTC')::date;
+      v_body jsonb;
+    begin
+      v_body := jsonb_build_object('errors', null, 'data', jsonb_build_object('viewer', jsonb_build_object(
+        'accounts', jsonb_build_array(jsonb_build_object(
+          'days', jsonb_build_array(
+            jsonb_build_object('count', 12, 'sum', jsonb_build_object('visits', 9), 'avg', jsonb_build_object('sampleInterval', 1), 'dimensions', jsonb_build_object('date', v_day - 1)),
+            jsonb_build_object('count', 30, 'sum', jsonb_build_object('visits', 20), 'avg', jsonb_build_object('sampleInterval', 10), 'dimensions', jsonb_build_object('date', v_day))),
+          'paths', jsonb_build_array(
+            jsonb_build_object('count', 8, 'sum', jsonb_build_object('visits', 6), 'dimensions', jsonb_build_object('date', v_day - 1, 'requestPath', '/jobs/' || v_job_live)),
+            jsonb_build_object('count', 4, 'sum', jsonb_build_object('visits', 3), 'dimensions', jsonb_build_object('date', v_day - 1, 'requestPath', '/')),
+            jsonb_build_object('count', 30, 'sum', jsonb_build_object('visits', 20), 'dimensions', jsonb_build_object('date', v_day, 'requestPath', '/admin'))),
+          'places', jsonb_build_array(
+            jsonb_build_object('count', 12, 'sum', jsonb_build_object('visits', 9), 'dimensions', jsonb_build_object('date', v_day - 1, 'refererHost', 'L.Instagram.com', 'countryName', 'it')),
+            jsonb_build_object('count', 30, 'sum', jsonb_build_object('visits', 0), 'dimensions', jsonb_build_object('date', v_day, 'refererHost', 'gigome.org', 'countryName', 'IT'))),
+          'devices', jsonb_build_array(
+            jsonb_build_object('count', 42, 'sum', jsonb_build_object('visits', 29), 'dimensions', jsonb_build_object('date', v_day, 'deviceType', 'mobile', 'userAgentBrowser', 'MobileSafari'))))),
+        'zones', jsonb_build_array(jsonb_build_object('edge', jsonb_build_array(
+          jsonb_build_object('dimensions', jsonb_build_object('date', v_day), 'sum', jsonb_build_object('requests', 500, 'pageViews', 120, 'bytes', 1000, 'threats', 2), 'uniq', jsonb_build_object('uniques', 77))))))));
+      -- Only these numbers in the tables (the real ones come back with the rollback).
+      delete from public.analytics_breakdown;
+      delete from public.analytics_days;
+      perform public.analytics_store(v_body, v_day - 2, v_day);
+      select string_agg(day - v_day || ':' || page_views || '/' || visits || '/' || coalesce(edge_requests::text, '-') || '/' || sampled, ', ' order by day)
+        into v_text from public.analytics_days where day between v_day - 2 and v_day;
+      select v_text || '; ' || string_agg(kind || ' ' || value || ' ' || n, ', ' order by kind, value) into v_text
+      from (select kind, value, sum(page_views) as n from public.analytics_breakdown
+            where day between v_day - 2 and v_day and kind in ('referrer', 'country', 'device') group by kind, value) b;
+      v_err := 'stored';
+    exception when others then v_err := 'error: ' || sqlerrm;
+    end;
+    results := pg_temp.res(results, 'Analytics: Cloudflare''s answer is stored per day (zeros on days without visits) and per kind',
+      '-2:0/0/-/false, -1:12/9/-/false, 0:30/20/500/true; country IT 42, device mobile 42, referrer gigome.org 30, referrer l.instagram.com 12',
+      v_err || ': ' || coalesce(v_text, '?'),
+      v_err = 'stored' and v_text = '-2:0/0/-/false, -1:12/9/-/false, 0:30/20/500/true; country IT 42, device mobile 42, referrer gigome.org 30, referrer l.instagram.com 12');
+
+    begin
+      perform public.analytics_store('{"data": null, "errors": [{"message": "authentication error"}]}'::jsonb,
+        (now() at time zone 'UTC')::date - 2, (now() at time zone 'UTC')::date);
+      v_err := 'stored';
+    exception when others then v_err := 'error: ' || sqlerrm;
+    end;
+    select v_err || '; ' || sum(page_views) into v_text from public.analytics_days
+    where day between (now() at time zone 'UTC')::date - 2 and (now() at time zone 'UTC')::date;
+    results := pg_temp.res(results, 'Analytics: an answer without Web Analytics data is refused and changes nothing', 'error, 42 page views kept',
+      v_text, v_text like 'error:%' and v_text like '%; 42');
+
+
+    begin
+      perform set_config('request.jwt.claims', jsonb_build_object('sub', v_other, 'role', 'authenticated')::text, true);
+      perform set_config('role', 'authenticated', true);
+      select (a #>> '{totals,page_views}') || '/' || (a #>> '{totals,visits}') || '/' || (a #>> '{totals,job_page_views}')
+             || '; days ' || jsonb_array_length(a -> 'daily')
+             || '; pages ' || coalesce((select string_agg(x ->> 'value', ', ') from jsonb_array_elements(a -> 'pages') x), '')
+             || '; referrers ' || coalesce((select string_agg(x ->> 'value', ', ') from jsonb_array_elements(a -> 'referrers') x), '')
+             || '; job listed ' || exists (select 1 from jsonb_array_elements(a -> 'listings') x where x ->> 'id' = v_job_live::text and (x ->> 'views')::int = 8)
+        into v_text
+      from (select public.admin_analytics(7) as a) q;
+      perform set_config('role', 'none', true);
+      v_err := 'read';
+    exception when others then v_err := 'error: ' || sqlerrm;
+    end;
+    results := pg_temp.res(results, 'admin_analytics gives an admin the stored visits, pages (not /admin), outside referrers and views per listing',
+      'read: 42/29/8; days 7; pages /jobs/<live job>, /; referrers l.instagram.com; job listed true',
+      v_err || ': ' || coalesce(replace(v_text, v_job_live::text, '<live job>'), '?'),
+      v_err = 'read' and v_text = '42/29/8; days 7; pages /jobs/' || v_job_live || ', /; referrers l.instagram.com; job listed true');
+
+    -- A token without Zone Analytics: Cloudflare refuses the zone part only.
+    -- The visits are stored; the edge columns stay empty.
+    begin
+      perform public.analytics_store(jsonb_build_object(
+        'errors', jsonb_build_array(jsonb_build_object('message', 'not authorized for that zone', 'path', jsonb_build_array('viewer', 'zones', 0))),
+        'data', jsonb_build_object('viewer', jsonb_build_object(
+          'accounts', jsonb_build_array(jsonb_build_object('days', jsonb_build_array(
+            jsonb_build_object('count', 5, 'sum', jsonb_build_object('visits', 4), 'dimensions', jsonb_build_object('date', (now() at time zone 'UTC')::date))))),
+          'zones', null))),
+        (now() at time zone 'UTC')::date, (now() at time zone 'UTC')::date);
+      select 'stored: ' || page_views || '/' || visits || '/' || coalesce(edge_requests::text, '-')
+        into v_text from public.analytics_days where day = (now() at time zone 'UTC')::date;
+    exception when others then v_text := 'error: ' || sqlerrm;
+    end;
+    results := pg_temp.res(results, 'Analytics: without Zone Analytics the visits are still stored, the edge totals left empty', 'stored: 5/4/-',
+      v_text, v_text = 'stored: 5/4/-');
+
+    begin
+      perform set_config('request.jwt.claims', jsonb_build_object('sub', v_student, 'role', 'authenticated')::text, true);
+      perform set_config('role', 'authenticated', true);
+      perform public.admin_analytics(30);
+      perform set_config('role', 'none', true);
+      v_err := 'read';
+    exception when others then v_err := 'error: ' || sqlerrm;
+    end;
+    results := pg_temp.res(results, 'admin_analytics refuses anyone who isn''t an admin', 'error', v_err, v_err like 'error:%');
+
+    begin
+      perform set_config('request.jwt.claims', '{"role":"anon"}', true);
+      perform set_config('role', 'anon', true);
+      perform public.admin_analytics(30);
+      perform set_config('role', 'none', true);
+      v_err := 'read';
+    exception when others then v_err := 'error: ' || sqlerrm;
+    end;
+    results := pg_temp.res(results, 'anon cannot call admin_analytics', 'error', v_err, v_err like 'error:%');
+
+    select string_agg(f || case when has_function_privilege('anon', f, 'EXECUTE') then ' anon' else '' end
+                         || case when has_function_privilege('authenticated', f, 'EXECUTE') then ' authenticated' else '' end, ', ')
+      into v_text
+    from unnest(array['public.analytics_store(jsonb,date,date)', 'public.analytics_daily_job()']) f;
+    results := pg_temp.res(results, 'Analytics: the daily job and the store can''t be called through the API',
+      'public.analytics_store(jsonb,date,date), public.analytics_daily_job()', v_text,
+      v_text = 'public.analytics_store(jsonb,date,date), public.analytics_daily_job()');
+
+    if to_regclass('cron.job') is null then
+      v_text := 'pg_cron not installed here';
+    else
+      execute $q$select case when exists (select 1 from cron.job where jobname = 'gigome-analytics' and command like '%analytics_daily_job%')
+                          then 'scheduled' else 'not scheduled' end$q$ into v_text;
+    end if;
+    results := pg_temp.res(results, 'The daily analytics job is scheduled (where pg_cron exists)', 'scheduled', v_text, v_text in ('scheduled', 'pg_cron not installed here'));
 
     -- ----------------------------------------------------------------------
     -- Students with any email (migration 20261119130000): how each student

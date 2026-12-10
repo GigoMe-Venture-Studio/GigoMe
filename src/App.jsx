@@ -32,6 +32,8 @@ const Terms = lazy(() => import('./pages/Terms.jsx'));
 const HowItWorks = lazy(() => import('./pages/HowItWorks.jsx'));
 const Safety = lazy(() => import('./pages/Safety.jsx'));
 const Partners = lazy(() => import('./pages/Partners.jsx'));
+// Admins only: its code and styles are downloaded only when opened.
+const AdminAnalytics = lazy(() => import('./pages/AdminAnalytics.jsx'));
 function LoadingPage() {
   const t = useT();
   return <main className="wrap legal-main"><p className="muted">{t('common.loading')}</p></main>;
@@ -67,6 +69,7 @@ export default function App() {
             <Route path="/dashboard/jobs/new" element={<JobEditor />} />
             <Route path="/dashboard/jobs/:id/edit" element={<JobEditor />} />
             <Route path="/admin" element={<Admin />} />
+            <Route path="/admin/analytics" element={<Suspense fallback={loadingPage}><AdminAnalytics /></Suspense>} />
             <Route path="/login" element={<Login />} />
             <Route path="/welcome" element={<Welcome />} />
             <Route path="/privacy" element={<Suspense fallback={loadingPage}><Privacy /></Suspense>} />
