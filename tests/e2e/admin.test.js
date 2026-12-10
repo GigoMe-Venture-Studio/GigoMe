@@ -246,6 +246,11 @@ const probe = (sel) => { const b = document.querySelector('.feedback-fab'); cons
     await p.goto(E + '/login'); await login(p); await p.goto(E + '/admin/analytics'); await p.waitForSelector('.analytics-tiles');
     ok((await txt(p, '.analytics-updated')).includes("Visits haven't been fetched yet."), 'never updated: says so');
     await ctx.close(); }
+  { const ctx = await b.newContext(desk); await amock(ctx, { admin: true, analyticsNoEdge: true }); const p = await ctx.newPage();
+    await p.goto(E + '/login'); await login(p); await p.goto(E + '/admin/analytics'); await p.waitForSelector('.analytics-tiles');
+    ok((await txt(p, '#an-edge ~ .analytics-edge-missing')).includes('Not available') && await p.locator('.analytics-tiles').count() === 1,
+      'a token without Zone Analytics: the edge box says so instead of showing zeros');
+    await ctx.close(); }
   { const ctx = await b.newContext(desk); await amock(ctx, { admin: true, analyticsError: true }); const p = await ctx.newPage();
     await p.goto(E + '/login'); await login(p); await p.goto(E + '/admin/analytics'); await p.waitForSelector('.analytics-tiles');
     const u = await txt(p, '.analytics-updated');

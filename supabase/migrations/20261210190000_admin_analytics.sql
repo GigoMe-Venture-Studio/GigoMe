@@ -33,8 +33,9 @@
 --                                    everything the page shows, as one JSON
 --
 -- Set up once by hand (SUPABASE.md, "Analytics"): three Vault secrets,
--- cloudflare_analytics_token (Account Analytics: Read and Zone Analytics:
--- Read, nothing else), cloudflare_account_id and cloudflare_zone_id. Until
+-- cloudflare_analytics_token (Account Analytics: Read; Zone Analytics: Read
+-- too where Cloudflare offers it, for the edge totals; nothing else),
+-- cloudflare_account_id and cloudflare_zone_id. Until
 -- then the job records "Not set up" and the page says so; nothing else
 -- changes. Nothing here touches what the site does for visitors.
 
@@ -94,7 +95,9 @@ revoke all on table public.analytics_days, public.analytics_breakdown, public.an
 -- p_body is the GraphQL answer to the query in analytics_daily_job(). Every
 -- day from p_from to p_to is replaced: days without visits become zeros, so
 -- an earlier, partial count of today never lingers. Raises (and changes
--- nothing) if Cloudflare answered with errors.
+-- nothing) when the answer has no Web Analytics data. Cloudflare's edge
+-- totals are optional: a token without Zone Analytics gets an error for
+-- that part only, and the days are stored with empty edge columns.
 create or replace function public.analytics_store(p_body jsonb, p_from date, p_to date)
 returns integer
 language plpgsql
@@ -111,12 +114,9 @@ begin
     raise exception 'analytics_store: no range';
   end if;
   if p_body is null or jsonb_typeof(p_body -> 'data') is distinct from 'object'
-     or (jsonb_typeof(p_body -> 'errors') = 'array' and jsonb_array_length(p_body -> 'errors') > 0) then
-    raise exception 'Cloudflare answered with errors: %',
+     or jsonb_typeof(a) is distinct from 'object' then
+    raise exception 'Cloudflare answered without Web Analytics data (check cloudflare_account_id and the token''s Account Analytics permission): %',
       left(coalesce(p_body -> 'errors', p_body, 'null'::jsonb)::text, 300);
-  end if;
-  if a is null then
-    raise exception 'Cloudflare''s answer has no Web Analytics data: check cloudflare_account_id and the token''s Account Analytics permission';
   end if;
 
   insert into public.analytics_days as t (day, page_views, visits, sampled, updated_at)

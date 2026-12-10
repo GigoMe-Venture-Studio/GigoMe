@@ -1491,6 +1491,7 @@ Daily limit messages,limits.logo,Daily limit reached: you can change your compan
 /admin (moderation),admin.analytics.page.job,Job: {title},Offerta: {title}
 /admin (moderation),admin.analytics.edge,Everything Cloudflare served,Tutto ciò che Cloudflare ha servito
 /admin (moderation),admin.analytics.edgeHint,"Every request to gigome.org, bots and scanners included, so these are far higher than the visits above. They show load and attacks, not people.","Ogni richiesta a gigome.org, bot e scanner compresi, quindi sono molto più alti delle visite qui sopra. Mostrano il carico e gli attacchi, non le persone."
+/admin (moderation),admin.analytics.edgeMissing,Not available: the Cloudflare token can't read gigome.org's traffic totals (Zone Analytics). The visits above don't need it.,Non disponibile: il token di Cloudflare non può leggere i totali del traffico di gigome.org (Zone Analytics). Le visite qui sopra non ne hanno bisogno.
 /admin (moderation),admin.analytics.edgeTile.requests,Requests,Richieste
 /admin (moderation),admin.analytics.edgeTile.unique_ips,IP addresses (counted once a day),Indirizzi IP (contati una volta al giorno)
 /admin (moderation),admin.analytics.edgeTile.threats,Threats blocked,Minacce bloccate

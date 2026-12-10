@@ -387,14 +387,18 @@ function Edge({ a }) {
     <section className="analytics-section" aria-labelledby="an-edge">
       <h2 id="an-edge">{t('admin.analytics.edge')}</h2>
       <p className="field-hint">{t('admin.analytics.edgeHint')}</p>
-      <dl className="admin-stats-list analytics-tiles">
-        {tiles.map(([key, v]) => (
-          <div key={key}>
-            <dt>{t('admin.analytics.edgeTile.' + key)}</dt>
-            <dd className="tnum">{v}</dd>
-          </div>
-        ))}
-      </dl>
+      {s.edge_requests == null ? (
+        <p className="muted analytics-edge-missing">{t('admin.analytics.edgeMissing')}</p>
+      ) : (
+        <dl className="admin-stats-list analytics-tiles">
+          {tiles.map(([key, v]) => (
+            <div key={key}>
+              <dt>{t('admin.analytics.edgeTile.' + key)}</dt>
+              <dd className="tnum">{v}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
     </section>
   );
 }

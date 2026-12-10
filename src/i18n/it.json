@@ -1473,6 +1473,7 @@
   "admin.analytics.page.job": "Offerta: {title}",
   "admin.analytics.edge": "Tutto ciò che Cloudflare ha servito",
   "admin.analytics.edgeHint": "Ogni richiesta a gigome.org, bot e scanner compresi, quindi sono molto più alti delle visite qui sopra. Mostrano il carico e gli attacchi, non le persone.",
+  "admin.analytics.edgeMissing": "Non disponibile: il token di Cloudflare non può leggere i totali del traffico di gigome.org (Zone Analytics). Le visite qui sopra non ne hanno bisogno.",
   "admin.analytics.edgeTile.requests": "Richieste",
   "admin.analytics.edgeTile.unique_ips": "Indirizzi IP (contati una volta al giorno)",
   "admin.analytics.edgeTile.threats": "Minacce bloccate",

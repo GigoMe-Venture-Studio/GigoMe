@@ -3180,8 +3180,9 @@ begin
     end;
     select v_err || '; ' || sum(page_views) into v_text from public.analytics_days
     where day between (now() at time zone 'UTC')::date - 2 and (now() at time zone 'UTC')::date;
-    results := pg_temp.res(results, 'Analytics: an answer with errors is refused and changes nothing', 'error, 42 page views kept',
+    results := pg_temp.res(results, 'Analytics: an answer without Web Analytics data is refused and changes nothing', 'error, 42 page views kept',
       v_text, v_text like 'error:%' and v_text like '%; 42');
+
 
     begin
       perform set_config('request.jwt.claims', jsonb_build_object('sub', v_other, 'role', 'authenticated')::text, true);
@@ -3201,6 +3202,23 @@ begin
       'read: 42/29/8; days 7; pages /jobs/<live job>, /; referrers l.instagram.com; job listed true',
       v_err || ': ' || coalesce(replace(v_text, v_job_live::text, '<live job>'), '?'),
       v_err = 'read' and v_text = '42/29/8; days 7; pages /jobs/' || v_job_live || ', /; referrers l.instagram.com; job listed true');
+
+    -- A token without Zone Analytics: Cloudflare refuses the zone part only.
+    -- The visits are stored; the edge columns stay empty.
+    begin
+      perform public.analytics_store(jsonb_build_object(
+        'errors', jsonb_build_array(jsonb_build_object('message', 'not authorized for that zone', 'path', jsonb_build_array('viewer', 'zones', 0))),
+        'data', jsonb_build_object('viewer', jsonb_build_object(
+          'accounts', jsonb_build_array(jsonb_build_object('days', jsonb_build_array(
+            jsonb_build_object('count', 5, 'sum', jsonb_build_object('visits', 4), 'dimensions', jsonb_build_object('date', (now() at time zone 'UTC')::date))))),
+          'zones', null))),
+        (now() at time zone 'UTC')::date, (now() at time zone 'UTC')::date);
+      select 'stored: ' || page_views || '/' || visits || '/' || coalesce(edge_requests::text, '-')
+        into v_text from public.analytics_days where day = (now() at time zone 'UTC')::date;
+    exception when others then v_text := 'error: ' || sqlerrm;
+    end;
+    results := pg_temp.res(results, 'Analytics: without Zone Analytics the visits are still stored, the edge totals left empty', 'stored: 5/4/-',
+      v_text, v_text = 'stored: 5/4/-');
 
     begin
       perform set_config('request.jwt.claims', jsonb_build_object('sub', v_student, 'role', 'authenticated')::text, true);

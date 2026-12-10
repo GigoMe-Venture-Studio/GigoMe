@@ -23,7 +23,8 @@ function analytics(days, opts = {}) {
     totals: { page_views: sum('page_views'), visits: sum('visits'), job_page_views: 64, sampled: days > 30, days_fetched: days,
       students: 1, students_university_email: 1, students_self_declared: 0, employers_business: 2, employers_private: 1,
       jobs_published: 3, live_jobs: 2, apply_clicks: 2, students_clicked: 1, jobs_clicked: 1, saves: 4, follows: 1, saved_searches: 2, feedback: 1,
-      edge_requests: 33924, edge_unique_ips: 5145, edge_threats: 266, edge_bytes: 1115415806 },
+      ...(opts.analyticsNoEdge ? { edge_requests: null, edge_unique_ips: null, edge_threats: null, edge_bytes: null }
+        : { edge_requests: 33924, edge_unique_ips: 5145, edge_threats: 266, edge_bytes: 1115415806 }) },
     pages: [{ value: '/', page_views: 120, visits: 60 }, { value: '/jobs/' + ID(1), page_views: 40, visits: 4 }, { value: '/employers', page_views: 9, visits: 2 }],
     referrers: [{ value: '', visits: 50, page_views: 90 }, { value: 'l.instagram.com', visits: 20, page_views: 30 }, { value: 'www.instagram.com', visits: 5, page_views: 6 }, { value: 'blog.example', visits: 1, page_views: 1 }],
     countries: [{ value: 'IT', page_views: 150, visits: 70 }, { value: 'DE', page_views: 10, visits: 3 }, { value: 'XX', page_views: 2, visits: 1 }],

@@ -642,11 +642,14 @@ says so). Neither function can be called through the API.
 **Setting it up (once, by hand).** Until this is done the job records "Not
 set up yet" and the page shows it; nothing else changes.
 
-1. Cloudflare dashboard → My Profile → API Tokens → Create Token → Custom
-   token. Name it "GigoMe analytics (Supabase)". Permissions: Account →
-   Account Analytics → Read, and Zone → Analytics → Read. Account
-   resources: the GigoMe account; Zone resources: gigome.org. Nothing else.
-   Copy the token (it's shown once).
+1. Cloudflare dashboard → My Profile → API Tokens
+   (https://dash.cloudflare.com/profile/api-tokens) → Create Token → Custom
+   token. Name it "GigoMe analytics (Supabase)". Permission: Analytics &
+   Logs → Account Analytics → Read, for the GigoMe account. Nothing else.
+   Zone Analytics: Read is optional (only for the "Everything Cloudflare
+   served" box; without it the box says it isn't available and the visits
+   are stored as usual); Cloudflare's December 2026 token page doesn't list
+   it. Copy the token (it's shown once).
 2. Supabase → SQL Editor, with the token and the two ids (Cloudflare shows
    both on the gigome.org Overview page, in the API box):
 
