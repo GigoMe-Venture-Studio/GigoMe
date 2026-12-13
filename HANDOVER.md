@@ -291,9 +291,16 @@ the filters and:
 2. moves a job that stops being listed within the next 3 days up 3 places,
    once (it can't go above the first place);
 3. spreads the list out: after each job, the next one is the first of the
-   following 4 that is in a different category *and* from a different
-   poster. If none of those 4 is different in both, the next job comes
-   anyway. No job moves more than 4 places because of this.
+   following 8 that is in a different category *and* from a different
+   poster. If none of those 8 is different in both, the next job comes
+   anyway. A job that has already been pushed 8 places down comes next
+   whatever it is, so this step moves no job more than 8 places;
+4. on top of that, never more than 2 jobs from the same poster in a row, as
+   long as another poster still has a job in the list. Then the next job is
+   the nearest one from another poster. This rule comes first: if one poster
+   publishes a big batch (more than about 8 jobs at once), jobs from others
+   are brought up from further down and the batch's last jobs move further
+   down than 8 places.
 
 Nothing is random and nothing depends on who is looking: the same jobs
 always come out in the same order (two jobs published at the same moment
@@ -308,7 +315,7 @@ bottom.
 **"Newest"** (`?sort=newest`) is newest first, as before. **"Highest pay"**
 (`?sort=pay`) is by the hourly equivalent. The home page's "Newest jobs" is
 always newest first; "For you" (students with preferences) is newest first,
-spread out as in step 3. Saved searches and the number on "Saved jobs" go
+spread out as in steps 3 and 4. Saved searches and the number on "Saved jobs" go
 by when a job was published, never by its place in the list.
 
 **Deadlines.** Each job shows when it stops being listed: "Apply by Sun 20
