@@ -207,6 +207,7 @@ Job lists and job pages (labels),area.elsewhere,Elsewhere in Milan,Altrove a Mil
 /jobs,jobs.clearFilters,Clear filters,Cancella filtri
 /jobs,jobs.sort,Sort,Ordina
 /jobs,jobs.sortNewest,Newest,Più recenti
+/jobs,jobs.sortRecommended,Recommended,Consigliati
 /jobs,jobs.sortPay,Highest pay,Paga più alta
 /jobs,jobs.viewLabel,Show jobs as,Mostra le offerte come
 /jobs,jobs.list,List,Elenco
@@ -310,6 +311,9 @@ Job lists and job pages (labels),area.elsewhere,Elsewhere in Milan,Altrove a Mil
 /jobs/<id> (job page),jobPage.openGoogle,Open in Google Maps,Apri in Google Maps
 /jobs/<id> (job page),jobPage.openAreaGoogle,Open the area in Google Maps,Apri la zona in Google Maps
 Job cards,jobCard.new,New,Nuova
+"Deadlines (""Apply by ...""): job cards and job pages",deadline.applyBy,Apply by {date},Candidati entro {date}
+"Deadlines (""Apply by ...""): job cards and job pages",deadline.tomorrow,Apply by tomorrow,Candidati entro domani
+"Deadlines (""Apply by ...""): job cards and job pages",deadline.today,Last day to apply,Ultimo giorno per candidarsi
 Maps,map.label,Map of the jobs,Mappa delle offerte
 Maps,map.loading,Loading the map…,Caricamento della mappa…
 Maps,map.errorNote,The map can't be shown right now. The list has every job.,Non riusciamo a mostrare la mappa in questo momento. Nell'elenco ci sono tutte le offerte.
@@ -749,6 +753,7 @@ Log out,logout.busy,Logging out…,Uscita in corso…
 /dashboard,dashboard.deleteError,We couldn't delete the draft. Try again.,Non siamo riusciti a eliminare la bozza. Riprova.
 /dashboard,dashboard.chooseType,Choose a type,Scegli un tipo
 /dashboard,dashboard.until,until {date},fino al {date}
+/dashboard,dashboard.listedUntil,Listed until {date},Visibile fino al {date}
 /dashboard,dashboard.canStillExtend,"You can still extend it until {date}, without a new review.","Puoi ancora prorogarla fino al {date}, senza una nuova revisione."
 /dashboard,dashboard.expiredLongAgo,"It expired more than {days} days ago, so it can't be extended any more. To show it again, edit it (choose a new ""Show until"" date) and submit it for review.","È scaduta più di {days} giorni fa, quindi non può più essere prorogata. Per mostrarla di nuovo, modificala (scegli una nuova data in ""Mostra fino al"") e inviala in revisione."
 /dashboard,dashboard.applyClicks_one,apply click,"clic su ""Candidati"""

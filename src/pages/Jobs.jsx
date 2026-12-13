@@ -15,6 +15,7 @@ import { hasPreferences, toJobsParams } from '../lib/preferences.js';
 import { useT } from '../lib/useLang.js';
 import { labelMap } from '../lib/i18n.js';
 import { saveSearch, searchParamsText, searchSummary } from '../lib/student.js';
+import { recommended } from '../lib/ranking.js';
 import {
   CATEGORIES,
   FREQUENCIES,
@@ -83,8 +84,11 @@ function JobBoard() {
     // can't show stale results.
     const request = ++latest.current;
     setState((s) => ({ status: 'loading', jobs: s.jobs }));
-    fetchJobs(JSON.parse(key))
-      .then((jobs) => request === latest.current && setState({ status: 'ready', jobs }))
+    const asked = JSON.parse(key);
+    // "Recommended" (no ?sort=): every job matching the filters, loaded newest
+    // first, then ranked here (src/lib/ranking.js); the map shows the same jobs.
+    fetchJobs(asked)
+      .then((jobs) => request === latest.current && setState({ status: 'ready', jobs: asked.sort ? jobs : recommended(jobs, Date.now()) }))
       .catch(() => request === latest.current && setState({ status: 'error', jobs: [] }));
   }, [key, retry]);
 
@@ -111,7 +115,7 @@ function JobBoard() {
   }, [keyword]);
   function clearFilters() {
     setBox(null);
-    // The order isn't a filter: "Highest pay" stays.
+    // The order isn't a filter: "Newest" or "Highest pay" stays.
     setParams(withView(filters.sort ? { sort: filters.sort } : {}), { replace: true });
   }
 
@@ -412,7 +416,8 @@ function JobBoard() {
         <label className="sort-select">
           <span className="muted sort-word">{t('jobs.sort')}</span>
           <select className="select" name="sort" value={filters.sort} onChange={(e) => setFilter('sort', e.target.value)}>
-            <option value="">{t('jobs.sortNewest')}</option>
+            <option value="">{t('jobs.sortRecommended')}</option>
+            <option value="newest">{t('jobs.sortNewest')}</option>
             <option value="pay">{t('jobs.sortPay')}</option>
           </select>
         </label>

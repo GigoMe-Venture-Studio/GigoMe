@@ -30,6 +30,7 @@ const PAGES = [
   [/^jobs\./, '/jobs'],
   [/^jobPage\./, '/jobs/<id> (job page)'],
   [/^jobCard\./, 'Job cards'],
+  [/^deadline\./, 'Deadlines ("Apply by ..."): job cards and job pages'],
   [/^map\./, 'Maps'],
   [/^save\./, 'Save button'],
   [/^share\./, 'Share button'],

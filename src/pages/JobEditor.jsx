@@ -442,6 +442,9 @@ function JobForm({ company, job, email = '' }) {
       hours_per_week: Number.isInteger(hours) ? hours : '?',
       created_at: now,
       published_at: now,
+      // Its deadline as students will see it: the date chosen, else the one
+      // it has, else the database's default (60 days).
+      expires_at: fields.expires_at || (job && job.expires_at) || new Date(Date.now() + 60 * 86400000).toISOString(),
       areas: areaRow ? { name: areaRow.name } : null,
       latitude: point ? point[1] : null,
       longitude: point ? point[0] : null,

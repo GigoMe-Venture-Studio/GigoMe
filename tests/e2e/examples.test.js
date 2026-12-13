@@ -63,7 +63,7 @@ const meta = (p) => p.evaluate(() => ({
 
   // ---- Real listings first, everywhere, each group in its usual order
   { const { ctx, p, log } = await ctxWith(b);
-    await p.goto(E + '/jobs'); await p.waitForSelector('.job-list .role-row'); await p.waitForTimeout(300);
+    await p.goto(E + '/jobs?sort=newest'); await p.waitForSelector('.job-list .role-row'); await p.waitForTimeout(300);
     let t = await titlesIn(p, '.jobs-list-col > .job-list');
     ok(t.join('|') === 'Weekend barista|Event host|English tutor|Finance assistant|Social media helper|Remote researcher|Evening waiter or waitress|Online homework helper',
       '/jobs: the 6 real jobs newest first, then the 2 examples newest first (the newer example is not second): ' + t.join('|'));

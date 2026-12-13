@@ -7,6 +7,7 @@ import { SectionErrorBoundary } from '../components/ErrorBoundary.jsx';
 import { supabase } from '../lib/supabase.js';
 import { CONTACT_EMAIL } from '../lib/contact.js';
 import { cleanKeyword, fetchJobs, fetchMapJobs, filtersToParams, readFilters } from '../lib/jobs.js';
+import { forYou, forYouPool } from '../lib/ranking.js';
 import { fetchAreas } from '../lib/areas.js';
 import { useT } from '../lib/useLang.js';
 import { useSession } from '../lib/useSession.js';
@@ -208,7 +209,10 @@ function PreferencesNudge({ percent }) {
 }
 
 // The /jobs list with the student's preferences as its filters, first 3
-// (real listings first, as fetchJobs() orders them).
+// (real listings first, as fetchJobs() orders them), newest first but spread
+// out, so one poster's batch of the same kind of job doesn't fill all three
+// (forYou() in src/lib/ranking.js; "Newest jobs" below stays newest first).
+const FOR_YOU_SHOWN = 3;
 function ForYou({ prefs }) {
   const t = useT();
   const params = toJobsParams(prefs);
@@ -217,8 +221,9 @@ function ForYou({ prefs }) {
   useEffect(() => {
     let active = true;
     setState({ status: 'loading', jobs: [] });
-    fetchJobs(readFilters(new URLSearchParams(key)), { limit: 3 })
-      .then((jobs) => active && setState({ status: 'ready', jobs }))
+    // The first 3 of the spread depend only on the 6 newest (forYouPool()).
+    fetchJobs(readFilters(new URLSearchParams(key)), { limit: forYouPool(FOR_YOU_SHOWN) })
+      .then((jobs) => active && setState({ status: 'ready', jobs: forYou(jobs).slice(0, FOR_YOU_SHOWN) }))
       .catch(() => active && setState({ status: 'error', jobs: [] }));
     return () => {
       active = false;

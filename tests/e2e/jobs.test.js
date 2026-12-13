@@ -73,9 +73,9 @@ async function mock(ctx, opts = {}) {
   const titles = (p) => p.$$eval('.job-list .role-title', (els) => els.map((e) => e.textContent));
   const login = async (p) => { await p.fill('input[name=email]', 'ana@studbocconi.it'); await p.click('text=Email me a code instead'); await p.waitForTimeout(300); await p.fill('input[name=code]', '123456'); await p.waitForTimeout(900); };
 
-  // List, newest first, card contents
+  // List, newest first ("Newest", asked for: "Recommended" is the default), card contents
   { const { ctx, p, log } = await mk();
-    await p.goto(ENV + '/jobs'); await p.waitForTimeout(500);
+    await p.goto(ENV + '/jobs?sort=newest'); await p.waitForTimeout(500);
     ok((await titles(p)).join('|') === 'Weekend barista|Finance assistant|Event host|Remote researcher', 'list newest first: ' + (await titles(p)).join(', '));
     ok((await txt(p, '.jobs-status')).startsWith('4 jobs'), 'count shown');
     const card = await txt(p, '.job-list li:first-child');
@@ -85,7 +85,8 @@ async function mock(ctx, opts = {}) {
     ok((await txt(p, '.job-list li:nth-child(4)')).includes('Remote ·') || (await txt(p, '.job-list li:nth-child(4)')).includes('Remote'), 'remote only');
     ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no sideways scroll on phone (/jobs)');
     await p.screenshot({ path: SHOTS + 'jobs-phone.png', fullPage: true });
-    // Filters apply instantly and go in the URL
+    // Filters apply instantly and go in the URL (from the default order)
+    await p.goto(ENV + '/jobs'); await p.waitForTimeout(500);
     await p.click('.job-filters-toggle'); // phones: the filters are folded behind "Filters"
     await p.selectOption('select[name=italian]', 'none'); await p.waitForTimeout(300);
     ok(new URL(p.url()).search === '?italian=none' && (await titles(p)).join('|') === 'Weekend barista|Remote researcher', 'Italian "No Italian needed": URL ?italian=none, 2 jobs');

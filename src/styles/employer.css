@@ -83,6 +83,8 @@
 .dash-job-meta { font-size: 14px; color: var(--muted); }
 .dash-job-status { margin-top: var(--s2); font-size: 14px; }
 .dash-clicks { margin-top: var(--s1); font-size: 14px; }
+/* A live job's last day on the site ("Listed until 20 December 2026"). */
+.dash-listed { margin-top: var(--s1); font-size: 14px; color: var(--muted); }
 /* "Expires in N days" (darker in the last week), and the line confirming
    "Extend by 60 days". */
 .dash-expiry { margin-top: var(--s1); font-size: 14px; color: var(--muted); }

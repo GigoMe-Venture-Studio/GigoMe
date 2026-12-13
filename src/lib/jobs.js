@@ -4,6 +4,7 @@ import { supabase } from './supabase.js';
 import { SCHEDULES } from './schedules.js';
 import { labelMap, labelPairs, locale, t } from './i18n.js';
 import { areaName } from './areas.js';
+import { shortDateLabel } from './dates.js';
 
 // Values allowed by the database (jobs.job_type, jobs.italian_level).
 // GigoMe lists only paid part-time jobs and gigs: no internships (the
@@ -42,7 +43,7 @@ export const languageLabels = (job) => LANGUAGES.filter(([v]) => (job.languages 
 // them, never select *).
 const LIST_COLUMNS =
   'id, title, job_type, location, remote, hours_per_week, pay, pay_unit, pay_min, pay_max, pay_hourly, italian_level, created_at, ' +
-  'category, published_at, schedule, languages, frequency, start_date, is_example, ' +
+  'category, published_at, expires_at, schedule, languages, frequency, start_date, is_example, ' +
   'area_id, latitude, longitude, show_exact_location, nearest_station_m, areas(name), metro_stations(name, lines)';
 
 // A search keyword, reduced to letters, numbers, spaces, hyphens and
@@ -68,6 +69,8 @@ function readList(value, allowed) {
 // &when=weekends,weekday_evenings&lang=en,es&freq=one_off)
 // so a filtered list can be shared. Unknown values are ignored. area is an
 // areas.id (see src/lib/areas.js).
+// The orders of the list (?sort=), besides "Recommended", the default (none).
+export const SORTS = ['newest', 'pay'];
 export function readFilters(params) {
   const area = Number(params.get('area'));
   const category = params.get('category');
@@ -93,8 +96,9 @@ export function readFilters(params) {
     // project, pay not specified) are hidden unless asked for.
     // ("projects=yes" is the older name, from saved searches.)
     nohourly: (params.get('nohourly') === 'yes' || params.get('projects') === 'yes') && Number.isInteger(minpay) && minpay >= 1 ? 'yes' : '',
-    // Not a filter: the order of the list.
-    sort: params.get('sort') === 'pay' ? 'pay' : ''
+    // Not a filter: the order of the list. Nothing: "Recommended" (ranking.js);
+    // "newest": newest first; "pay": highest pay first.
+    sort: SORTS.includes(params.get('sort')) ? params.get('sort') : ''
   };
 }
 export function filtersToParams(filters) {
@@ -160,6 +164,9 @@ export async function fetchJobs(filters, { limit = 200, timeoutMs = JOBS_TIMEOUT
   // Newest first by when each job went live (published_at, set by the
   // database on first publication), not when its draft was started. A job
   // without one comes after, by when it was written (see postedAt()).
+  // "Recommended" (/jobs without ?sort=) starts from this order too and is
+  // worked out on the page from every job loaded here (recommended() in
+  // src/lib/ranking.js); "Newest" is this order as it is.
   const { data, error } = await query
     .order('published_at', { ascending: false, nullsFirst: false })
     .order('created_at', { ascending: false })
@@ -264,7 +271,7 @@ export async function fetchJob(id) {
   if (!UUID.test(id || '')) return null;
   // The job page also needs the station's position, for its small map.
   const columns = LIST_COLUMNS.replace('metro_stations(name, lines)', 'metro_stations(name, lines, latitude, longitude)');
-  const { data, error } = await liveJobs(columns + ', description, expires_at, companies!inner(id, name, website, description, status, is_example, advertiser_type)')
+  const { data, error } = await liveJobs(columns + ', description, companies!inner(id, name, website, description, status, is_example, advertiser_type)')
     .eq('id', id)
     .maybeSingle();
   if (error) throw error;
@@ -407,16 +414,10 @@ export function dateLabel(isoDate) {
   const [y, m, d] = String(isoDate).split('-').map(Number);
   return longDate(new Date(y, m - 1, d));
 }
-// "Sat 13 Dec" / "sab 13 dic": a short date for tags, in the current language.
-export function shortDateLabel(isoDate) {
-  const [y, m, d] = String(isoDate).split('-').map(Number);
-  if (!y || !m || !d) return '';
-  const date = new Date(y, m - 1, d);
-  // Each part on its own: toLocaleDateString would add a comma or a dot.
-  const weekday = date.toLocaleDateString(locale(), { weekday: 'short' }).replace(/\.$/, '');
-  const month = date.toLocaleDateString(locale(), { month: 'short' }).replace(/\.$/, '');
-  return `${weekday} ${d} ${month}`; // i18n-ignore: a date built from its localised parts
-}
+// "Sat 13 Dec" / "sab 13 dic": a short date for tags (src/lib/dates.js, with
+// the deadline labels: "Apply by Sat 20 Dec").
+export { shortDateLabel };
+export { deadline, deadlineInfo, deadlineLabel, lastListedDay, romeDay } from './dates.js';
 // The "How often" tag: "One-off, Sat 13 Dec" (with its first day when it has
 // one), "One-off" or "Recurring"; '' for a job without a value (no tag).
 export function frequencyTag(job) {

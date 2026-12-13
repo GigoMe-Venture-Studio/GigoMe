@@ -106,8 +106,9 @@ const ALL = 'area=&category=&when=&freq=&italian=&minpay=&lang=';
     const seeAll = p.locator('.home-for-you a', { hasText: /^See all$/ });
     const href = await seeAll.getAttribute('href');
     ok(href && href.startsWith('/jobs?') && ['area', 'italian', 'when'].every((k) => new URLSearchParams(href.split('?')[1]).has(k)) && new URLSearchParams(href.split('?')[1]).get('when') === 'weekends' && !/=(&|$)/.test(href), '"See all": /jobs with the preferences that have a value: ' + href);
-    const asked = log.jobs.find((s) => /limit=3/.test(s));
-    ok(asked && /area_id=eq\.3/.test(asked) && /italian_level=eq\.none/.test(asked) && /status=eq\.published/.test(asked), 'For you asks the /jobs question, live jobs only, 3 at most: ' + asked);
+    // Spread out (src/lib/ranking.js): the 6 newest matches, of which it shows 3 at most.
+    const asked = log.jobs.find((s) => /area_id=eq\.3/.test(s) && /limit=6(&|$)/.test(s));
+    ok(asked && /area_id=eq\.3/.test(asked) && /italian_level=eq\.none/.test(asked) && /status=eq\.published/.test(asked) && await p.locator('.home-for-you .job-card').count() <= 3, 'For you asks the /jobs question, live jobs only, 3 at most: ' + asked);
     await p.locator('.home-for-you').screenshot({ path: OUT + '/prefs-for-you.png' });
     await seeAll.click(); await p.waitForSelector('.job-list .role-row'); await p.waitForTimeout(300);
     ok(new URL(p.url()).searchParams.get('area') === '3' && (await p.$$eval('.jobs-list-col > .job-list .role-title', (e) => e.map((x) => x.textContent))).join() === 'Weekend barista', '"See all" opens /jobs with those filters');
