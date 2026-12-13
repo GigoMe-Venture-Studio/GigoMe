@@ -53,8 +53,11 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   present (`fetchHiddenByPay()` reads only their pay unit, `hiddenKinds()`)
   with "Show them" = `nohourly=yes` (older links' `projects=yes` still
   works). Jobs paying less than the minimum aren't counted: hiding them is
-  the point; `sort=pay` = "Highest pay", by
-  `pay_hourly`, nulls last; sorting isn't a filter), plus `view=map`
+  the point; the order (`sort`, not a filter; kept by "Clear filters",
+  "Match my preferences", a reload and the back button): none =
+  "Recommended", the default, `sort=newest` = "Newest" (newest first, the
+  database's order), `sort=pay` = "Highest pay", by
+  `pay_hourly`, nulls last; `SORTS` in `jobs.js`), plus `view=map`
   for the map, which isn't a filter; `q` matches title and
   description and goes through `cleanKeyword()`, which keeps only letters,
   numbers, spaces, hyphens and apostrophes so it can't break the PostgREST
@@ -74,7 +77,36 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   company owners and admins can also read jobs that aren't live. Lists are
   newest first by `published_at` (when the job went live), then
   `created_at`; "Posted ..." counts from `postedAt()` (`published_at`, else
-  `created_at`), never from when the draft was started.
+  `created_at`), never from when the draft was started. /jobs is the one
+  exception, by default: "Recommended" (`recommended()` in
+  `src/lib/ranking.js`, no imports, unit-tested in `ranking.test.mjs`)
+  takes every live job matching the filters (`fetchJobs()`, newest first,
+  up to 200: no pages, so no job shows twice or never) and, on the page:
+  newest first (ties by id); a job that stops being listed within the next
+  3 days (72 hours) moves up 3 places, once, never above the top; then each
+  next job is the first of the following 4 whose category and poster
+  (company) both differ from the job before it, else the next one, and no
+  job moves more than 4 places (a job already 4 places down goes next).
+  Nothing random: the same jobs always give the same order. Real listings
+  first, each group ranked on its own. "Newest" and "Highest pay" are the
+  database's order, untouched; the map shows the same jobs. The home
+  page's "Newest jobs" stays newest first; "For you" is spread out (no
+  ending-soon lift: `forYou()`), from the 6 newest matches
+  (`forYouPool(3)`: the first 3 depend only on those). Saved searches and
+  the "Saved jobs" number count by `published_at`, never by position.
+  Deadlines: `jobs.expires_at` (the "Show until" date, else the database's
+  60 days) is when a job stops being listed; `src/lib/dates.js` (imports
+  only `i18n.js`, unit-tested in `dates.test.mjs`, in several time zones)
+  turns it into a day in Milan (Europe/Rome, whatever the device's time
+  zone; the last moment before `expires_at`, so a job ending at midnight
+  was last listed the day before): "Apply by Sun 20 Dec" (`shortDateLabel()`),
+  "Apply by tomorrow", "Last day to apply" (`deadline.*`). Shown by
+  `Deadline.jsx`: on job cards next to "Posted ..." in its style, on job
+  pages under the company (`.detail-deadline`) and at the top of the "How
+  to apply" box (`.apply-deadline`); on its last two days a plain `.tag`
+  (no colour of its own, never gold, nothing that moves). Nothing for a job
+  without an expiry. Checked in `deadline.test.js` (browser clock fixed,
+  devices in Tokyo and Los Angeles) and `recommended.test.js`.
   One "Apply" button: for a logged-in student it calls `reveal_job_contact`
   and opens the destination at once (the application page in a new tab,
   opened during the click so pop-up blockers allow it, or the email app with
@@ -218,7 +250,8 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   monogram, the title, the company on its own line under it (with the
   "Example" tag after it), the pay at the right (on phones right under the
   company) as the most prominent text (Poppins 700 18px plum; "Pay not listed" muted,
-  `.pay-none`) with "Posted ...", then the tags and type · category · place
+  `.pay-none`) with "Posted ..." and the deadline under it (phones: beside
+  it, wrapping), then the tags and type · category · place
   · hours on one line when they fit (desktop), the facts on the next line
   when not.
 - Company monograms: `src/components/Monogram.jsx` (aria-hidden: the name
@@ -375,7 +408,7 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   `src/lib/useMedia.js`), so the first job starts on the first screen at
   375x667 and 390x844; with a preference that has a value, "For you"
   above "Newest jobs" (up to 3 live jobs from `fetchJobs()` with those
-  filters, cards without Save, "See all" to /jobs with them; none: "Nothing
+  filters, spread out by `forYou()` (above), cards without Save, "See all" to /jobs with them; none: "Nothing
   matches all your preferences right now." and "See all jobs"). /jobs:
   "Match my preferences" (a small secondary button) next to the count; on
   phones the count and the button share a line and the sort and List | Map
@@ -644,7 +677,8 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   Terms" must be ticked: the account records the version (`accept_terms`)
   and the database stores the company's `terms_accepted_at`), `Dashboard.jsx` (`/dashboard`:
   company details and status, jobs with status, review notes and apply
-  clicks from `my_job_stats()`, "Expires in N days" and "Extend by 60 days"
+  clicks from `my_job_stats()`, "Listed until 20 December 2026" on live
+  jobs (the deadline's day in Milan, `lastListedDay()`), "Expires in N days" and "Extend by 60 days"
   (`extend_my_job()`, no new review; for jobs expired more than 14 days a
   message to edit and resubmit instead)), `JobEditor.jsx` (new/edit job and how
   to apply; "Show until" at most 60 days ahead, an unchanged date isn't sent

@@ -8,6 +8,8 @@ import { useCompanyLogo } from '../lib/companyLogos.js';
 import ReportJob from './ReportJob.jsx';
 import SaveButton from './SaveButton.jsx';
 import ShareButton from './ShareButton.jsx';
+import Deadline from './Deadline.jsx';
+import { deadlineInfo } from '../lib/dates.js';
 import {
   CATEGORY_LABEL,
   ITALIAN_LABEL,
@@ -49,6 +51,8 @@ export default function JobView({ job, apply, preview = false }) {
   // A private person or family: the "Private" tag next to their name and a
   // safety line above "How to apply".
   const priv = isPrivatePoster(job);
+  // "Apply by Sat 20 Dec" (nothing for a job without an expiry).
+  const deadline = deadlineInfo(job);
   const companyName = preview ? <span>{company.name}</span> : <Link to={`/companies/${company.id}`}>{company.name}</Link>;
   // Three parts, in this order: the head (title to facts), "How to apply",
   // then the rest. On phones they stack, so "Apply" is on the first screen;
@@ -83,6 +87,8 @@ export default function JobView({ job, apply, preview = false }) {
           </div>
           <p className="detail-co">{companyName}{priv && <> <PrivateTag /></>}</p>
         </div>
+        {/* When it stops being listed, as on its card; again in "How to apply". */}
+        {deadline && <p className="detail-deadline"><Deadline job={job} /></p>}
         <div className="tags">
           {isExample(job) && <ExampleTag />}
           {isNew(job) && <span className="tag tag-new">{t('jobCard.new')}</span>}
@@ -122,6 +128,7 @@ export default function JobView({ job, apply, preview = false }) {
           </p>
         )}
         <div className="apply">
+          {deadline && <p className="apply-deadline"><Deadline job={job} /></p>}
           {apply}
           {/* On-site jobs only, at the bottom of the box: it never pushes "Apply" down. */}
           {!job.remote && (

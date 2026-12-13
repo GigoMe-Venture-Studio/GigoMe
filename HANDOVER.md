@@ -280,6 +280,45 @@ everywhere on /admin; sign-ups that never did are a separate line.
   their `feedback` rows, see SUPABASE.md, "When someone deletes their
   account").
 
+## 4b. The order of the job list, and deadlines
+
+What to tell someone who asks why a job is where it is on `/jobs`.
+
+**"Recommended" (the default).** GigoMe takes every live job that matches
+the filters and:
+
+1. starts from newest first (the same order as "Newest");
+2. moves a job that stops being listed within the next 3 days up 3 places,
+   once (it can't go above the first place);
+3. spreads the list out: after each job, the next one is the first of the
+   following 4 that is in a different category *and* from a different
+   poster. If none of those 4 is different in both, the next job comes
+   anyway. No job moves more than 4 places because of this.
+
+Nothing is random and nothing depends on who is looking: the same jobs
+always come out in the same order (two jobs published at the same moment
+are put in a fixed order by their ID). Real listings always come before
+example listings. Nobody can pay to move up, and GigoMe doesn't move jobs
+by hand. The code is `src/lib/ranking.js`.
+
+Why: newest first alone let one poster's batch (say, six tutoring jobs
+posted together) fill the top, and the one events job ended up at the
+bottom.
+
+**"Newest"** (`?sort=newest`) is newest first, as before. **"Highest pay"**
+(`?sort=pay`) is by the hourly equivalent. The home page's "Newest jobs" is
+always newest first; "For you" (students with preferences) is newest first,
+spread out as in step 3. Saved searches and the number on "Saved jobs" go
+by when a job was published, never by its place in the list.
+
+**Deadlines.** Each job shows when it stops being listed: "Apply by Sun 20
+Dec", "Apply by tomorrow" or "Last day to apply" on cards and job pages,
+and "Listed until 20 December 2026" on the employer's dashboard. It is the
+job's end date (the "Show until" date the employer chose, else 60 days from
+when the job was saved; "Extend by 60 days" moves it), always as a day in Milan, whatever the time zone of
+the phone or computer showing it. After that day the job disappears from
+the site, as before.
+
 ## 5. Moderation (`/admin`)
 
 Log in on the site with an admin account and open https://gigome.org/admin

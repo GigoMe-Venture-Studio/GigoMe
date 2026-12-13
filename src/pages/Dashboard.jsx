@@ -11,7 +11,7 @@ import { announceProfileChange } from '../lib/profile.js';
 import { useCompanyAccount } from '../lib/useCompanyAccount.js';
 import { fetchAreas } from '../lib/areas.js';
 import { useT } from '../lib/useLang.js';
-import { JOB_TYPE_LABEL, dateLabel, websiteHref, websiteText } from '../lib/jobs.js';
+import { JOB_TYPE_LABEL, dateLabel, lastListedDay, romeDay, websiteHref, websiteText } from '../lib/jobs.js';
 import {
   COMPANY_STATUS,
   JOB_STATUS,
@@ -206,7 +206,7 @@ function JobsSection({ company, onJobs }) {
     if (kind === 'extend') {
       try {
         const until = await extendJob(job.id);
-        setActionDone(t('dashboard.extended', { title: job.title, date: dateLabel(String(until).slice(0, 10)) }));
+        setActionDone(t('dashboard.extended', { title: job.title, date: dateLabel(lastListedDay(until)) }));
         setVersion((n) => n + 1);
       } catch (e) {
         // The database's own reason when it refuses (e.g. expired too long ago).
@@ -271,18 +271,23 @@ function JobRow({ job, clicks, onAct }) {
   // Live, or expired at most 14 days ago: "Extend by 60 days". Expired longer
   // ago: edit it and submit it again for review.
   const extendable = canExtend(job);
-  const lastExtendDay = dateLabel(new Date(new Date(job.expires_at).getTime() + EXTEND_GRACE_DAYS * 86400000).toISOString().slice(0, 10));
+  // Days in Milan, as students see them (src/lib/dates.js): the last day the
+  // job is (or was) listed, and the last day it can still be extended.
+  const lastDay = dateLabel(lastListedDay(job.expires_at));
+  const lastExtendDay = dateLabel(romeDay(new Date(job.expires_at).getTime() + EXTEND_GRACE_DAYS * 86400000));
   return (
     <li className="dash-job">
       <div className="dash-job-main">
         <p className="dash-job-title">{job.title}</p>
         <p className="dash-job-meta">
           {JOB_TYPE_LABEL[job.job_type] || t('dashboard.chooseType')} · {t('job.hoursPerWeek', { hours: job.hours_per_week })}
-          {(live || status === 'expired') && <> · {t('dashboard.until', { date: dateLabel(String(job.expires_at).slice(0, 10)) })}</>}
+          {status === 'expired' && <> · {t('dashboard.until', { date: lastDay })}</>}
         </p>
         <p className="dash-job-status">
           <StatusTag status={status} table={JOB_STATUS} /> <span className="muted">{JOB_STATUS[status].text}</span>
         </p>
+        {/* Live: the last day students see it, as on its card ("Apply by ..."). */}
+        {live && <p className="dash-listed">{t('dashboard.listedUntil', { date: lastDay })}</p>}
         {expiresIn && <p className={'dash-expiry' + (soon ? ' dash-expiry-soon' : '')}>{expiresIn}</p>}
         {/* Written before "How often" was asked: needed to submit it again. */}
         {!job.frequency && status !== 'rejected' && (

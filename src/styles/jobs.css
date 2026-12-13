@@ -374,14 +374,21 @@ a.save-btn { text-decoration: none; } /* logged out: a link to log in */
   .jobs-status { column-gap: var(--s2); margin-top: var(--s3); }
   .page-head + .job-filters { margin-top: var(--s3); }
   .jobs-head.page-head { padding-bottom: var(--s3); }
-  .sort-select .select { padding-left: var(--s2); padding-right: 26px; font-size: 13px; background-position: right 6px center; }
-  .view-toggle button { padding: 0 var(--s3); }
+  /* Tight enough for "Recommended" (the longest English order) at 320px. */
+  .sort-select .select { padding-left: 6px; padding-right: 14px; font-size: 13px; background-position: right 6px center; }
+  .view-toggle button { padding: 0 10px; }
 }
 
 /* "Meeting an employer in person? Read our safety tips." at the bottom of the
    "How to apply" box, on-site jobs only (JobView.jsx). */
 .apply-safety { margin-top: var(--s4); padding-top: var(--s3); border-top: 1px solid var(--line); font-size: 14px; color: var(--muted); }
 .apply-safety a { color: var(--ink); }
+
+/* When the job stops being listed (Deadline.jsx): under the company on job
+   pages, and at the top of the "How to apply" box. On its last two days it is
+   a plain tag ("Last day to apply"): no colour of its own. */
+.detail-deadline { margin-top: var(--s2); font-size: 14px; color: var(--muted); }
+.apply-deadline { margin-bottom: var(--s3); font-size: 14px; color: var(--muted); }
 
 /* Private posters (a private person or family, not a business): the
    "Private" tag beside the name on company pages, and the line above "How to

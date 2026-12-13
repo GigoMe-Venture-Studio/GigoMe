@@ -3,6 +3,7 @@ import ExampleTag from './ExampleTag.jsx';
 import PrivateTag from './PrivateTag.jsx';
 import CompanyLogo from './CompanyLogo.jsx';
 import SaveButton from './SaveButton.jsx';
+import Deadline from './Deadline.jsx';
 import {
   CATEGORY_LABEL,
   ITALIAN_LABEL,
@@ -30,7 +31,9 @@ import { useT } from '../lib/useLang.js';
 // Layout (site.css, .role-row): the company's logo (or its monogram), the title, the
 // company on its own line under it, the pay (the most prominent text, unless
 // there is none) with when it was posted, the tags, then type, category,
-// place and hours. On phones the pay comes right under the company.
+// place and hours. On phones the pay comes right under the company. Under
+// "Posted ..." (phones: beside it), when the job stops being listed: "Apply
+// by Sat 20 Dec", or a tag on its last two days (Deadline.jsx).
 // An example listing (made up for testers) has a small "Example" tag right
 // after the company, before the other tags; a private poster's (a private
 // person or family) a "Private" tag in the same place.
@@ -62,6 +65,7 @@ export default function JobCard({ job, distance = null, save = true }) {
         <div className="role-pay">
           <span className={'pay' + (pay === t('pay.notListed') ? ' pay-none' : '')}>{pay}</span>
           <span className="posted tnum">{postedLabel(postedAt(job))}</span>
+          <Deadline job={job} className="posted tnum" />
         </div>
         {/* Tags, then type, category, place and hours: one line when they
             fit (desktop), else the facts go on the next line. */}
