@@ -371,11 +371,13 @@ a.save-btn { text-decoration: none; } /* logged out: a link to log in */
 /* Narrow phones: count, sort and List | Map stay on one line. */
 @media (max-width: 400px) {
   .sort-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .jobs-status { column-gap: var(--s2); margin-top: var(--s3); }
+  .jobs-status { column-gap: 6px; margin-top: var(--s3); }
   .page-head + .job-filters { margin-top: var(--s3); }
   .jobs-head.page-head { padding-bottom: var(--s3); }
-  /* Tight enough for "Recommended" (the longest English order) at 320px. */
-  .sort-select .select { padding-left: 6px; padding-right: 14px; font-size: 13px; background-position: right 6px center; }
+  /* "Recommended", the longest English order and the default, fits at 320px
+     with room for a select's arrow (about 24px on some phones): at least
+     10.6em wide, with the side padding and the gaps a little tighter. */
+  .sort-select .select { min-width: 10.6em; padding-left: 6px; padding-right: 14px; font-size: 13px; background-position: right 6px center; }
   .view-toggle button { padding: 0 10px; }
 }
 
