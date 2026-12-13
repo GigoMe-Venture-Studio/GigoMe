@@ -25,7 +25,9 @@ const batch = (n) => Array.from({ length: n }, (_, i) => ({
 }));
 const jobs = [...batch(6), ...JOBS];
 const NEWEST = ['Maths tutor 1', 'Maths tutor 2', 'Maths tutor 3', 'Maths tutor 4', 'Maths tutor 5', 'Maths tutor 6', 'Weekend barista', 'Event host', 'English tutor', 'Finance assistant', 'Social media helper', 'Remote researcher'];
-const RECOMMENDED = ['Maths tutor 1', 'Maths tutor 2', 'Maths tutor 3', 'Weekend barista', 'Maths tutor 4', 'Event host', 'Maths tutor 5', 'Finance assistant', 'Maths tutor 6', 'Social media helper', 'English tutor', 'Remote researcher'];
+// Worked out with recommended() in src/lib/ranking.js: never more than 2 from
+// Tutor Lab in a row while another poster has a job left.
+const RECOMMENDED = ['Maths tutor 1', 'Weekend barista', 'Maths tutor 2', 'Event host', 'Maths tutor 3', 'Finance assistant', 'Maths tutor 4', 'Social media helper', 'Maths tutor 5', 'Remote researcher', 'Maths tutor 6', 'English tutor'];
 const LABELS = { en: ['Recommended', 'Newest', 'Highest pay'], it: ['Consigliati', 'Più recenti', 'Paga più alta'] };
 
 async function open(b, { lang = 'en', dev = desk, opts = {} } = {}) {
@@ -49,6 +51,10 @@ const ready = (p) => p.waitForSelector('.job-list .role-row').then(() => p.waitF
     ok(await sel.inputValue() === '' && !qp(p).has('sort'), `${lang}: no ?sort=: "${LABELS[lang][0]}" chosen`);
     ok((await p.locator('.sort-select').innerText()).includes(lang === 'en' ? 'Sort' : 'Ordina'), `${lang}: still labelled "Sort"`);
     ok(JSON.stringify(await titles(p)) === JSON.stringify(RECOMMENDED), `${lang}: Recommended: the batch spread out: ` + (await titles(p)).join(' | '));
+    // On the cards: never 3 in a row from one poster while another has a job left.
+    const cos = await p.$$eval('.jobs-list-col > .job-list .role-co', (e) => e.map((x) => x.textContent));
+    ok(cos.length === 12 && !cos.some((c, i) => i >= 2 && c === cos[i - 1] && c === cos[i - 2] && cos.slice(i).some((d) => d !== c)),
+      `${lang}: never more than 2 from one poster in a row while others are left: ` + cos.join(' | '));
     // Every live job matching the filters, asked once, newest first; ranked on the page.
     const asked = log.jobs.filter((s) => /select=/.test(s) && /limit=200/.test(s));
     ok(asked.length >= 1 && asked.every((s) => /order=is_example\.asc,published_at\.desc\.nullslast,created_at\.desc/.test(decodeURIComponent(s))), `${lang}: one question for the whole list, newest first: ` + asked[0]);
@@ -88,7 +94,7 @@ const ready = (p) => p.waitForSelector('.job-list .role-row').then(() => p.waitF
     // Recommended with a filter: the filtered jobs, spread out.
     await p.goto(E + '/jobs?italian=none'); await ready(p);
     const rec = await titles(p);
-    ok(rec.join('|') === 'Maths tutor 1|Maths tutor 2|Maths tutor 3|Weekend barista|Maths tutor 4|Social media helper|Maths tutor 5|Remote researcher|Maths tutor 6|English tutor', 'Recommended + "No Italian needed": ' + rec.join('|'));
+    ok(rec.join('|') === 'Maths tutor 1|Weekend barista|Maths tutor 2|Social media helper|Maths tutor 3|Remote researcher|Maths tutor 4|Maths tutor 5|English tutor|Maths tutor 6', 'Recommended + "No Italian needed": ' + rec.join('|'));
     await p.goto(E + '/jobs?italian=none&sort=newest'); await ready(p);
     ok((await titles(p)).join('|') === 'Maths tutor 1|Maths tutor 2|Maths tutor 3|Maths tutor 4|Maths tutor 5|Maths tutor 6|Weekend barista|English tutor|Social media helper|Remote researcher', 'Newest + "No Italian needed"');
     // A keyword with both.
@@ -119,7 +125,7 @@ const ready = (p) => p.waitForSelector('.job-list .role-row').then(() => p.waitF
     const forYou = await p.$$eval('.home-for-you .role-title', (e) => e.map((x) => x.textContent));
     ok(forYou.join('|') === 'Maths tutor 1|Weekend barista|Maths tutor 2', '"For you": spread out, 3 jobs: ' + forYou.join('|'));
     ok((await p.$$eval('.home-newest .role-title', (e) => e.map((x) => x.textContent))).join('|') === newest.join('|'), 'home, logged in: "Newest jobs" unchanged');
-    ok(log.jobs.some((s) => /italian_level=eq\.none/.test(s) && /limit=6(&|$)/.test(s)), '"For you" asks for the 6 newest matches');
+    ok(log.jobs.some((s) => /italian_level=eq\.none/.test(s) && /limit=200(&|$)/.test(s)), '"For you" asks for every match, as /jobs does');
     await ctx.close(); }
 
   // ---- Saved searches: the badge still counts by posting date, whatever the order

@@ -84,15 +84,23 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   up to 200: no pages, so no job shows twice or never) and, on the page:
   newest first (ties by id); a job that stops being listed within the next
   3 days (72 hours) moves up 3 places, once, never above the top; then each
-  next job is the first of the following 4 whose category and poster
-  (company) both differ from the job before it, else the next one, and no
-  job moves more than 4 places (a job already 4 places down goes next).
-  Nothing random: the same jobs always give the same order. Real listings
+  next job is the first of the following 8 (`SPREAD_WINDOW`) whose
+  category and poster (company) both differ from the job before it, else
+  the next one, and a job already 8 places down goes next, so the spread
+  alone moves no job more than 8 places either way; on top of that, never
+  more than 2 jobs (`SAME_POSTER_RUN`) from the same poster in a row while
+  a job from another poster is still left (the nearest such job, or one in
+  the next 8 that also differs in category). That rule wins over the
+  8-place limit: after a batch of more than about 8 jobs from one poster,
+  jobs from others come up from further down and the batch's last jobs go
+  further down (unit-tested). Nothing random: the same jobs always give
+  the same order. Real listings
   first, each group ranked on its own. "Newest" and "Highest pay" are the
   database's order, untouched; the map shows the same jobs. The home
-  page's "Newest jobs" stays newest first; "For you" is spread out (no
-  ending-soon lift: `forYou()`), from the 6 newest matches
-  (`forYouPool(3)`: the first 3 depend only on those). Saved searches and
+  page's "Newest jobs" stays newest first; "For you" is spread out the same
+  way (no ending-soon lift: `forYou()`), from every match, as /jobs asks
+  for them (up to 200: the poster rule looks at every job left), and shows
+  the first 3. Saved searches and
   the "Saved jobs" number count by `published_at`, never by position.
   Deadlines: `jobs.expires_at` (the "Show until" date, else the database's
   60 days) is when a job stops being listed; `src/lib/dates.js` (imports
