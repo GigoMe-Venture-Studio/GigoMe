@@ -258,9 +258,42 @@ const FADES = [/^linear-gradient\((to left|270deg), /, /^linear-gradient\((to ri
     }
   }
 
+  // ---- 7. No thin line on the hero picture's left edge on scaled screens
+  // (125%, 150%), where the picture starts at a fraction of a pixel: no pixel
+  // column there is darker than both its neighbours. Real lines measured 1.6
+  // to 25 levels (of 255) darker; EDGE_NOISE is well under that.
+  const EDGE_NOISE = 0.5;
+  const reader = await (await b.newContext()).newPage();
+  for (const deviceScaleFactor of [1.25, 1.5]) for (const w of [1280, 1440, 1920]) {
+    const name = `hero edge ${w}px at ${deviceScaleFactor}`;
+    const { ctx, p } = await newPage(b, { viewport: { width: w, height: 900 }, deviceScaleFactor });
+    await p.goto(E + '/'); await p.waitForSelector('.home-newest .job-list .role-row');
+    ok(await loaded(p, '.hero-picture'), name + ': the picture is shown'); await p.waitForTimeout(300);
+    const r = await p.$eval('.hero-picture', (e) => { const x = e.getBoundingClientRect(); return { left: x.left, top: x.top, height: x.height }; });
+    const x = Math.floor(r.left) - 8;
+    const png = await p.screenshot({ clip: { x, y: r.top, width: 16, height: r.height } });
+    const cols = await reader.evaluate(columnBrightness, png.toString('base64'));
+    const dips = cols.slice(1, -1).map((v, i) => Math.min(cols[i], cols[i + 2]) - v);
+    ok(cols.length >= 16 && Math.max(...dips) < EDGE_NOISE, `${name}: no dark line (darkest column by ${Math.max(...dips).toFixed(2)}): ${cols.map((v) => v.toFixed(1)).join(' ')}`);
+    await ctx.close();
+  }
+
   console.log(`${pass} passed, ${fail} failed`);
   await b.close();
 })();
+
+// Runs in the browser: the average brightness (0 to 255) of each pixel column of a PNG.
+async function columnBrightness(base64) {
+  const img = new Image(); img.src = 'data:image/png;base64,' + base64; await img.decode();
+  const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+  const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+  const { data } = g.getImageData(0, 0, c.width, c.height);
+  return Array.from({ length: c.width }, (_, x) => {
+    let sum = 0;
+    for (let y = 0; y < c.height; y++) { const k = (y * c.width + x) * 4; sum += 0.299 * data[k] + 0.587 * data[k + 1] + 0.114 * data[k + 2]; }
+    return sum / c.height;
+  });
+}
 
 // Whether an image arrives and can be drawn.
 function loaded(p, sel) {
