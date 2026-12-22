@@ -893,7 +893,13 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
 - `src/pages/Home.jsx`: hero on the tint (two-tone headline: "Your" / "Il
   tuo", "Le tue" in plum through `<accent>` inside `home.title`'s `<line>`s,
   the only heading with a coloured word; the search as a white card with
-  `--float`; from 1024px a 7/5 split with `HeroArt`; under 768px the
+  `--float`; from 1024px the picture `public/home/hero.webp`
+  (`.hero-picture`, an `<img alt="">` in `.hero-band`, after `.hero`) fills
+  the band's right side edge to edge and fades into the tint on its left
+  and at the bottom; it is only rendered when `useMedia()` says 1024px or
+  more, so phones never download it, and `.hero-text`'s width and the h1's
+  size there (`min(5.4vw, 61px)`) keep the headline on two lines and clear
+  of it; under 768px the
   headline at `--t-page` and only the first intro line, `home.subline`
   (`home.lead` from 768px), so the first job card starts on the first
   screen at 390x844 and 375x667 for logged-out visitors, English and
@@ -901,7 +907,8 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   needed" search that opens `/jobs` with those filters, for logged-in
   students the preferences invitation and "For you" ("Preferences" above),
   the 5 newest live jobs (cards
-  without Save buttons), "Map of current jobs" (`HomeMap`), "How it works"
+  without Save buttons), "Map of current jobs" (`HomeMap`), "Who can post on
+  GigoMe" (`WhoCanPost`, below), "How it works"
   (a tint band: the student steps as `RouteSteps`, the employer block
   beside them from 768px).
   The map section only appears once the newest jobs are shown (none: no
@@ -914,7 +921,17 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   credits). Pins: live on-site jobs with an exact location only
   (`exactlyPlaced()`: an area-only job's point is its area's centre, never
   pinned). A failure (tiles, its jobs, its code: `SectionErrorBoundary`)
-  shows a note in the map's place only. Checked in `home-map.test.js`. Show only real data: no sample
+  shows a note in the map's place only. Checked in `home-map.test.js`.
+  "Who can post on GigoMe" (`WhoCanPost`, `.posters`; always there): two
+  rows, each a picture (`public/home/businesses.webp`, `families.webp`;
+  `alt=""`, `loading="lazy"`), an h3, a sentence and a link: "Local
+  businesses" to /employers, "Families and private people" to /private.
+  From 768px picture and text are side by side (7fr/5fr, the second row
+  flipped) and the picture fades towards its text; on phones the picture is
+  above it, without a fade. The three files in `public/home/` are WebP,
+  1600x1200, under 250 KB (`tests/unit/home-pictures.test.mjs`); where they
+  sit and when they load is checked in `home-map.test.js`.
+  Show only real data: no sample
   listings, ratings, numbers or features that don't exist (the example
   listings from the database are the one exception: badged, never indexed,
   removed before launch). The Feedback
@@ -928,7 +945,7 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   `--plum` #49326A (header bar, footer, the home hero's accent word, route
   lines and stops, secondary buttons), `--purple` #845AB4 (`--accent`:
   primary buttons with white text, 5.1:1; link underlines, checkboxes,
-  focus ring, the pin, selected states), `--lilac` #CCBADE (the hero's area
+  focus ring, the pin, selected states), `--lilac` #CCBADE (`HeroArt`'s area
   circle, selected chips, "No Italian needed"), `--tint` #FAF4FE (=
   `--paper`: hero and bands), graphite, slate, mist, white, gold ("New",
   pending), error. The logo's own purple stays in the logo files only.
@@ -943,12 +960,15 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   a mist hairline and 12px corners; the edge turns plum on hover, nothing
   moves. `src/components/RouteSteps.jsx`: steps that happen in order as a
   plum route with numbered stops (home "How it works", /employers' review
-  steps); only for a real sequence. `src/components/HeroArt.jsx`: the one
-  illustration (home and /employers heroes, from 1024px): a lilac area
+  steps); only for a real sequence. `src/components/HeroArt.jsx`: the
+  /employers hero's illustration (only there, from 1024px): a lilac area
   circle, a plum metro line with three stops and a purple pin. The line
-  runs off both edges of the picture, also on /employers where its height
+  runs off both edges of the picture, although its height
   is capped and the box drawn narrower than the element: it starts and
   ends far outside the viewBox (`tests/unit/hero-art.test.mjs`).
+  Generated pictures are flat illustrations only, never photorealistic and
+  never of people: a visitor must not take a made-up person for a real
+  student, family or business.
   Design rules, checked by `tests/unit/design-rules.test.mjs` (file and
   line of each break): no `gradient(`, `backdrop-filter`, uppercase,
   `@keyframes`, movement on hover, a filled box with a stripe on one edge,
@@ -958,7 +978,11 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   Instrument Serif, Fraunces, Syne), or →, › and » in the translations.
   Named exceptions in the test, each with its reason: the monogram tints
   (`monogram.test.mjs` checks them as palette mixes), the "You are here"
-  dot's halo, the no-JavaScript message; map styles in JS (`JobsMap.jsx`,
+  dot's halo, the no-JavaScript message, and one kind of gradient: the
+  `mask-image` on `.hero-picture`, `.posters-row img` and
+  `.posters-row-flip img` in home.css, because it fades a picture into the
+  page and paints no colour (any other gradient fails, on those rules too);
+  map styles in JS (`JobsMap.jsx`,
   `map.js`, the metro colours) take literal colours. Also no centred
   heroes or body text, no rows of identical icon cards, no stats banners,
   no cards in cards, no coloured stripes on card edges, no emoji, no new

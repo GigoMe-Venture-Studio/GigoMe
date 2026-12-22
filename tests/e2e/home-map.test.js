@@ -8,6 +8,8 @@
 //     area-only job), a tap shows title, company and pay with a link to the
 //     job; example listings are marked and never cover real jobs;
 //   * failures (tiles, the map's jobs, its code) leave the rest of the page working.
+// Then the page's pictures: the hero's (from 1024px only) and the two of "Who
+// can post on GigoMe".
 const { chromium, devices } = require('./lib/browser.js');
 const { mock, JOBS, EXAMPLE_JOBS, ID, login } = require('./lib/mock.js');
 const { stubMap } = require('./lib/stub.js');
@@ -208,8 +210,57 @@ const scrollMapTo = (p, below) => p.evaluate((d) => { const t = document.querySe
     }
   }
 
+  // ---- 6. The pictures: the hero's from 1024px only (phones never download
+  // it), clear of the text and the search card; the two in "Who can post on
+  // GigoMe" load once scrolled to.
+  for (const lang of ['en', 'it']) {
+    for (const w of [320, 375, 768, 1023, 1024, 1100, 1280, 1920]) {
+      const name = `pictures ${lang} ${w}px`;
+      const { ctx, p, reqs, errs } = await newPage(b, { viewport: { width: w, height: 800 }, isMobile: w < 768, hasTouch: w < 768 });
+      await ctx.addInitScript((l) => { try { localStorage.setItem('gigome-lang', l); } catch (e) { /* private mode */ } }, lang);
+      await p.goto(E + '/'); await p.waitForSelector('.home-newest .job-list .role-row'); await p.waitForTimeout(400);
+      const asked = reqs.some((u) => u.endsWith('/home/hero.webp'));
+      if (w < 1024) ok(!asked && await p.locator('.hero-picture').count() === 0, name + ': no hero picture, nothing downloaded for it');
+      else {
+        ok(asked && await loaded(p, '.hero-picture'), name + ': the hero picture is downloaded and shown');
+        const r = await p.evaluate(() => {
+          const box = (e) => e.getBoundingClientRect();
+          // The words themselves, not their full-width boxes.
+          const words = (e) => { const g = document.createRange(); g.selectNodeContents(e); return g.getBoundingClientRect(); };
+          const pic = box(document.querySelector('.hero-picture')), band = box(document.querySelector('.hero-band'));
+          const h1 = document.querySelector('.hero h1');
+          return { left: pic.left, text: Math.max(...['.hero h1', '.hero-lead', '.hero-note'].map((s) => words(document.querySelector(s)).right)), card: box(document.querySelector('.hero-search')).right,
+            fills: Math.abs(pic.top - band.top) < 1 && Math.abs(pic.bottom - band.bottom) < 1 && Math.abs(pic.right - innerWidth) < 1,
+            lines: Math.round(box(h1).height / parseFloat(getComputedStyle(h1).lineHeight)) };
+        });
+        ok(r.text <= r.left && r.card <= r.left, `${name}: the picture starts right of the text and the search card (${Math.round(r.text)}, ${Math.round(r.card)} <= ${Math.round(r.left)})`);
+        ok(r.fills, name + ": the picture fills the hero's height, up to the right edge");
+        ok(r.lines === 2, `${name}: the headline is on two lines (${r.lines})`);
+      }
+      // The section: after the map, before "How it works"; its pictures and links.
+      ok(await p.evaluate(() => { const y = (s) => document.querySelector(s).getBoundingClientRect().top; return y('.home-map') < y('.posters') && y('.posters') < y('.how'); }), name + ': "Who can post" sits between the map and "How it works"');
+      for (const [i, file] of ['businesses', 'families'].entries()) {
+        const row = p.locator('.posters-row').nth(i);
+        await row.scrollIntoViewIfNeeded();
+        ok(await row.locator('img').getAttribute('src') === `/home/${file}.webp` && await loaded(p, `.posters-row img[src="/home/${file}.webp"]`), `${name}: ${file}.webp loads`);
+        const r = await row.evaluate((e) => { const a = e.querySelector('img').getBoundingClientRect(), t = e.querySelector('.posters-text').getBoundingClientRect(); return { a: { l: a.left, r: a.right, b: a.bottom }, t: { l: t.left, r: t.right, y: t.top }, mask: getComputedStyle(e.querySelector('img')).maskImage }; });
+        if (w < 768) ok(r.a.b <= r.t.y && r.mask === 'none', `${name}: ${file}: picture above the text, no fade`);
+        else ok((i ? r.t.r <= r.a.l : r.a.r <= r.t.l) && r.mask.includes(i ? 'to right' : 'to left'), `${name}: ${file}: picture on the ${i ? 'right' : 'left'}, fading towards the text: ${r.mask}`);
+      }
+      ok(await p.$$eval('.posters-row a', (e) => e.map((x) => x.getAttribute('href')).join()) === '/employers,/private', name + ': links to /employers and /private');
+      ok(!(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth)), name + ': no sideways scroll');
+      ok(errs.length === 0, `${name}: no page errors: ${errs.join(' | ')}`);
+      await ctx.close();
+    }
+  }
+
   console.log(`${pass} passed, ${fail} failed`);
   await b.close();
 })();
+
+// Whether an image arrives and can be drawn.
+function loaded(p, sel) {
+  return p.waitForFunction((s) => { const i = document.querySelector(s); return i && i.complete && i.naturalWidth === 1600; }, sel, { timeout: 10000 }).then(() => true, () => false);
+}
 
 function reqs_has(list, re) { return list.some((u) => re.test(u)); }

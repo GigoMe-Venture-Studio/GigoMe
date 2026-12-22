@@ -1,14 +1,19 @@
 /* Home page, mobile first. The /employers hero reuses .hero-art. */
 
-/* Hero: on the tint, left-aligned; from 1024px text and search on the left
-   (7 parts), the illustration on the right (5). */
-.hero-band { background: var(--paper); }
+/* Hero: on the tint, left-aligned; from 1024px a picture fills the band's
+   right side, edge to edge, and fades into the tint on its left and at the
+   bottom. It starts right of the text at every width (home-map.test.js). */
+.hero-band { position: relative; background: var(--paper); }
 .hero { display: grid; grid-template-columns: minmax(0, 1fr); padding-top: var(--s7); padding-bottom: var(--s8); }
 @media (max-width: 359px) { .hero { padding-bottom: var(--s7); } }
 @media (min-width: 1024px) {
-  .hero { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); column-gap: var(--s7); align-items: center; padding-top: var(--s8); padding-bottom: 80px; }
+  .hero { padding-top: var(--s8); padding-bottom: 80px; }
+  /* Above the picture: a scrollbar (counted in vw, not in %) can bring their
+     edges a few pixels over each other. */
+  .hero-text { position: relative; z-index: 1; max-width: min(640px, 61vw - 2 * var(--gutter)); }
 }
 .hero h1 { font-size: var(--t-hero); font-weight: 700; line-height: 1.05; color: var(--graphite); }
+@media (min-width: 1024px) { .hero h1 { font-size: min(5.4vw, 61px); } }
 .hero-line { display: block; }
 .hero-accent { color: var(--plum); }
 .hero-lead { font-size: 18px; color: var(--muted); margin-top: var(--s5); max-width: 60ch; }
@@ -49,7 +54,17 @@
   .hero-search .btn { grid-column: 2; }
 }
 
-/* The illustration: only from 1024px. */
+/* The picture (only rendered from 1024px). Its mask, like the ones on the
+   "Who can post" pictures below, is the one gradient allowed
+   (design-rules.test.mjs): it fades the picture and paints no colour. */
+.hero-picture {
+  position: absolute; top: 0; right: 0; height: 100%; width: calc(100% - max(59%, 50% + 96px));
+  object-fit: cover; object-position: 50% 60%;
+  mask-image: linear-gradient(to right, transparent, black 38%), linear-gradient(to top, transparent, black 16%);
+  mask-composite: intersect;
+}
+
+/* The /employers hero's illustration (HeroArt): only from 1024px. */
 .hero-art { display: none; }
 @media (min-width: 1024px) { .hero-art { display: block; width: 100%; max-width: 480px; height: auto; justify-self: end; overflow: hidden; } }
 .hero-art-area { fill: var(--lilac); }
@@ -93,3 +108,19 @@
 .home-map-note { padding: var(--s4); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--paper); font-size: 14px; }
 @media (min-width: 768px) { .home-map .jobs-map { height: 440px; } }
 .how .how-more { margin-top: var(--s2); }
+
+/* "Who can post on GigoMe": a picture and a text per row, side by side from
+   768px (the second row flipped), each picture fading towards its text. */
+.posters { padding-top: var(--s5); padding-bottom: var(--s8); }
+.posters-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); margin-top: var(--s6); }
+.posters-row img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; border-radius: var(--r-md); }
+.posters-text p { margin-top: var(--s2); color: var(--muted); }
+@media (min-width: 1024px) { .posters-text h3 { font-size: var(--t-section); } }
+.posters-link { display: inline-block; margin-top: var(--s4); font-weight: 600; }
+@media (min-width: 768px) {
+  .posters-row { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); column-gap: var(--s7); align-items: center; }
+  .posters-row-flip { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
+  .posters-row-flip .posters-text { order: -1; }
+  .posters-row img { mask-image: linear-gradient(to left, transparent, black 18%); }
+  .posters-row-flip img { mask-image: linear-gradient(to right, transparent, black 18%); }
+}

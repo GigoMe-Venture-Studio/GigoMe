@@ -1263,6 +1263,13 @@ Dettagli pratici:
 / (home page),home.mapErrorNote,The map can't be shown right now. Every job is in the job list.,Al momento non è possibile mostrare la mappa. Tutte le offerte sono nell'elenco.
 / (home page),home.mapTitle,Map of current jobs,Mappa delle offerte attuali
 / (home page),home.mapLead,"Jobs with an exact address. Jobs that show only their area, and remote jobs, are in the <link>job list</link>.","Offerte con un indirizzo esatto. Quelle che mostrano solo la zona, e quelle da remoto, sono nell'<link>elenco delle offerte</link>."
+/ (home page),home.postersTitle,Who can post on GigoMe,Chi può pubblicare su GigoMe
+/ (home page),home.businessTitle,Local businesses,Attività locali
+/ (home page),home.businessText,"Cafés, restaurants, shops, tutoring companies. Listing a job is free, and students apply directly to the business.","Bar, ristoranti, negozi, società di ripetizioni. Pubblicare un'offerta è gratis e gli studenti si candidano direttamente presso l'attività."
+/ (home page),home.businessLink,Post a job as a business,Pubblica un'offerta come azienda
+/ (home page),home.familyTitle,Families and private people,Famiglie e privati
+/ (home page),home.familyText,"A tutor, a babysitter, someone to walk the dog or help at a party. Listings show a first name and an area, never the address.","Ripetizioni, babysitting, una passeggiata con il cane o una mano a una festa. Le offerte mostrano nome e zona, mai l'indirizzo."
+/ (home page),home.familyLink,Post as a private person,Pubblica come privato
 /how-it-works,how.title,How GigoMe works,Come funziona GigoMe
 /how-it-works,how.lead,"GigoMe lists paid part-time jobs and gigs in Milan for university students, and you can filter for jobs that need no Italian. You find a job here, then contact the employer directly: GigoMe isn't part of the application or the work.","GigoMe pubblica lavori part-time e lavoretti retribuiti a Milano per studenti universitari, e puoi filtrare le offerte in cui l'italiano non è richiesto. Trovi un'offerta qui, poi contatti direttamente il datore di lavoro: GigoMe non partecipa alla candidatura né al lavoro."
 /how-it-works,how.aside,Some jobs mean meeting an employer at an address. <link>Read Staying safe</link>.,Per alcune offerte devi incontrare un datore di lavoro a un indirizzo. <link>Leggi la pagina Sicurezza</link>.

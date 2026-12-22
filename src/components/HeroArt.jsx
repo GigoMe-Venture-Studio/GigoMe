@@ -1,4 +1,4 @@
-// The home and /employers heroes' picture (from 1024px, decoration only): a
+// The /employers hero's picture (from 1024px, decoration only): a
 // simplified piece of GigoMe's own map. A lilac area circle (like the circle
 // on job pages for jobs shown by area only), a plum metro line with three
 // stops running off both edges, and a purple job pin standing on it.
