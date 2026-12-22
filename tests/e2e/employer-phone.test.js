@@ -98,7 +98,9 @@ const path = (p) => { const u = new URL(p.url()); return u.pathname + u.search +
     await p.goto(`${E}/employers`); await p.waitForSelector('.employers-login input[name=email]'); await p.waitForTimeout(200);
     if (w === 1280) await p.click('.main-nav a[href="/jobs"]');
     else { await p.click('#menu-btn'); await p.click('.menu-panel a[href="/jobs"]'); }
-    await p.waitForURL('**/jobs'); await p.waitForTimeout(200);
+    await p.waitForURL('**/jobs');
+    // Its colour fades in over 150ms once /jobs is on the page, later on a slow machine.
+    await p.waitForFunction((s) => getComputedStyle(document.querySelector(s)).backgroundColor === 'rgb(255, 255, 255)', HEADER_BTN, { timeout: 5000 }).catch(() => {});
     ok(await p.locator(HEADER_BTN).getAttribute('class') === 'btn btn-pill' && await filledWhite(p), `${at}: from /employers to /jobs in the app, filled again`);
     await ctx.close();
   }

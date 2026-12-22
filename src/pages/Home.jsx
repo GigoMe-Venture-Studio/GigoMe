@@ -1,7 +1,6 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import JobCard from '../components/JobCard.jsx';
-import HeroArt from '../components/HeroArt.jsx';
 import RouteSteps from '../components/RouteSteps.jsx';
 import { SectionErrorBoundary } from '../components/ErrorBoundary.jsx';
 import { supabase } from '../lib/supabase.js';
@@ -37,6 +36,8 @@ export default function Home() {
   // and under them on phones, so the first job is on the first screen there.
   const { nudge, forYou } = useStudentHome();
   const wide = useMedia(WIDE);
+  // Only rendered where it shows, so phones never download it.
+  const heroPicture = useMedia(HERO_PICTURE);
   return (
     <main>
       <DeletedNotice />
@@ -48,8 +49,8 @@ export default function Home() {
             <p className="hero-note">{t('home.lead')}</p>
             <HeroSearch />
           </div>
-          <HeroArt />
         </section>
+        {heroPicture && <img className="hero-picture" src="/home/hero.webp" alt="" width="1600" height="1200" />}
       </div>
 
       {wide && nudge}
@@ -65,6 +66,8 @@ export default function Home() {
       {!wide && nudge}
 
       {newestShown && <HomeMap />}
+
+      <WhoCanPost />
 
       <div className="band how-band">
         <section className="wrap how" aria-labelledby="how-title">
@@ -90,6 +93,35 @@ export default function Home() {
         </section>
       </div>
     </main>
+  );
+}
+
+// "Who can post on GigoMe": businesses, then families and private people, each
+// a picture and a short text with a link to where they sign up. From 768px the
+// picture is beside its text, on the other side in the second row; on phones
+// it is above. The pictures are decoration (alt="") and load when near.
+function WhoCanPost() {
+  const t = useT();
+  return (
+    <section className="wrap posters" aria-labelledby="posters-title">
+      <h2 className="section-title" id="posters-title">{t('home.postersTitle')}</h2>
+      <div className="posters-row">
+        <img src="/home/businesses.webp" alt="" width="1600" height="1200" loading="lazy" />
+        <div className="posters-text">
+          <h3>{t('home.businessTitle')}</h3>
+          <p>{t('home.businessText')}</p>
+          <Link className="posters-link" to="/employers">{t('home.businessLink')}</Link>
+        </div>
+      </div>
+      <div className="posters-row posters-row-flip">
+        <img src="/home/families.webp" alt="" width="1600" height="1200" loading="lazy" />
+        <div className="posters-text">
+          <h3>{t('home.familyTitle')}</h3>
+          <p>{t('home.familyText')}</p>
+          <Link className="posters-link" to="/private">{t('home.familyLink')}</Link>
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -172,6 +204,7 @@ function HeroSearch() {
 // they have one with a value (above "Newest jobs"). Logged out and company
 // accounts get nothing here, and nothing is asked for them.
 const WIDE = '(min-width: 768px)';
+const HERO_PICTURE = '(min-width: 1024px)';
 function useStudentHome() {
   const { session } = useSession();
   const userId = session ? session.user.id : null;

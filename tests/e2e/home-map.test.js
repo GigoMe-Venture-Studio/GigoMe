@@ -8,6 +8,8 @@
 //     area-only job), a tap shows title, company and pay with a link to the
 //     job; example listings are marked and never cover real jobs;
 //   * failures (tiles, the map's jobs, its code) leave the rest of the page working.
+// Then the page's pictures: the hero's (from 1024px only) and the two of "Who
+// can post on GigoMe".
 const { chromium, devices } = require('./lib/browser.js');
 const { mock, JOBS, EXAMPLE_JOBS, ID, login } = require('./lib/mock.js');
 const { stubMap } = require('./lib/stub.js');
@@ -37,6 +39,10 @@ async function newPage(b, dev, mockOpts = {}, { stub = true } = {}) {
 const mapReqs = (reqs) => reqs.filter((u) => MAP_REQ.test(u));
 // Scrolls so the top of the map box sits `below` px under the bottom of the screen.
 const scrollMapTo = (p, below) => p.evaluate((d) => { const t = document.querySelector('.home-map-box').getBoundingClientRect().top + scrollY; window.scrollTo(0, t - innerHeight - d); }, below);
+
+// The two rows' fades, towards the left and the right: the build may write
+// the direction as an angle.
+const FADES = [/^linear-gradient\((to left|270deg), /, /^linear-gradient\((to right|90deg), /];
 
 (async () => {
   const b = await chromium.launch();
@@ -208,8 +214,90 @@ const scrollMapTo = (p, below) => p.evaluate((d) => { const t = document.querySe
     }
   }
 
+  // ---- 6. The pictures: the hero's from 1024px only (phones never download
+  // it), clear of the text and the search card; the two in "Who can post on
+  // GigoMe" load once scrolled to.
+  for (const lang of ['en', 'it']) {
+    for (const w of [320, 375, 768, 1023, 1024, 1100, 1280, 1920]) {
+      const name = `pictures ${lang} ${w}px`;
+      const { ctx, p, reqs, errs } = await newPage(b, { viewport: { width: w, height: 800 }, isMobile: w < 768, hasTouch: w < 768 });
+      await ctx.addInitScript((l) => { try { localStorage.setItem('gigome-lang', l); } catch (e) { /* private mode */ } }, lang);
+      await p.goto(E + '/'); await p.waitForSelector('.home-newest .job-list .role-row'); await p.waitForTimeout(400);
+      const asked = reqs.some((u) => u.endsWith('/home/hero.webp'));
+      if (w < 1024) ok(!asked && await p.locator('.hero-picture').count() === 0, name + ': no hero picture, nothing downloaded for it');
+      else {
+        ok(asked && await loaded(p, '.hero-picture'), name + ': the hero picture is downloaded and shown');
+        const r = await p.evaluate(() => {
+          const box = (e) => e.getBoundingClientRect();
+          // The words themselves, not their full-width boxes.
+          const words = (e) => { const g = document.createRange(); g.selectNodeContents(e); return g.getBoundingClientRect(); };
+          const pic = box(document.querySelector('.hero-picture')), band = box(document.querySelector('.hero-band'));
+          const h1 = document.querySelector('.hero h1');
+          return { left: pic.left, text: Math.max(...['.hero h1', '.hero-lead', '.hero-note'].map((s) => words(document.querySelector(s)).right)), card: box(document.querySelector('.hero-search')).right,
+            fills: Math.abs(pic.top - band.top) < 1 && Math.abs(pic.bottom - band.bottom) < 1 && Math.abs(pic.right - innerWidth) < 1,
+            lines: Math.round(box(h1).height / parseFloat(getComputedStyle(h1).lineHeight)) };
+        });
+        ok(r.text <= r.left && r.card <= r.left, `${name}: the picture starts right of the text and the search card (${Math.round(r.text)}, ${Math.round(r.card)} <= ${Math.round(r.left)})`);
+        ok(r.fills, name + ": the picture fills the hero's height, up to the right edge");
+        ok(r.lines === 2, `${name}: the headline is on two lines (${r.lines})`);
+      }
+      // The section: after the map, before "How it works"; its pictures and links.
+      ok(await p.evaluate(() => { const y = (s) => document.querySelector(s).getBoundingClientRect().top; return y('.home-map') < y('.posters') && y('.posters') < y('.how'); }), name + ': "Who can post" sits between the map and "How it works"');
+      for (const [i, file] of ['businesses', 'families'].entries()) {
+        const row = p.locator('.posters-row').nth(i);
+        await row.scrollIntoViewIfNeeded();
+        ok(await row.locator('img').getAttribute('src') === `/home/${file}.webp` && await loaded(p, `.posters-row img[src="/home/${file}.webp"]`), `${name}: ${file}.webp loads`);
+        const r = await row.evaluate((e) => { const a = e.querySelector('img').getBoundingClientRect(), t = e.querySelector('.posters-text').getBoundingClientRect(); return { a: { l: a.left, r: a.right, b: a.bottom }, t: { l: t.left, r: t.right, y: t.top }, mask: getComputedStyle(e.querySelector('img')).maskImage }; });
+        if (w < 768) ok(r.a.b <= r.t.y && r.mask === 'none', `${name}: ${file}: picture above the text, no fade`);
+        else ok((i ? r.t.r <= r.a.l : r.a.r <= r.t.l) && FADES[i].test(r.mask), `${name}: ${file}: picture on the ${i ? 'right' : 'left'}, fading towards the text: ${r.mask}`);
+      }
+      ok(await p.$$eval('.posters-row a', (e) => e.map((x) => x.getAttribute('href')).join()) === '/employers,/private', name + ': links to /employers and /private');
+      ok(!(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth)), name + ': no sideways scroll');
+      ok(errs.length === 0, `${name}: no page errors: ${errs.join(' | ')}`);
+      await ctx.close();
+    }
+  }
+
+  // ---- 7. No thin line on the hero picture's left edge on scaled screens
+  // (125%, 150%), where the picture starts at a fraction of a pixel: no pixel
+  // column there is darker than both its neighbours. Real lines measured 1.6
+  // to 25 levels (of 255) darker; EDGE_NOISE is well under that.
+  const EDGE_NOISE = 0.5;
+  const reader = await (await b.newContext()).newPage();
+  for (const deviceScaleFactor of [1.25, 1.5]) for (const w of [1280, 1440, 1920]) {
+    const name = `hero edge ${w}px at ${deviceScaleFactor}`;
+    const { ctx, p } = await newPage(b, { viewport: { width: w, height: 900 }, deviceScaleFactor });
+    await p.goto(E + '/'); await p.waitForSelector('.home-newest .job-list .role-row');
+    ok(await loaded(p, '.hero-picture'), name + ': the picture is shown'); await p.waitForTimeout(300);
+    const r = await p.$eval('.hero-picture', (e) => { const x = e.getBoundingClientRect(); return { left: x.left, top: x.top, height: x.height }; });
+    const x = Math.floor(r.left) - 8;
+    const png = await p.screenshot({ clip: { x, y: r.top, width: 16, height: r.height } });
+    const cols = await reader.evaluate(columnBrightness, png.toString('base64'));
+    const dips = cols.slice(1, -1).map((v, i) => Math.min(cols[i], cols[i + 2]) - v);
+    ok(cols.length >= 16 && Math.max(...dips) < EDGE_NOISE, `${name}: no dark line (darkest column by ${Math.max(...dips).toFixed(2)}): ${cols.map((v) => v.toFixed(1)).join(' ')}`);
+    await ctx.close();
+  }
+
   console.log(`${pass} passed, ${fail} failed`);
   await b.close();
 })();
+
+// Runs in the browser: the average brightness (0 to 255) of each pixel column of a PNG.
+async function columnBrightness(base64) {
+  const img = new Image(); img.src = 'data:image/png;base64,' + base64; await img.decode();
+  const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+  const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+  const { data } = g.getImageData(0, 0, c.width, c.height);
+  return Array.from({ length: c.width }, (_, x) => {
+    let sum = 0;
+    for (let y = 0; y < c.height; y++) { const k = (y * c.width + x) * 4; sum += 0.299 * data[k] + 0.587 * data[k + 1] + 0.114 * data[k + 2]; }
+    return sum / c.height;
+  });
+}
+
+// Whether an image arrives and can be drawn.
+function loaded(p, sel) {
+  return p.waitForFunction((s) => { const i = document.querySelector(s); return i && i.complete && i.naturalWidth === 1600; }, sel, { timeout: 10000 }).then(() => true, () => false);
+}
 
 function reqs_has(list, re) { return list.some((u) => re.test(u)); }

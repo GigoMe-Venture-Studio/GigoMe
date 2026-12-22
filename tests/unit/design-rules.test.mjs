@@ -27,6 +27,24 @@ const SHADOW_EXCEPTIONS = [
   { file: 'src/styles/jobs.css', match: /\.you-dot/, why: 'the map\'s "You are here" dot: a halo so it reads on any tile' }
 ];
 
+// The one exception to "no gradients": the masks that fade the home page's
+// pictures into the page. A mask only hides part of a picture and paints no
+// colour. Only mask-image, only on these rules of home.css, and only fades of
+// this shape; any other gradient fails.
+const FADE_FILE = 'src/styles/home.css';
+const FADE_RULES = ['.hero-picture', '.posters-row img', '.posters-row-flip img'];
+const FADE = 'linear-gradient\\(to (?:left|right|top|bottom), transparent, black \\d+%\\)';
+const FADE_DECLARATION = new RegExp(`(^|[;\\s])mask-image:\\s*${FADE}(?:,\\s*${FADE})*\\s*(?=;|$)`);
+
+// The line numbers of the gradients in a CSS file (comments blanked out)
+// that aren't one of those fades.
+function gradientLines(file, css) {
+  const text = file !== FADE_FILE ? css : css.replace(/([^{};]+)\{([^{}]*)\}/g, (rule, sel) =>
+    FADE_RULES.includes(sel.trim()) ? rule.replace(/\{([^{}]*)\}/, (body) =>
+      '{' + body.slice(1, -1).replace(FADE_DECLARATION, (d) => d.replace(/[^\n]/g, ' ')) + '}') : rule);
+  return text.split('\n').flatMap((l, i) => (/gradient\(/.test(l) ? [i + 1] : []));
+}
+
 // Lines of a file with their numbers, comments blanked out (CSS and JS).
 function lines(file) {
   const text = read(file).replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '));
@@ -56,8 +74,8 @@ test('CSS: no gradients, blur, uppercase, keyframes, hover movement, stray fonts
   found.length = 0;
   const [tokStart, tokEnd] = tokenBlock();
   for (const file of CSS) {
+    for (const n of gradientLines(file, lines(file).map(({ l }) => l).join('\n'))) flag(file, n, 'gradient');
     for (const { n, l, sel } of withSelectors(file)) {
-      if (/gradient\(/.test(l)) flag(file, n, 'gradient');
       if (/backdrop-filter/.test(l)) flag(file, n, 'backdrop-filter');
       if (/text-transform:\s*uppercase/.test(l)) flag(file, n, 'text-transform: uppercase');
       if (/@keyframes/.test(l)) flag(file, n, '@keyframes');
@@ -80,6 +98,24 @@ test('CSS: no gradients, blur, uppercase, keyframes, hover movement, stray fonts
     }
   }
   assert.deepEqual(found, []);
+});
+
+test('CSS: the picture fades are the only gradients let through', () => {
+  const fade = 'mask-image: linear-gradient(to right, transparent, black 38%)';
+  const flagged = (css, file = FADE_FILE) => gradientLines(file, css).length;
+  for (const sel of FADE_RULES) {
+    assert.equal(flagged(`${sel} { ${fade}; }`), 0, sel);
+    assert.equal(flagged(`@media (min-width: 768px) {\n  ${sel} { ${fade}; }\n}`), 0, sel + ' in a media query');
+    assert.equal(flagged(`${sel} { ${fade}, linear-gradient(to top, transparent, black 16%); mask-composite: intersect; }`), 0, sel + ', two fades');
+    // The same rules with a gradient that paints, alone or next to a fade.
+    assert.equal(flagged(`${sel} { background: linear-gradient(to right, transparent, black 38%); }`), 1, sel + ' background');
+    assert.equal(flagged(`${sel} {\n  ${fade};\n  background-image: linear-gradient(to right, transparent, black 38%);\n}`), 1, sel + ' fade and background');
+    assert.equal(flagged(`${sel} { mask-image: radial-gradient(black, transparent); }`), 1, sel + ' another shape');
+    assert.equal(flagged(`${sel} { ${fade}; }`, 'src/styles/site.css'), 1, sel + ' in another file');
+  }
+  for (const sel of ['.hero', '.hero-band', '.posters-row', '.posters-row img:hover', '.hero-picture, .hero', '.role-row .hero-picture']) {
+    assert.equal(flagged(`${sel} { ${fade}; }`), 1, sel);
+  }
 });
 
 const BANNED_FONTS = /\b(Inter|Roboto|Geist|Space Grotesk|Instrument Serif|Fraunces|Syne)\b/;
