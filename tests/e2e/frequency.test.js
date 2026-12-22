@@ -97,6 +97,8 @@ const jobs = JOBS.map((j) => (j.title === 'Event host' ? { ...j, start_date: '20
   // ---- Job form: required to submit, the date label switch, the preview
   for (const lang of ['en', 'it']) {
     const ctx = await b.newContext(desk);
+    // The form refuses a one-off date in the past: a fixed day, before the date typed below.
+    await ctx.clock.setFixedTime(new Date('2026-12-10T10:00:00Z'));
     const { log } = await emock(ctx, { company: { name: 'Nebbia', status: 'approved' } }); await stubMap(ctx, {}); const p = await ctx.newPage();
     await employerLogin(p, E); await toLang(p, lang); await p.goto(E + '/dashboard/jobs/new'); await p.waitForSelector('input[name=frequency]'); await p.waitForTimeout(300);
     const L = lang === 'en'

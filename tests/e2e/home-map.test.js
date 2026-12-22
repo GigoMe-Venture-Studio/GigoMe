@@ -40,6 +40,10 @@ const mapReqs = (reqs) => reqs.filter((u) => MAP_REQ.test(u));
 // Scrolls so the top of the map box sits `below` px under the bottom of the screen.
 const scrollMapTo = (p, below) => p.evaluate((d) => { const t = document.querySelector('.home-map-box').getBoundingClientRect().top + scrollY; window.scrollTo(0, t - innerHeight - d); }, below);
 
+// The two rows' fades, towards the left and the right: the build may write
+// the direction as an angle.
+const FADES = [/^linear-gradient\((to left|270deg), /, /^linear-gradient\((to right|90deg), /];
+
 (async () => {
   const b = await chromium.launch();
 
@@ -245,7 +249,7 @@ const scrollMapTo = (p, below) => p.evaluate((d) => { const t = document.querySe
         ok(await row.locator('img').getAttribute('src') === `/home/${file}.webp` && await loaded(p, `.posters-row img[src="/home/${file}.webp"]`), `${name}: ${file}.webp loads`);
         const r = await row.evaluate((e) => { const a = e.querySelector('img').getBoundingClientRect(), t = e.querySelector('.posters-text').getBoundingClientRect(); return { a: { l: a.left, r: a.right, b: a.bottom }, t: { l: t.left, r: t.right, y: t.top }, mask: getComputedStyle(e.querySelector('img')).maskImage }; });
         if (w < 768) ok(r.a.b <= r.t.y && r.mask === 'none', `${name}: ${file}: picture above the text, no fade`);
-        else ok((i ? r.t.r <= r.a.l : r.a.r <= r.t.l) && r.mask.includes(i ? 'to right' : 'to left'), `${name}: ${file}: picture on the ${i ? 'right' : 'left'}, fading towards the text: ${r.mask}`);
+        else ok((i ? r.t.r <= r.a.l : r.a.r <= r.t.l) && FADES[i].test(r.mask), `${name}: ${file}: picture on the ${i ? 'right' : 'left'}, fading towards the text: ${r.mask}`);
       }
       ok(await p.$$eval('.posters-row a', (e) => e.map((x) => x.getAttribute('href')).join()) === '/employers,/private', name + ': links to /employers and /private');
       ok(!(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth)), name + ': no sideways scroll');
