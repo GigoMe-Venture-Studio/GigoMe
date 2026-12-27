@@ -58,8 +58,8 @@ esac
 `);
   // A real key pair. The test must know the private key to paste it back, so
   // only "make one" is a stand-in: working out the public key is the real age.
-  const [, , KEY] = run('age-keygen', []).out.split('\n').filter((l) => !l.startsWith('Public key'));
-  assert.match(KEY, /^AGE-SECRET-KEY-1/);
+  const [, , KEY] = run('age-keygen', ['-pq']).out.split('\n').filter((l) => !l.startsWith('Public key'));
+  assert.match(KEY, /^AGE-SECRET-KEY-PQ-1/);
   const front = join(box, 'bin');
   mkdirSync(front);
   const realKeygen = run('/usr/bin/which', ['age-keygen']).out.trim();

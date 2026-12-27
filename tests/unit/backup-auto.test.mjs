@@ -48,8 +48,8 @@ const PASSWORD = 'm0nthly@%41&"x$\\y é[*]\'z';
 const ID = 'monthlytestprojectid';
 const HOST = 'aws-9-eu-central-9.pooler.supabase.com';
 const STRING = `postgresql://postgres.${ID}:[YOUR-PASSWORD]@${HOST}:5432/postgres`;
-const KEY = 'AGE-SECRET-KEY-1' + 'QPZRY9X8GF2TVDW0S3JN54KHCE6MUA7L'.repeat(2).slice(0, 58);
-const KEY2 = 'AGE-SECRET-KEY-1' + 'L7AUM6ECHK45NJ3S0WDVT2FG8X9YRZPQ'.repeat(2).slice(0, 58);
+const KEY = 'AGE-SECRET-KEY-PQ-1' + 'QPZRY9X8GF2TVDW0S3JN54KHCE6MUA7L'.repeat(2).slice(0, 58);
+const KEY2 = 'AGE-SECRET-KEY-PQ-1' + 'L7AUM6ECHK45NJ3S0WDVT2FG8X9YRZPQ'.repeat(2).slice(0, 58);
 const hex = (s) => Buffer.from(s).toString('hex');
 const SECRETS = [PASSWORD, encodeURIComponent(PASSWORD), hex(PASSWORD), KEY, KEY2, ID, HOST];
 
@@ -112,15 +112,18 @@ esac
 } > "$file"
 exit 0
 `);
-const publicKey = `public() { case $1 in AGE-SECRET-KEY-1*) echo "age1$(printf %s "$1" | cksum | tr -d ' ')" ;; *) return 1 ;; esac; }\n`;
+// As long as real ones: almost 2000 characters.
+const publicKey = `public() { case $1 in AGE-SECRET-KEY-PQ-1*) printf 'age1pq1%01950d\\n' "$(printf %s "$1" | cksum | tr -d ' ')" ;; *) return 1 ;; esac; }\n`;
 tool('age-keygen', look + publicKey + `
 if [ "$1" = -y ]; then IFS= read -r key; public "$key"; exit; fi
+[ "$FAKE_AGE" != old ] || { echo 'flag provided but not defined: -pq' >&2; exit 2; }
+[ "$*" = -pq ] || exit 2
 echo "Public key: $(public "$FAKE_KEY")" >&2
 printf '# created: today\\n# public key: %s\\n%s\\n' "$(public "$FAKE_KEY")" "$FAKE_KEY"
 `);
 tool('age', look + publicKey + `
 case "$1 $2" in
-  '-r '*) { printf 'age-encryption.org/v1\\n-> X25519 stand-in\\n%s\\n' "$2"; [ "$FAKE_AGE" = fail ] && exit 1; base64 < "$5"; } > "$4" ;;
+  '-r '*) { printf 'age-encryption.org/v1\\n-> mlkem768x25519 stand-in\\n%s\\n' "$2"; [ "$FAKE_AGE" = fail ] && exit 1; base64 < "$5"; } > "$4" ;;
   '-d -i')
     IFS= read -r key; shift 3
     out=/dev/stdout; [ "$1" = -o ] && { out=$2; shift 2; }
@@ -279,7 +282,7 @@ test('the first setup makes a backup and says Done; nothing secret is anywhere b
   for (const f of ['backup-auto.sh', 'backup-common.sh', 'backup-monthly.sh']) {
     assert.equal(read(join(app, f)), read(here('../../scripts/' + f)), f);
   }
-  assert.match(read(join(app, 'public-key')), /^age1\d+\n$/);
+  assert.match(read(join(app, 'public-key')), /^age1pq1\d{1950}\n$/);
   for (const [path, mode] of [[app, 0o700], [folder, 0o700], [join(app, 'public-key'), 0o600], [join(folder, backups()[0]), 0o600]]) {
     assert.equal(statSync(path).mode & 0o777, mode, path);
   }
@@ -339,6 +342,10 @@ test('a wrong password or a wrong key at the setup changes nothing, also when th
     assert.deepEqual(readdirSync(home), []);
     assert.ok(!existsSync(files.keychain) && !existsSync(files.loaded));
   }
+  const old = setUp({ answers: setupAnswers.slice(0, 2), more: { FAKE_AGE: 'old' } });
+  assert.equal(old.code, 1);
+  assert.match(old.screen, /Couldn't make a key pair\. In Terminal, run "brew upgrade age"/);
+  assert.deepEqual(readdirSync(home), []);
   setUpWell();
   const before = [read(files.keychain), read(plist), read(join(app, 'public-key')), months().join()];
   assert.equal(setUp({ answers: wrongPassword }).code, 1);

@@ -165,11 +165,13 @@ if [ -s "$APP/public-key" ]; then
 fi
 
 if [ -z "$KEY" ]; then
-  KEY=$(age-keygen 2>/dev/null)
+  # -pq: the kind of key that age makes by default since 1.4.0. It warns about
+  # the older kind and says that later versions won't encrypt with it.
+  KEY=$(age-keygen -pq 2>/dev/null)
   KEY=${KEY##*"$NL"}
   PUBLIC=$(public_key_of "$KEY")
   case $KEY$PUBLIC in
-    AGE-SECRET-KEY-1*age1*) ;;
+    AGE-SECRET-KEY-PQ-1*age1pq1*) ;;
     *) stop "Couldn't make a key pair. In Terminal, run \"brew upgrade age\", then start this script again. Nothing was changed." ;;
   esac
   # On the Terminal's second screen, so that it doesn't stay in the window.

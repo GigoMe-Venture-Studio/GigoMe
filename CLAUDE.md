@@ -1133,7 +1133,8 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   `backup-common.sh`. Keep: the address and password only in the Keychain (as
   hex text, through `security -i`) and in the environment of the CLI, never in
   a file, log or command; the private key only on the screen, once (the Mac
-  keeps the public one); only files on the job's own list
+  keeps the public one; `age-keygen -pq`, the kind age makes by default since
+  1.4.0, and no other kind); only files on the job's own list
   (`.monthly-backups`), still age files under their own name, are ever deleted,
   the newest three stay, and none goes when a backup has over 20% fewer
   accounts than the last good one. A copy on somebody's Mac stays as it is

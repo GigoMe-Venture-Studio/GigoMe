@@ -112,7 +112,7 @@ is_age_key_file() {
   local one='' two=''
   { IFS= read -r one; IFS= read -r two; } < "$1" 2>/dev/null
   [ "$one" = 'age-encryption.org/v1' ] || return 1
-  case $two in '-> X25519 '*) return 0 ;; esac
+  case $two in '-> mlkem768x25519 '*) return 0 ;; esac
   return 1
 }
 
