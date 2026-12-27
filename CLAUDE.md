@@ -1117,13 +1117,31 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   counts against the free plan.
 - `supabase/queries/kpis.sql`: read-only KPIs for the SQL Editor (one table).
   `HANDOVER.md`: accounts, how changes go live, moderation, limits.
-- Backups (by hand, on a Mac; `docs/BACKUPS.md`): `scripts/backup.sh` makes
+- Backups (on a Mac; `docs/BACKUPS.md`): `scripts/backup.sh` makes
   one encrypted file, `scripts/restore-test.sh` restores it into a second,
   empty project; both read `scripts/backup-common.sh`. Written for macOS's
   bash 3.2. The temporary files are always deleted, the connection string is
   never shown or saved, and the restore stops if its target has an account or
   a table: keep all three. `backup-scripts.test.mjs` runs both with stand-ins.
   Never run them from an AI session.
+- The monthly backup: `scripts/backup-auto.sh` (setup, run once by hand;
+  `--remove`) copies itself, `backup-common.sh` and `backup-monthly.sh` (the
+  job) to `~/Library/Application Support/GigoMe Backup` and adds the
+  LaunchAgent `org.gigome.monthly-backup` (at login and daily; stops at once
+  when the month has a good backup or today's try failed). The three dumps and
+  their checks are shared with `backup.sh`: `make_dumps()` in
+  `backup-common.sh`. Keep: the address and password only in the Keychain (as
+  hex text, through `security -i`) and in the environment of the CLI, never in
+  a file, log or command; the private key only on the screen, once (the Mac
+  keeps the public one; `age-keygen -pq`, the kind age makes by default since
+  1.4.0, and no other kind); only files on the job's own list
+  (`.monthly-backups`), still age files under their own name, are ever deleted,
+  the newest three stay, and none goes when a backup has over 20% fewer
+  accounts than the last good one. A copy on somebody's Mac stays as it is
+  until they run the setup again. `backup-auto.test.mjs` runs every case with
+  stand-ins and searches files and running programs for the secrets at each
+  step; `backup-auto-mac.test.mjs` uses the real Keychain and launchd, only on
+  GitHub's Mac (`.github/workflows/backup-scripts.yml`).
 - `SECURITY.md` and `public/.well-known/security.txt`: how to report a
   problem (hello@gigome.org and GitHub's private reporting), the same
   contacts in both. The file expires on 1 December 2027;
@@ -1573,6 +1591,9 @@ Security check
 
 Tests (CI: `.github/workflows/tests.yml` on every pull request; no secrets)
 - `tests/unit/` (`node --test tests/unit/*.test.mjs`).
+- `.github/workflows/backup-scripts.yml`: the three backup test files on a
+  real Mac (`macos-latest`, its bash 3.2; `age` from Homebrew), on every pull
+  request; no secrets.
 - `scripts/check-packages.mjs` (the unit job, pull requests only, before
   `npm ci`; `check-packages.test.mjs`): every package version in
   `package-lock.json` that `main` doesn't have must come from
