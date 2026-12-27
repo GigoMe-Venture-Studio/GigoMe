@@ -1483,6 +1483,14 @@ Security check
 
 Tests (CI: `.github/workflows/tests.yml` on every pull request; no secrets)
 - `tests/unit/` (`node --test tests/unit/*.test.mjs`).
+- `scripts/check-packages.mjs` (the unit job, pull requests only, before
+  `npm ci`; `check-packages.test.mjs`): every package version in
+  `package-lock.json` that `main` doesn't have must come from
+  registry.npmjs.org, have npm's integrity hash and be at least 7 days old.
+  `.github/package-allowlist.json` (package, version, date, reason) skips
+  only the 7 days, only for an urgent security fix the owner agreed to.
+  `.npmrc`: `ignore-scripts` and `min-release-age=7`. After `npm ci`, `npm
+  audit signatures`.
 - `tests/db/run-check.sh`: a throwaway PostgreSQL 16 with
   `tests/db/supabase-stand-in.sql`, every migration, then the security
   check; fails on any false row (except "Automatic RLS") or leftover data.
@@ -1495,6 +1503,7 @@ Tests (CI: `.github/workflows/tests.yml` on every pull request; no secrets)
   and runs every `tests/e2e/*.test.js` with the mocks in `tests/e2e/lib/`.
   A suite fails on any CSP violation. New features get a suite or checks in
   one. Dependabot (`.github/dependabot.yml`) opens weekly update PRs: minor
-  and patch grouped per ecosystem (npm, GitHub Actions), every major alone.
+  and patch grouped per ecosystem (npm, GitHub Actions), every major alone,
+  each version once it is 7 days old (security updates at once).
 - `docs/legal/`: drafts of the privacy notice and terms for the team's legal
   person, not published.

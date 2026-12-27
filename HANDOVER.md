@@ -143,6 +143,19 @@ tests on your own computer: `node --test tests/unit/*.test.mjs`,
 `tests/e2e/run.sh` (needs Playwright's Chromium) and `tests/db/run-check.sh`
 (needs a throwaway PostgreSQL 16; never point it at the real project).
 
+New package versions wait 7 days: Dependabot proposes them only then, and on
+every pull request the "unit" check (`scripts/check-packages.mjs`) compares
+`package-lock.json` with `main` and fails unless each new or changed package
+comes from registry.npmjs.org, has npm's integrity hash and is at least 7
+days old. Dependabot's **security** updates don't wait, so that check is red
+on them when the fix is newer than 7 days. Read the advisory: if it can
+wait, run the check again once the 7 days are over. If it can't, add an entry
+to `.github/package-allowlist.json` on the pull request's branch (package,
+exact version, today's date and the reason; an example is at the top of the
+script). It lets that one version skip the 7 days, nothing else. `.npmrc`
+sets the same wait for `npm install` (npm 11.10 or later) and keeps packages
+from running scripts of their own while they are installed.
+
 The security headers (Content-Security-Policy and others) are in
 `public/_headers`. They list exactly which other sites a page may load from
 or talk to. Adding a new service (a font, a widget, analytics) means adding

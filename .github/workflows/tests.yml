@@ -2,7 +2,9 @@
 # Supabase, the map, Turnstile and Nominatim: no secrets, no real services.
 # A red check means something broke: open the failed job to see which test.
 #
-#   unit      tests/unit: links, redirects, emails (node --test)
+#   unit      the packages the pull request adds or changes
+#             (scripts/check-packages.mjs), npm's signatures of all of them,
+#             then tests/unit: links, redirects, emails (node --test)
 #   database  every migration on a throwaway PostgreSQL 16, then
 #             supabase/checks/security_check.sql, then the example
 #             listings loaded and removed (tests/db/run-check.sh)
@@ -32,8 +34,14 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      # Before anything is installed: only packages from npm, with their hash,
+      # published at least 7 days ago (HANDOVER.md, section 2).
+      - name: Check new and changed packages
+        if: github.event_name == 'pull_request'
+        run: node scripts/check-packages.mjs
       # tests/unit/i18n.test.mjs parses the code with Rolldown (installed with Vite).
       - run: npm ci
+      - run: npm audit signatures
       - run: node --test tests/unit/*.test.mjs
 
   database:

@@ -5,6 +5,10 @@
 # For both: minor and patch updates come grouped in one PR per ecosystem.
 # Every major update gets its own PR (it isn't in any group), since those
 # are the ones that can break things and need reading.
+#
+# A new version is proposed only once it has been out for 7 days (cooldown),
+# the same wait as in .npmrc and scripts/check-packages.mjs. Security updates
+# don't wait: HANDOVER.md, section 2, says what to do with one.
 version: 2
 updates:
   - package-ecosystem: npm
@@ -12,6 +16,8 @@ updates:
     schedule:
       interval: weekly
       day: monday
+    cooldown:
+      default-days: 7
     open-pull-requests-limit: 10
     groups:
       npm-minor-and-patch:
@@ -23,6 +29,8 @@ updates:
     schedule:
       interval: weekly
       day: monday
+    cooldown:
+      default-days: 7
     open-pull-requests-limit: 10
     groups:
       actions-minor-and-patch:
