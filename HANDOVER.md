@@ -363,6 +363,12 @@ Log in on the site with an admin account and open https://gigome.org/admin
 made there is recorded with who and when ("Recent decisions" at the bottom,
 the `moderation_log` table).
 
+"Publish" and "Approve" read the job, company or logo once more before
+anything is sent. If it's no longer what the page showed, you see "This
+changed while you were reading it. Check it again." with the new version,
+and nothing has been approved. "[hidden character U+200B]" in a text stands
+for a character that normally can't be seen; the code says which one.
+
 **Analytics** (https://gigome.org/admin/analytics, linked under the title):
 visits, where they come from, sign-ups, apply clicks and views per listing,
 for the last 7, 30 or 90 days, for every admin. Visits come from
@@ -547,7 +553,9 @@ this section.
   job already opened in that time opens again; `reveal_job_contact()`
   refuses the next one with errcode 54000, migration `20261227150000`);
   per company 10 jobs sent for review and 10 logo changes (sent, cancelled
-  or removed) a day. See SUPABASE.md.
+  or removed) a day. A company can also have at most 100 jobs that were
+  never published: the next one is refused until it deletes some drafts
+  (migration `20261227190000`). See SUPABASE.md.
 - **Supabase free plan:** a free project pauses after about a week without
   activity; the daily ping (below) prevents that. Also limited database size,
   monthly active users and egress: check the dashboard's Usage page.
@@ -751,7 +759,8 @@ team's legal person first.
   Authentication > Sign In / Providers > Google with that client's ID and
   secret, `signInWithOAuth` on both logins (keeping one email, one role and
   `signup_as` for new students), `accounts.google.com` in the
-  Content-Security-Policy and section 7b, and a Privacy Notice line naming
+  Content-Security-Policy and section 7b, another look at
+  `detectSessionInUrl: false` in `src/lib/supabase.js`, and a Privacy Notice line naming
   Google as a sign-in provider (what it receives and sends back). Ask the
   legal person before building it.
 

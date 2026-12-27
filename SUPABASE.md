@@ -200,7 +200,7 @@ A few details worth knowing:
 - **Daily limits** (the last 24 hours, per user): 20 feedback messages, 10
   reports, 50 saves, saved searches and follows together, and how to apply
   for 30 different jobs (opening the same job again doesn't count). Per company:
-  10 jobs sent for review (drafts are unlimited) and 10 logo changes (sent,
+  10 jobs sent for review and 10 logo changes (sent,
   cancelled or removed). Over the limit the
   database refuses with a message the site shows as it is ("Daily limit
   reached: ... Try again tomorrow."). `jobs.submitted_at` records when each
@@ -210,6 +210,12 @@ A few details worth knowing:
   (`feedback_daily_limit`, `reports_daily_limit`, `saves_daily_limit`,
   `job_submission_limit`, `my_logo_company_for_change`,
   `reveal_job_contact`).
+- **At most 100 jobs that were never published** per company (drafts, jobs
+  in review, returned or rejected ones; anything with an empty
+  `published_at`). At 100 a new job is refused: "You have 100 jobs that were
+  never published. Delete some drafts first." Jobs that already exist are
+  never touched, and published ones don't count (trigger
+  `job_unpublished_limit`).
 
 ## Private advertisers
 
