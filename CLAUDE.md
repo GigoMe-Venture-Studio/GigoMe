@@ -1088,6 +1088,17 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   counts against the free plan.
 - `supabase/queries/kpis.sql`: read-only KPIs for the SQL Editor (one table).
   `HANDOVER.md`: accounts, how changes go live, moderation, limits.
+- Backups (by hand, on a Mac; `docs/BACKUPS.md`): `scripts/backup.sh` makes
+  one encrypted file, `scripts/restore-test.sh` restores it into a second,
+  empty project; both read `scripts/backup-common.sh`. Written for macOS's
+  bash 3.2. The temporary files are always deleted, the connection string is
+  never shown or saved, and the restore stops if its target has an account or
+  a table: keep all three. `backup-scripts.test.mjs` runs both with stand-ins.
+  Never run them from an AI session.
+- `SECURITY.md` and `public/.well-known/security.txt`: how to report a
+  problem (hello@gigome.org and GitHub's private reporting), the same
+  contacts in both. The file expires on 1 December 2027;
+  `security-txt.test.mjs` fails from 30 days before as a reminder.
 - `src/lib/supabase.js`: the only Supabase client (publishable key). If the
   build variables are missing it exports `supabase = null` and
   `supabaseConfigError`; pages then show `ConfigError` instead of crashing
