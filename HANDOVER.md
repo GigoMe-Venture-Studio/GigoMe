@@ -295,6 +295,13 @@ everywhere on /admin; sign-ups that never did are a separate line.
   takes `hl` out of the address bar, so a link copied from there is plain.
   `it` and `en` work in any case (`IT` too). It doesn't tell you which partner sent
   anyone: it's a language setting, not a tracking code.
+- **Reports of security problems** come to `hello@gigome.org` and to GitHub
+  (the repository's Security tab > Advisories, with "Private vulnerability
+  reporting" switched on in its settings). What we ask of people who report:
+  `SECURITY.md`. The same contacts are in `public/.well-known/security.txt`,
+  which expires on 1 December 2027: renew it every November (check the
+  contacts, set "Updated" to today and "Expires" to about a year later). A
+  unit test turns red 30 days before the date as a reminder.
 - **Someone asks for their data or its deletion:** they can do both
   themselves on `/account` ("Download my data", "Delete my account"). If
   they can't log in, check it's really them (a reply from that email

@@ -1,0 +1,8 @@
+# How to report a security problem on GigoMe (gigome.org).
+# Updated: 2026-12-27
+Contact: mailto:hello@gigome.org
+Contact: https://github.com/GigoMe-Venture-Studio/GigoMe/security/advisories/new
+Expires: 2027-12-01T00:00:00Z
+Preferred-Languages: en, it
+Canonical: https://gigome.org/.well-known/security.txt
+Policy: https://github.com/GigoMe-Venture-Studio/GigoMe/blob/main/SECURITY.md
