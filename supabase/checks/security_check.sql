@@ -4826,6 +4826,158 @@ begin
     end;
 
     -- ----------------------------------------------------------------------
+    -- How to apply (20261227150000): a live job's changes only by editing the
+    -- job, which sends it back to review; a student opens how to apply for at
+    -- most 30 different jobs a day.
+    -- ----------------------------------------------------------------------
+    declare
+      v_ha_owner uuid := gen_random_uuid();  -- owner of an approved company
+      v_ha_admin uuid := gen_random_uuid();
+      v_ha_st    uuid := gen_random_uuid();  -- student who reaches the daily limit
+      v_ha_st2   uuid := gen_random_uuid();  -- another student
+      v_ha_co    uuid;
+      v_ha_job   uuid;
+      v_ha_rej   uuid;
+      v_ha_jobs  uuid[];                     -- 32 live jobs
+      v_ha_before text;
+      v_s text;
+      v_a text;
+      v_b text;
+    begin
+      insert into auth.users (id, email) values
+        (v_ha_owner, 'owner@check-apply.example'), (v_ha_admin, 'admin@check-apply.example'),
+        (v_ha_st, 'apply.one@studbocconi.it'), (v_ha_st2, 'apply.two@studbocconi.it');
+      insert into public.admins (user_id) values (v_ha_admin);
+      insert into public.companies (owner_id, name, status) values (v_ha_owner, 'Check Apply Srl', 'approved') returning id into v_ha_co;
+
+      -- The site's own calls (saveJob in src/lib/employer.js). A new job:
+      -- draft, how to apply, submit. Then an admin publishes it and a student
+      -- gets the link.
+      v_ha_job := pg_temp.lg(v_ha_owner, format(
+        'insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, frequency, pay_unit, pay_min)
+         values (%L, ''Check how to apply'', ''gig'', 5, ''draft'', 1, array[''flexible''], ''recurring'', ''hour'', 10) returning id', v_ha_co))::uuid;
+      v_a := 'how to apply ' || pg_temp.try_as(v_ha_owner, format('select public.set_job_contact(%L, ''https://check-apply.example/one'', null)', v_ha_job))
+          || ', submit ' || pg_temp.try_as(v_ha_owner, format('update public.jobs set status = ''pending'' where id = %L', v_ha_job))
+          || ', publish ' || pg_temp.try_as(v_ha_admin, format('select public.admin_review_job(%L, ''published'', null)', v_ha_job));
+      v_a := v_a || ': ' || (select status from public.jobs where id = v_ha_job) || ', a student gets '
+          || pg_temp.lg(v_ha_st2, format('select apply_url from public.reveal_job_contact(%L)', v_ha_job));
+      results := pg_temp.res(results, 'How to apply: an employer writes and submits a job with the site''s calls, an admin publishes it, a student gets the link',
+        'how to apply ok, submit ok, publish ok: published, a student gets https://check-apply.example/one', v_a,
+        v_a = 'how to apply ok, submit ok, publish ok: published, a student gets https://check-apply.example/one');
+
+      -- A live job with a new link, as the site saves it: back to review with
+      -- its fields in one update, then how to apply, then an admin publishes.
+      v_a := 'edit ' || pg_temp.lg(v_ha_owner, format('update public.jobs set title = ''Check how to apply, edited'', status = ''pending'' where id = %L returning status', v_ha_job))
+          || ', how to apply ' || pg_temp.try_as(v_ha_owner, format('select public.set_job_contact(%L, ''https://check-apply.example/two'', ''jobs@check-apply.example'')', v_ha_job))
+          || ', owner reads ' || pg_temp.lg(v_ha_owner, format('select apply_url || '' '' || apply_email from public.get_own_job_contact(%L)', v_ha_job))
+          || ', publish ' || pg_temp.try_as(v_ha_admin, format('select public.admin_review_job(%L, ''published'', null)', v_ha_job));
+      v_a := v_a || ': ' || (select status || ' ' || title from public.jobs where id = v_ha_job) || ', a student gets '
+          || pg_temp.lg(v_ha_st2, format('select apply_url from public.reveal_job_contact(%L)', v_ha_job));
+      results := pg_temp.res(results, 'How to apply: an employer edits a live job and gives it a new link with the site''s calls; it is reviewed and published with it',
+        'edit pending, how to apply ok, owner reads https://check-apply.example/two jobs@check-apply.example, publish ok: published Check how to apply, edited, a student gets https://check-apply.example/two', v_a,
+        v_a = 'edit pending, how to apply ok, owner reads https://check-apply.example/two jobs@check-apply.example, publish ok: published Check how to apply, edited, a student gets https://check-apply.example/two');
+
+      -- Every other job the site lets an employer edit: to draft with its
+      -- fields, then how to apply, then submit.
+      v_a := null;
+      foreach v_s in array array['draft', 'pending', 'changes_requested', 'closed'] loop
+        update public.jobs set status = v_s where id = v_ha_job;
+        v_a := coalesce(v_a || '; ', '') || v_s || ': '
+            || pg_temp.lg(v_ha_owner, format('update public.jobs set title = ''Check how to apply'', status = ''draft'' where id = %L returning status', v_ha_job)) || ', '
+            || pg_temp.try_as(v_ha_owner, format('select public.set_job_contact(%L, %L, null)', v_ha_job, 'https://check-apply.example/' || v_s)) || ', '
+            || pg_temp.lg(v_ha_owner, format('update public.jobs set status = ''pending'' where id = %L returning status', v_ha_job)) || ', ';
+        v_a := v_a || coalesce((select replace(apply_url, 'https://check-apply.example/', '') from public.job_contacts where job_id = v_ha_job), 'no link');
+      end loop;
+      results := pg_temp.res(results, 'How to apply: a draft, a job in review, one with changes requested and a closed one can all be edited, given a new link and submitted',
+        'draft: draft, ok, pending, draft; pending: draft, ok, pending, pending; changes_requested: draft, ok, pending, changes_requested; closed: draft, ok, pending, closed', v_a,
+        v_a = 'draft: draft, ok, pending, draft; pending: draft, ok, pending, pending; changes_requested: draft, ok, pending, changes_requested; closed: draft, ok, pending, closed');
+
+      -- A live job and a rejected one keep theirs.
+      update public.jobs set status = 'published' where id = v_ha_job;
+      insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, frequency, pay_unit, pay_min, review_note)
+        values (v_ha_co, 'Check how to apply, rejected', 'gig', 5, 'rejected', 1, array['flexible'], 'recurring', 'hour', 10, 'Check note') returning id into v_ha_rej;
+      insert into public.job_contacts (job_id, apply_url) values (v_ha_rej, 'https://check-apply.example/rejected');
+      foreach v_s in array array['published', 'rejected'] loop
+        select jsonb_agg(to_jsonb(jc) order by jc.job_id)::text into v_ha_before from public.job_contacts jc where jc.job_id in (v_ha_job, v_ha_rej);
+        v_a := 'new link: ' || pg_temp.try_as(v_ha_owner, format('select public.set_job_contact(%L, ''https://check-apply.example/new'', null)', case v_s when 'published' then v_ha_job else v_ha_rej end))
+            || ' | new email: ' || pg_temp.try_as(v_ha_owner, format('select public.set_job_contact(%L, null, ''new@check-apply.example'')', case v_s when 'published' then v_ha_job else v_ha_rej end))
+            || ' | removed: ' || pg_temp.try_as(v_ha_owner, format('select public.set_job_contact(%L, null, null)', case v_s when 'published' then v_ha_job else v_ha_rej end));
+        select v_a || ' | ' || case when jsonb_agg(to_jsonb(jc) order by jc.job_id)::text = v_ha_before then 'unchanged' else 'CHANGED' end
+          into v_a from public.job_contacts jc where jc.job_id in (v_ha_job, v_ha_rej);
+        results := pg_temp.res(results,
+          case v_s when 'published' then 'How to apply: a live job''s link stays as it was unless the job is edited and reviewed'
+                   else 'How to apply: a rejected job''s link stays as it was' end,
+          'all three refused, unchanged', v_a,
+          v_a = replace('new link: # | new email: # | removed: # | unchanged', '#', 'error: How to apply can only be changed by editing the job, which sends it back to review.'));
+      end loop;
+
+      -- The refusal's code, and someone else's live job: the answer it always gave.
+      begin
+        perform set_config('request.jwt.claims', jsonb_build_object('sub', v_ha_owner, 'role', 'authenticated')::text, true);
+        perform set_config('role', 'authenticated', true);
+        perform public.set_job_contact(v_ha_job, 'https://check-apply.example/new', null);
+        perform set_config('role', 'none', true);
+        v_a := 'set';
+      exception when others then
+        perform set_config('role', 'none', true);
+        get stacked diagnostics v_a = returned_sqlstate;
+      end;
+      v_b := pg_temp.try_as(v_emp, format('select public.set_job_contact(%L, ''https://check-apply.example/new'', null)', v_ha_job));
+      results := pg_temp.res(results, 'How to apply: the refusal has errcode 42501; another employer''s job gives "your own jobs" only',
+        '42501; error: You can only set the contact for your own jobs.', v_a || '; ' || v_b,
+        v_a = '42501' and v_b = 'error: You can only set the contact for your own jobs.');
+
+      -- The daily limit: 30 different jobs. 32 live jobs, 29 of them opened
+      -- today (the first one three times).
+      with made as (
+        insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, frequency, pay_unit, pay_min)
+          select v_ha_co, 'Check apply limit ' || n, 'gig', 5, 'published', 1, array['flexible'], 'recurring', 'hour', 10 from generate_series(1, 32) n
+        returning id
+      ) select array_agg(id) into v_ha_jobs from made;
+      insert into public.job_contacts (job_id, apply_url) select id, 'https://check-apply.example/limit' from unnest(v_ha_jobs) id;
+      insert into public.job_clicks (job_id, user_id) select v_ha_jobs[n], v_ha_st from generate_series(1, 29) n;
+      insert into public.job_clicks (job_id, user_id) select v_ha_jobs[1], v_ha_st from generate_series(1, 2);
+      v_a := pg_temp.lg(v_ha_st, format('select apply_url from public.reveal_job_contact(%L)', v_ha_jobs[30]));
+      select v_a || ', ' || count(*) || ' click' into v_a from public.job_clicks where user_id = v_ha_st and job_id = v_ha_jobs[30];
+      results := pg_temp.res(results, 'How to apply: the 30th different job of the day opens (control; the same job opened again counts once)',
+        'https://check-apply.example/limit, 1 click', v_a, v_a = 'https://check-apply.example/limit, 1 click');
+
+      v_a := pg_temp.lg(v_ha_st, format('select apply_url from public.reveal_job_contact(%L)', v_ha_jobs[31]));
+      select v_a || ' | ' || count(*) || ' clicks' into v_a from public.job_clicks where user_id = v_ha_st and job_id = v_ha_jobs[31];
+      results := pg_temp.res(results, 'How to apply: a student opens at most 30 different jobs a day; the 31st is refused and no click is recorded',
+        'error: Daily limit reached: you can open how to apply for new jobs up to 30 times a day. Try again tomorrow. | 0 clicks', v_a,
+        v_a = 'error: Daily limit reached: you can open how to apply for new jobs up to 30 times a day. Try again tomorrow. | 0 clicks');
+
+      begin
+        perform set_config('request.jwt.claims', jsonb_build_object('sub', v_ha_st, 'role', 'authenticated')::text, true);
+        perform set_config('role', 'authenticated', true);
+        perform * from public.reveal_job_contact(v_ha_jobs[31]);
+        perform set_config('role', 'none', true);
+        v_a := 'opened';
+      exception when others then
+        perform set_config('role', 'none', true);
+        get stacked diagnostics v_a = returned_sqlstate;
+      end;
+      results := pg_temp.res(results, 'How to apply: the daily limit''s refusal has errcode 54000, like the other daily limits', '54000', v_a, v_a = '54000');
+
+      v_a := pg_temp.lg(v_ha_st, format('select apply_url from public.reveal_job_contact(%L)', v_ha_jobs[5]));
+      select v_a || ', ' || count(*) || ' clicks' into v_a from public.job_clicks where user_id = v_ha_st and job_id = v_ha_jobs[5];
+      v_b := pg_temp.lg(v_ha_st2, format('select apply_url from public.reveal_job_contact(%L)', v_ha_jobs[31]));
+      results := pg_temp.res(results, 'How to apply: after 30 jobs, one already opened today still opens (and counts as a click), and other students aren''t affected',
+        'https://check-apply.example/limit, 2 clicks; another student: https://check-apply.example/limit', v_a || '; another student: ' || v_b,
+        v_a = 'https://check-apply.example/limit, 2 clicks' and v_b = 'https://check-apply.example/limit');
+
+      update public.job_clicks set created_at = now() - interval '25 hours' where user_id = v_ha_st and job_id = v_ha_jobs[2];
+      v_a := pg_temp.lg(v_ha_st, format('select apply_url from public.reveal_job_contact(%L)', v_ha_jobs[31]));
+      v_b := pg_temp.lg(v_ha_st, format('select apply_url from public.reveal_job_contact(%L)', v_ha_jobs[32]));
+      results := pg_temp.res(results, 'How to apply: jobs opened more than 24 hours ago don''t count toward the 30',
+        'one more opens, then refused', v_a || ', then ' || v_b, v_a = 'https://check-apply.example/limit' and v_b like 'error: Daily limit reached: %');
+
+      delete from auth.users where id = v_ha_admin;
+      delete from auth.users where id in (v_ha_owner, v_ha_st, v_ha_st2);
+    end;
+
+    -- ----------------------------------------------------------------------
     -- Undo everything above
     -- ----------------------------------------------------------------------
     raise exception 'gigome_security_check_rollback';
