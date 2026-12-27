@@ -1491,6 +1491,12 @@ Tests (CI: `.github/workflows/tests.yml` on every pull request; no secrets)
   only the 7 days, only for an urgent security fix the owner agreed to.
   `.npmrc`: `ignore-scripts` and `min-release-age=7`. After `npm ci`, `npm
   audit signatures`.
+- Workflows (`.github/workflows/`, `workflows.test.mjs`): every action at a
+  full commit SHA with its version after it (`# v7.0.1`; Dependabot updates
+  both), no `pull_request_target`, `permissions: contents: read` at the top,
+  `persist-credentials: false` on every checkout. Only metro-stations.yml's
+  job, which pushes a branch, has `contents: write`; anything new needs a
+  line in the test's lists.
 - `tests/db/run-check.sh`: a throwaway PostgreSQL 16 with
   `tests/db/supabase-stand-in.sql`, every migration, then the security
   check; fails on any false row (except "Automatic RLS") or leftover data.

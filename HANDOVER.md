@@ -136,7 +136,9 @@ for all minor and patch updates of npm packages, one for those of GitHub
 Actions, and a separate one for each major update. Merge the grouped ones
 when the tests are green; read a major update's release notes first (they
 can break things), and after merging an Actions major, start the hand-run
-"Metro stations" workflow once to check it still works. Cloudflare doesn't
+"Metro stations" workflow once to check it still works. The workflows name
+each action by its full commit, with the version in a comment; Dependabot
+changes both, and `tests/unit/workflows.test.mjs` checks them. Cloudflare doesn't
 always post a preview check on Dependabot's pull requests; the build of
 `main` is what deploys, and a failed one leaves the live site as it was. To run the
 tests on your own computer: `node --test tests/unit/*.test.mjs`,
