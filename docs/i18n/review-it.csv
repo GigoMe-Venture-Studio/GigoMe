@@ -115,6 +115,7 @@ Daily limit messages,limits.feedback,Daily limit reached: you can send feedback 
 Daily limit messages,limits.report,Daily limit reached: you can report a job up to {max} times a day. Try again tomorrow.,Limite giornaliero raggiunto: puoi segnalare un'offerta fino a {max} volte al giorno. Riprova domani.
 Daily limit messages,limits.saves,Daily limit reached: you can save jobs or searches and follow companies up to {max} times a day. Try again tomorrow.,Limite giornaliero raggiunto: puoi salvare offerte o ricerche e seguire aziende fino a {max} volte al giorno. Riprova domani.
 Daily limit messages,limits.submit,Daily limit reached: you can submit jobs for review up to {max} times a day. Try again tomorrow.,Limite giornaliero raggiunto: puoi inviare offerte in revisione fino a {max} volte al giorno. Riprova domani.
+Daily limit messages,limits.unpublished,You have {max} jobs that were never published. Delete some drafts first.,Hai {max} offerte mai pubblicate. Elimina prima qualche bozza.
 Daily limit messages,limits.generic,Daily limit reached. Try again tomorrow.,Limite giornaliero raggiunto. Riprova domani.
 Error pages,notFound.title,Page not found,Pagina non trovata
 Error pages,notFound.text,"There's nothing at this address. It may have moved, or the link may be mistyped.","A questo indirizzo non c'è niente. La pagina potrebbe essere stata spostata, o il link potrebbe contenere un errore."

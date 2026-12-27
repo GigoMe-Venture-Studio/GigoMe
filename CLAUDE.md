@@ -180,8 +180,8 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   to apply (30 different jobs in 24 hours) has its own message in
   `revealContact()` (`jobs.js`). The limit of 100 never-published jobs per
   company has the same errcode and its own words ("You have 100 jobs that
-  were never published. Delete some drafts first."): `limits.js` doesn't
-  know them, so the Italian site shows its general daily-limit message.
+  were never published. Delete some drafts first."), in Italian
+  `limits.unpublished` (checked in `limits.test.mjs`, `job-limit.test.js`).
 - Map: MapLibre GL (`src/lib/maplibre.js` sets its worker URL for Vite,
   `src/lib/map.js`) with OpenFreeMap's "positron" style and the
   OpenStreetMap attribution always visible, with the metro credit next to it

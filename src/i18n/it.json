@@ -115,6 +115,7 @@
   "limits.report": "Limite giornaliero raggiunto: puoi segnalare un'offerta fino a {max} volte al giorno. Riprova domani.",
   "limits.saves": "Limite giornaliero raggiunto: puoi salvare offerte o ricerche e seguire aziende fino a {max} volte al giorno. Riprova domani.",
   "limits.submit": "Limite giornaliero raggiunto: puoi inviare offerte in revisione fino a {max} volte al giorno. Riprova domani.",
+  "limits.unpublished": "Hai {max} offerte mai pubblicate. Elimina prima qualche bozza.",
   "limits.generic": "Limite giornaliero raggiunto. Riprova domani.",
   "notFound.title": "Pagina non trovata",
   "notFound.text": "A questo indirizzo non c'è niente. La pagina potrebbe essere stata spostata, o il link potrebbe contenere un errore.",
