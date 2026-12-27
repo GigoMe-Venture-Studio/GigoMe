@@ -57,6 +57,7 @@
   "pay.hiddenBoth": "paga a progetto o non indicata",
   "apply.studentsOnly": "Solo gli account studente possono vedere come candidarsi.",
   "apply.gone": "Questa offerta non è più disponibile.",
+  "apply.tooMany": "Oggi hai aperto molte offerte. Riprova domani.",
   "apply.loadFailed": "Non siamo riusciti a caricare come candidarti. Controlla la connessione e riprova.",
   "place.remote": "Da remoto",
   "place.remoteOr": "Da remoto o {place}",

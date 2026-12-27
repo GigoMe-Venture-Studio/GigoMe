@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "deny": [
+      "mcp__Supabase__*",
+      "mcp__supabase__*",
+      "mcp__claude_ai_Supabase__*",
+      "mcp__plugin_supabase_supabase__*",
+      "mcp__*Supabase*",
+      "mcp__*supabase*",
+      "mcp__Cloudflare__*",
+      "mcp__cloudflare__*",
+      "mcp__claude_ai_Cloudflare__*",
+      "mcp__plugin_cloudflare_cloudflare__*",
+      "mcp__Cloudflare_Developer_Platform__*",
+      "mcp__claude_ai_Cloudflare_Developer_Platform__*",
+      "mcp__*Cloudflare*",
+      "mcp__*cloudflare*",
+      "mcp__Gmail__*",
+      "mcp__gmail__*",
+      "mcp__claude_ai_Gmail__*",
+      "mcp__*Gmail*",
+      "mcp__*gmail*",
+      "mcp__Google_Drive__*",
+      "mcp__google_drive__*",
+      "mcp__google-drive__*",
+      "mcp__claude_ai_Google_Drive__*",
+      "mcp__*Google_Drive*",
+      "mcp__*google_drive*",
+      "mcp__*google-drive*",
+      "mcp__Microsoft_365__*",
+      "mcp__microsoft_365__*",
+      "mcp__microsoft-365__*",
+      "mcp__claude_ai_Microsoft_365__*",
+      "mcp__*Microsoft_365*",
+      "mcp__*microsoft_365*",
+      "mcp__*microsoft-365*",
+      "Read(.env)",
+      "Read(.env.local)",
+      "Read(.dev.vars)"
+    ]
+  }
+}

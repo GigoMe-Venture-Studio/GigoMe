@@ -57,6 +57,7 @@
   "pay.hiddenBoth": "paid per project or pay not specified",
   "apply.studentsOnly": "Only student accounts can see how to apply.",
   "apply.gone": "This job isn't available any more.",
+  "apply.tooMany": "You've opened a lot of jobs today. Try again tomorrow.",
   "apply.loadFailed": "We couldn't load how to apply. Check your connection and try again.",
   "place.remote": "Remote",
   "place.remoteOr": "Remote or {place}",

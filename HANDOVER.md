@@ -136,12 +136,34 @@ for all minor and patch updates of npm packages, one for those of GitHub
 Actions, and a separate one for each major update. Merge the grouped ones
 when the tests are green; read a major update's release notes first (they
 can break things), and after merging an Actions major, start the hand-run
-"Metro stations" workflow once to check it still works. Cloudflare doesn't
+"Metro stations" workflow once to check it still works. The workflows name
+each action by its full commit, with the version in a comment; Dependabot
+changes both, and `tests/unit/workflows.test.mjs` checks them. Cloudflare doesn't
 always post a preview check on Dependabot's pull requests; the build of
 `main` is what deploys, and a failed one leaves the live site as it was. To run the
 tests on your own computer: `node --test tests/unit/*.test.mjs`,
 `tests/e2e/run.sh` (needs Playwright's Chromium) and `tests/db/run-check.sh`
 (needs a throwaway PostgreSQL 16; never point it at the real project).
+
+New package versions wait 7 days: Dependabot proposes them only then, and on
+every pull request the "unit" check (`scripts/check-packages.mjs`) compares
+`package-lock.json` with `main` and fails unless each new or changed package
+comes from registry.npmjs.org, has npm's integrity hash and is at least 7
+days old. Dependabot's **security** updates don't wait, so that check is red
+on them when the fix is newer than 7 days. Read the advisory: if it can
+wait, run the check again once the 7 days are over. If it can't, add an entry
+to `.github/package-allowlist.json` on the pull request's branch (package,
+exact version, today's date and the reason; an example is at the top of the
+script). It lets that one version skip the 7 days, nothing else. `.npmrc`
+sets the same wait for `npm install` (npm 11.10 or later) and keeps packages
+from running scripts of their own while they are installed.
+
+The "unit" check also reads new migrations (`migration-guard.test.mjs`) and
+fails on statements that need the owner's yes first, such as dropping a table
+or a column, changing rows, or a grant to `anon`. After that yes, a line
+`-- guard-ok: <reason>` directly above the statement lets that one through.
+The migration of the "Metro stations" workflow adds and updates rows, so its
+pull request needs that line above each of its two statements.
 
 The security headers (Content-Security-Policy and others) are in
 `public/_headers`. They list exactly which other sites a page may load from
@@ -196,6 +218,7 @@ everywhere on /admin; sign-ups that never did are a separate line.
   `university_id`.
 - **Make someone an admin:** find their user ID under Authentication > Users,
   insert it into the `admins` table.
+  One person per admin account, never a shared one, with a long password that isn't used anywhere else.
 - **Load or refresh the metro stations:** GitHub > Actions > Metro stations >
   Run workflow. If the summary says "No changes, nothing pushed", you're
   done; otherwise open a pull request from `data/metro-stations` (SUPABASE.md,
@@ -273,6 +296,13 @@ everywhere on /admin; sign-ups that never did are a separate line.
   takes `hl` out of the address bar, so a link copied from there is plain.
   `it` and `en` work in any case (`IT` too). It doesn't tell you which partner sent
   anyone: it's a language setting, not a tracking code.
+- **Reports of security problems** come to `hello@gigome.org` and to GitHub
+  (the repository's Security tab > Advisories, with "Private vulnerability
+  reporting" switched on in its settings). What we ask of people who report:
+  `SECURITY.md`. The same contacts are in `public/.well-known/security.txt`,
+  which expires on 1 December 2027: renew it every November (check the
+  contacts, set "Updated" to today and "Expires" to about a year later). A
+  unit test turns red 30 days before the date as a reminder.
 - **Someone asks for their data or its deletion:** they can do both
   themselves on `/account` ("Download my data", "Delete my account"). If
   they can't log in, check it's really them (a reply from that email
@@ -513,6 +543,9 @@ this section.
   site key can stay.
 - **Daily limits against abuse** (the database): per user 20 feedback
   messages, 10 reports and 50 saves, searches and follows together a day;
+  a student opens how to apply for at most 30 different jobs in 24 hours (a
+  job already opened in that time opens again; `reveal_job_contact()`
+  refuses the next one with errcode 54000, migration `20261227150000`);
   per company 10 jobs sent for review and 10 logo changes (sent, cancelled
   or removed) a day. See SUPABASE.md.
 - **Supabase free plan:** a free project pauses after about a week without
@@ -722,7 +755,7 @@ team's legal person first.
   Google as a sign-in provider (what it receives and sends back). Ask the
   legal person before building it.
 
-## 9. Backups: there are none
+## 9. Backups: only the ones we make
 
 What would be lost, the options with cost and privacy, and the
 recommendation for the test phase and for launch: `docs/BACKUPS.md`.
@@ -735,26 +768,39 @@ has been dropped.
 The Supabase free plan makes **no backups**. If a bad migration, a mistaken
 delete in the Table Editor or a problem at Supabase destroys data, it's gone:
 every account, company and job. Paying for Supabase's Pro plan adds daily
-backups; until then, make one by hand:
+backups; until then, make one by hand on a Mac:
 
 - **When:** before merging any pull request with a migration, and once a
   month.
-- **How (simplest):** in the SQL Editor run `select * from public.<table>`
+- **How:** `bash scripts/backup.sh`. It asks for a folder, the connection
+  string (Connect > Session pooler; hidden), the database password (hidden)
+  and a passphrase you made in Bitwarden, and writes one encrypted, dated
+  file with everything, logins included. It only reads, never shows or saves
+  the connection string, refuses a folder inside a git repository and always
+  deletes the unencrypted files. What to install and every step, for someone
+  who rarely uses the Terminal: `docs/BACKUPS.md`, "Make a backup".
+- **Test one once a term:** `bash scripts/restore-test.sh` restores it into a
+  second, empty Supabase project and compares the number of rows. It stops if
+  that project has even one account. Delete that project afterwards
+  (`docs/BACKUPS.md`, "Test a backup").
+- **The same without the script:** Supabase's guide "Backup and Restore using
+  the CLI": three times `supabase db dump --remote=<connection string>`
+  (`--remote`, not `--db-url` as in older versions, since CLI 3.8.0 at the
+  latest). The connection string then stays in the Terminal's history and
+  the files aren't encrypted, so use the script when you can.
+- **Without the CLI:** in the SQL Editor run `select * from public.<table>`
   for each table (`profiles`, `companies`, `jobs`, `job_contacts`,
   `job_clicks`, `saved_jobs`, `saved_searches`, `company_follows`,
   `feedback`, `job_reports`, `moderation_log`, `admins`, `universities`,
   `areas`, `retention_settings`) and download each result as CSV. Logins
   (`auth.users`) can't be restored from a CSV; people would simply log in
   again with their email, which recreates their account (but not their
-  links to companies and saved jobs).
-- **How (complete):** with the Supabase CLI on your own computer and the
-  database connection string from Project Settings > Database:
-  `supabase db dump --db-url "<connection string>" -f schema.sql`, then
-  `... --data-only -f data.sql`. This includes `auth.users`.
+  links to companies and saved jobs). Encrypt the files.
 - **Where:** an encrypted place only the team can open (e.g. a Bitwarden
   attachment or an encrypted drive). Backups hold everyone's personal data:
   never in the repo, never in a shared folder, never on a laptop
-  unencrypted. Delete old ones in line with the retention periods.
+  unencrypted. Keep the newest three, none older than three months.
+- **If the live project is ever lost:** `docs/BACKUPS.md`, last section.
 
 ## 10. The domain
 
@@ -773,5 +819,10 @@ Brevo asked for (SPF, DKIM, DMARC) when changing anything there.
 - Bitwarden access is handed over, and you are removed from GitHub,
   Cloudflare, Supabase and Brevo (or demoted) once the next person has
   logged in to each.
+- With two people on the code: add the second one's GitHub username to every
+  line of `.github/CODEOWNERS`, then in GitHub, Settings > Rules > Rulesets,
+  create (or edit) the ruleset for `main` so that a pull request needs one
+  approval, including a review from Code Owners. Not while there is only one
+  person: nobody can approve their own pull request.
 - The Brevo key's age is noted, and the reminder is in the next person's
   calendar.
