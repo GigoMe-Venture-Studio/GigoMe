@@ -1,0 +1,10 @@
+# GitHub asks these people to review a pull request that changes these files.
+# With two people on the code: add the second one to every line (HANDOVER.md,
+# section 11).
+/supabase/migrations/  @EmilDavidzzon
+/.github/              @EmilDavidzzon
+/.claude/              @EmilDavidzzon
+/CLAUDE.md             @EmilDavidzzon
+/.npmrc                @EmilDavidzzon
+/wrangler.jsonc        @EmilDavidzzon
+/public/_headers       @EmilDavidzzon

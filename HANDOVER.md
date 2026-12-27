@@ -158,6 +158,13 @@ script). It lets that one version skip the 7 days, nothing else. `.npmrc`
 sets the same wait for `npm install` (npm 11.10 or later) and keeps packages
 from running scripts of their own while they are installed.
 
+The "unit" check also reads new migrations (`migration-guard.test.mjs`) and
+fails on statements that need the owner's yes first, such as dropping a table
+or a column, changing rows, or a grant to `anon`. After that yes, a line
+`-- guard-ok: <reason>` directly above the statement lets that one through.
+The migration of the "Metro stations" workflow adds and updates rows, so its
+pull request needs that line above each of its two statements.
+
 The security headers (Content-Security-Policy and others) are in
 `public/_headers`. They list exactly which other sites a page may load from
 or talk to. Adding a new service (a font, a widget, analytics) means adding
@@ -788,5 +795,10 @@ Brevo asked for (SPF, DKIM, DMARC) when changing anything there.
 - Bitwarden access is handed over, and you are removed from GitHub,
   Cloudflare, Supabase and Brevo (or demoted) once the next person has
   logged in to each.
+- With two people on the code: add the second one's GitHub username to every
+  line of `.github/CODEOWNERS`, then in GitHub, Settings > Rules > Rulesets,
+  create (or edit) the ruleset for `main` so that a pull request needs one
+  approval, including a review from Code Owners. Not while there is only one
+  person: nobody can approve their own pull request.
 - The Brevo key's age is noted, and the reminder is in the next person's
   calendar.
