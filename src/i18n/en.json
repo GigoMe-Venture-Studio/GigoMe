@@ -115,6 +115,7 @@
   "limits.report": "Daily limit reached: you can report a job up to {max} times a day. Try again tomorrow.",
   "limits.saves": "Daily limit reached: you can save jobs or searches and follow companies up to {max} times a day. Try again tomorrow.",
   "limits.submit": "Daily limit reached: you can submit jobs for review up to {max} times a day. Try again tomorrow.",
+  "limits.unpublished": "You have {max} jobs that were never published. Delete some drafts first.",
   "limits.generic": "Daily limit reached. Try again tomorrow.",
   "notFound.title": "Page not found",
   "notFound.text": "There's nothing at this address. It may have moved, or the link may be mistyped.",
