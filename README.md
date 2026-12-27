@@ -137,6 +137,7 @@ companies and a compliant way of operating.
 | [`scripts/build-footer-logo.mjs`](scripts/build-footer-logo.mjs) | Rebuilds the footer's white logo (`public/brand/footer-wordmark.webp`) from `public/brand/logo-wordmark.png`. |
 | [`scripts/check-packages.mjs`](scripts/check-packages.mjs) | Compares `package-lock.json` with `main` on every pull request: only packages from npm, with their hash, at least 7 days old. |
 | [`scripts/backup.sh`](scripts/backup.sh), [`scripts/restore-test.sh`](scripts/restore-test.sh) | Make an encrypted backup of the database on a Mac, and test that it can be restored. See [`docs/BACKUPS.md`](docs/BACKUPS.md). |
+| [`scripts/backup-auto.sh`](scripts/backup-auto.sh) | Sets up a Mac to make that backup every month by itself ([`docs/BACKUPS.md`](docs/BACKUPS.md)). The job it adds is [`scripts/backup-monthly.sh`](scripts/backup-monthly.sh). |
 | [`supabase/queries/kpis.sql`](supabase/queries/kpis.sql) | The numbers (students, companies, live jobs, apply clicks per week) to paste into the Supabase SQL Editor. Read-only. |
 | [`HANDOVER.md`](HANDOVER.md) | For the next CTO: the launch checklist, every account, how a change goes live, moderation, limits, backups, the domain. |
 | [`tests/`](tests), [`.github/workflows/tests.yml`](.github/workflows/tests.yml) | The tests, run on every pull request without any keys: `unit/` (links and redirects), `db/` (every migration and the security check on a throwaway database) and `e2e/` (every page in a real browser with stand-ins for Supabase and the map, and the real security headers). |

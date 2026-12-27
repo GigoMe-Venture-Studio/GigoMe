@@ -21,16 +21,7 @@ need supabase 'brew install supabase/tap/supabase'
 need age 'brew install age'
 need docker 'brew install --cask docker-desktop'
 make_temp
-# The CLI leaves small files of its own in the folder it is started from, in a
-# "supabase" folder above it and in its home folder. Here it always starts in
-# the temporary folder, so they go away with it.
-export TMPDIR=$TMP SUPABASE_HOME=$TMP/cli SUPABASE_TELEMETRY_DISABLED=1 DO_NOT_TRACK=1
-case $(cd "$TMP" && supabase db dump --help 2>&1 </dev/null) in
-  *--remote*) ;;
-  *) stop 'The Supabase CLI on this Mac is too old. In Terminal, run:
-  brew upgrade supabase
-Then start this script again.' ;;
-esac
+prepare_cli
 docker info >/dev/null 2>&1 </dev/null || stop "Docker isn't running (the Supabase CLI makes the dumps with it). Open Docker Desktop,
 wait until it says it's running, then start this script again."
 
@@ -68,36 +59,12 @@ ANSWER=''
 cd "$TMP" || stop "Couldn't open the temporary folder."
 # --- The three dumps ---------------------------------------------------------
 
-dump() { # <what it is> <file> [extra flags]
-  local what=$1 file=$2
-  shift 2
-  say "$what"
-  # The password goes in the environment, not in the command, so it isn't in
-  # the list of running programs.
-  if ! PGPASSWORD=$DB_PASSWORD supabase db dump "$@" --file "$TMP/$file" \
-    --remote="postgresql://$DB_USER@$DB_HOST:$DB_PORT/postgres" >"$TMP/log" 2>&1 </dev/null; then
-    say '' 'The Supabase CLI says:' >&2
-    tail -n 15 "$TMP/log" | hide_secrets >&2
-    stop "The dump failed, so no backup was written. If it's about the password: copy it again from Bitwarden.
-If it's about the address or a timeout: copy the Session pooler string again."
-  fi
-  [ -s "$TMP/$file" ] || stop "The dump came back empty, so no backup was written."
-}
-
 say '' 'The first time, Docker downloads what it needs (about 1 GB), which can take a few minutes.'
-dump '1 of 3: roles' roles.sql --role-only
-dump '2 of 3: tables and rules' schema.sql
-dump '3 of 3: data' data.sql --data-only --use-copy -x storage.buckets_vectors -x storage.vector_indexes
-
-grep -q 'TABLE .*"public"\."profiles"' schema.sql || stop "The dump has no \"profiles\" table: is it GigoMe's project? No backup was written."
-accounts=$(rows_per_table data.sql | awk -F '\t' '$1 == "\"auth\".\"users\"" { print $2 }')
-case $accounts in
-  '' | 0) stop "The dump has no accounts in it: is it GigoMe's live project? No backup was written." ;;
-esac
+make_dumps
 
 # --- Pack, encrypt, check ----------------------------------------------------
 
-COPYFILE_DISABLE=1 tar -czf backup.tar.gz roles.sql schema.sql data.sql || stop "Couldn't pack the dumps. No backup was written."
+pack_dumps
 name=gigome-backup-$(date +%Y-%m-%d-%H%M%S).tar.gz.age
 [ -e "$folder/$name" ] && stop "\"$name\" is already there. Start again."
 say '' 'Now the passphrase. Make a long one in Bitwarden and save it there first: without it, nobody can' \
@@ -115,7 +82,7 @@ mv -- "$PART" "$folder/$name" || stop "Couldn't finish writing in \"$folder\"."
 PART=''
 
 say '' "Done: $folder/$name" \
-  "$accounts accounts, $(($(bytes "$folder/$name") / 1024 + 1)) KB, encrypted. The unencrypted files are deleted." \
+  "$ACCOUNTS accounts, $(($(bytes "$folder/$name") / 1024 + 1)) KB, encrypted. The unencrypted files are deleted." \
   '' \
   'Keep the newest three backups and none older than three months; delete the others.' \
   'Once a term, check that a backup can be restored: docs/BACKUPS.md, "Test a backup".'

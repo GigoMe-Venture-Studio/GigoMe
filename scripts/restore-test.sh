@@ -1,7 +1,7 @@
 #!/bin/bash
-# Checks that a backup made with backup.sh can really be restored, by
-# restoring it into a second, empty Supabase project. Step by step:
-# docs/BACKUPS.md, "Test a backup".
+# Checks that a backup made with backup.sh or by the monthly job
+# (backup-auto.sh) can really be restored, by restoring it into a second,
+# empty Supabase project. Step by step: docs/BACKUPS.md, "Test a backup".
 #
 #   bash scripts/restore-test.sh [backup file]
 #
@@ -35,7 +35,7 @@ fi
 # shellcheck disable=SC2088  # a ~ that was typed at the question above
 case $file in '~/'*) file=$HOME/${file#'~/'} ;; esac
 [ -f "$file" ] || stop "There is no file \"$file\"."
-is_age_file "$file" || stop "\"$file\" isn't a backup made with backup.sh."
+is_age_file "$file" || is_age_key_file "$file" || stop "\"$file\" isn't a backup made with backup.sh."
 file=$(CDPATH='' cd -- "$(dirname -- "$file")" && pwd -P)/$(basename -- "$file")
 
 # --- Which project, typed by hand and compared with the connection string ----
@@ -92,9 +92,22 @@ say 'It has no accounts and no tables: good.'
 
 # --- Open the backup ---------------------------------------------------------
 
-say '' 'Now the passphrase of the backup, from Bitwarden.'
+if is_age_key_file "$file"; then
+  say '' 'Now the private key of the monthly backups, from Bitwarden. It starts with AGE-SECRET-KEY.'
+  open_backup() {
+    ask_hidden 'Private key (nothing shows while you paste it, then Enter): '
+    # On standard input, so it isn't in a file or in the list of running programs.
+    if printf '%s\n' "${ANSWER//[[:space:]]/}" | age -d -i - -o backup.tar.gz "$file" 2>/dev/null; then ANSWER=''; return 0; fi
+    ANSWER=''
+    say "That key doesn't open this backup. Did you copy the Bitwarden entry with the right date?"
+    return 1
+  }
+else
+  say '' 'Now the passphrase of the backup, from Bitwarden.'
+  open_backup() { age -d -o backup.tar.gz "$file"; }   # age asks for it itself
+fi
 try=1
-until age -d -o backup.tar.gz "$file"; do
+until open_backup; do
   [ $try -lt 3 ] || stop "Couldn't open the backup. Nothing was changed."
   try=$((try + 1))
   say 'Try again:'

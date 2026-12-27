@@ -74,6 +74,7 @@ skip any because "it worked in testing".
 - [ ] The daily retention job runs: `select last_run_at, last_result from
       public.retention_settings;` shows today's or yesterday's date.
 - [ ] A first manual backup is made and stored safely (section 9).
+- [ ] The monthly backup is set up on one Mac and said "Done" (section 9).
 - [ ] The last migration's security check ran on the live database with
       every row `passed = true` (section 3).
 
@@ -729,7 +730,8 @@ in the team's shared notes.
   `docs/legal/v1.1-changes.md`).
 
 **Backups:** any database dump also holds personal data; keep the newest
-three, none older than three months (`docs/BACKUPS.md`). Who: Emil.
+three, none older than three months (`docs/BACKUPS.md`). The monthly job
+deletes its own old ones, but look in its folder now and then. Who: Emil.
 
 ## 8. Not built on purpose
 
@@ -777,10 +779,36 @@ has been dropped.
 The Supabase free plan makes **no backups**. If a bad migration, a mistaken
 delete in the Table Editor or a problem at Supabase destroys data, it's gone:
 every account, company and job. Paying for Supabase's Pro plan adds daily
-backups; until then, make one by hand on a Mac:
+backups; until then, a Mac makes one every month by itself, and you make one
+by hand before a migration.
+
+**Every month, by itself**
+
+- `bash scripts/backup-auto.sh` sets it up once, on one person's Mac:
+  every step is in `docs/BACKUPS.md`, "A backup every month, by itself". The
+  encrypted files are in "GigoMe backups" in that person's home folder; it
+  keeps the newest three.
+- The database password is in that Mac's Keychain. The private key that opens
+  the files is only in Bitwarden, in an entry called "GigoMe monthly backup,
+  key of <date>".
+- It shows a window when it made one and when it couldn't. If it isn't
+  allowed to run any more, it can't say so: look in the folder once a month.
+- **When the database password changes:** run the setup again on that Mac, or
+  the monthly backup stops working.
+- **When someone else takes over:**
+  1. The new person gets the Bitwarden entries, and sets it up on their own
+     Mac, with a new key.
+  2. When theirs has said "Done", the previous person runs it with
+     `--remove` on their Mac and deletes "GigoMe backups" there, also from
+     Time Machine.
+  3. Then the new person resets the database password in the Supabase
+     dashboard, saves the new one in Bitwarden, and runs the setup once more
+     with it. The website doesn't use this password.
+
+**By hand**
 
 - **When:** before merging any pull request with a migration, and once a
-  month.
+  month if no Mac does it by itself.
 - **How:** `bash scripts/backup.sh`. It asks for a folder, the connection
   string (Connect > Session pooler; hidden), the database password (hidden)
   and a passphrase you made in Bitwarden, and writes one encrypted, dated
@@ -791,7 +819,8 @@ backups; until then, make one by hand on a Mac:
 - **Test one once a term:** `bash scripts/restore-test.sh` restores it into a
   second, empty Supabase project and compares the number of rows. It stops if
   that project has even one account. Delete that project afterwards
-  (`docs/BACKUPS.md`, "Test a backup").
+  (`docs/BACKUPS.md`, "Test a backup"). It opens the monthly files too, with
+  the private key.
 - **The same without the script:** Supabase's guide "Backup and Restore using
   the CLI": three times `supabase db dump --remote=<connection string>`
   (`--remote`, not `--db-url` as in older versions, since CLI 3.8.0 at the

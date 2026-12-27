@@ -1,0 +1,37 @@
+# Runs the tests of the backup scripts (scripts/backup*.sh and
+# scripts/restore-test.sh) on a real Mac, because that is where they are used:
+# macOS has an older bash (3.2) and other versions of sed, tar, date and awk.
+# tests.yml runs the same tests on Linux.
+#
+# On this Mac, backup-auto-mac.test.mjs also uses the real Keychain, launchd
+# and age. The Supabase CLI and Docker are stand-ins: no database, no secrets.
+#
+# Actions are pinned to a full commit, with the version after it; Dependabot
+# updates both. tests/unit/workflows.test.mjs checks the rules for this folder.
+name: Backup scripts
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup-scripts-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - run: brew install age
+      - run: node --test tests/unit/backup-scripts.test.mjs tests/unit/backup-auto.test.mjs tests/unit/backup-auto-mac.test.mjs
