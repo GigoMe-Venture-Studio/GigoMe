@@ -57,6 +57,7 @@ Job lists and job pages (labels),pay.hiddenUnspecified,pay not specified,paga no
 Job lists and job pages (labels),pay.hiddenBoth,paid per project or pay not specified,paga a progetto o non indicata
 Job lists and job pages (labels),apply.studentsOnly,Only student accounts can see how to apply.,Solo gli account studente possono vedere come candidarsi.
 Job lists and job pages (labels),apply.gone,This job isn't available any more.,Questa offerta non è più disponibile.
+Job lists and job pages (labels),apply.tooMany,You've opened a lot of jobs today. Try again tomorrow.,Oggi hai aperto molte offerte. Riprova domani.
 Job lists and job pages (labels),apply.loadFailed,We couldn't load how to apply. Check your connection and try again.,Non siamo riusciti a caricare come candidarti. Controlla la connessione e riprova.
 Job lists and job pages (labels),place.remote,Remote,Da remoto
 Job lists and job pages (labels),place.remoteOr,Remote or {place},Da remoto o {place}

@@ -159,7 +159,10 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   the subject "Application: <title> (via GigoMe)"; a link wins over an
   email), and shows the contact underneath in case nothing opened.
   `reveal_job_contact` counts an apply click on every call: call it only when
-  a student presses "Apply", never on page load. We count "apply clicks",
+  a student presses "Apply", never on page load. Past the daily limit (30
+  different jobs in 24 hours, errcode 54000) `revealContact()` shows its own
+  message, `apply.tooMany`: "You've opened a lot of jobs today. Try again
+  tomorrow." (checked in `apply-limit.test.js`). We count "apply clicks",
   never "applications": GigoMe doesn't see whether anyone applied. Logged-out visitors go
   to `/login?next=/jobs/<id>`; `safeNext()` (`src/lib/links.js`, re-exported
   by `auth.js`) only accepts paths on this site (no `//`, backslashes,
@@ -173,7 +176,9 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
 - Daily limits: the database refuses with errcode 54000 and a message for
   people ("Daily limit reached: ..."); `dailyLimitMessage()`
   (`src/lib/limits.js`) shows it as it is (feedback, reports, saves,
-  searches, follows, job submissions, logo changes).
+  searches, follows, job submissions, logo changes). The one on opening how
+  to apply (30 different jobs in 24 hours) has its own message in
+  `revealContact()` (`jobs.js`).
 - Map: MapLibre GL (`src/lib/maplibre.js` sets its worker URL for Vite,
   `src/lib/map.js`) with OpenFreeMap's "positron" style and the
   OpenStreetMap attribution always visible, with the metro credit next to it
@@ -734,7 +739,10 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   `src/lib/useCompanyAccount.js`, gate in `src/components/EmployerGate.jsx`.
   A job is saved as a draft, then its contact (`set_job_contact`), then its
   status, so it is never submitted without a contact; a published job is
-  edited in one update that sends it back to `pending`. Contact email is read
+  edited in one update that sends it back to `pending`, and its contact is
+  saved after that: `set_job_contact()` works on a published job only once an
+  edit has sent it back to review, and never on a rejected one (migration
+  `20261227150000`). Contact email is read
   only through `get_company_contact_email()`. Styles in `employer.css`.
 - Private posters (a private person or family, e.g. a parent looking for a
   tutor or a babysitter; `companies.advertiser_type` `private`, else `business`; migration
@@ -1454,6 +1462,9 @@ Schema rules
   values were left alone and are counted by the security check).
 - Daily limits (rolling 24 hours, triggers, errcode 54000): feedback 20,
   reports 10, saved jobs + saved searches + follows 50 together, per user;
+  how to apply for 30 different jobs per student (in `reveal_job_contact()`,
+  not a trigger; a job already opened in that time opens again; migration
+  `20261227150000`);
   jobs sent to `pending` 10 per company (`jobs.submitted_at`, no grants);
   logo changes (sent, cancelled or removed) 10 per company
   (`companies.logo_changes`, the last 24 hours only, no grants; in

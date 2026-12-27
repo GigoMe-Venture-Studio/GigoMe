@@ -287,6 +287,8 @@ export async function revealContact(jobId) {
     if (error.code === '42501' && /^Childcare jobs/.test(error.message || '')) return { error: t('jobPage.childcareOnlyVerified') };
     if (error.code === '42501') return { error: t('apply.studentsOnly') };
     if (error.code === 'P0002') return { error: t('apply.gone') };
+    // The daily limit on opening jobs (reveal_job_contact).
+    if (error.code === '54000') return { error: t('apply.tooMany') };
     return { error: t('apply.loadFailed') };
   }
   const row = (data || [])[0] || {};

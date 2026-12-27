@@ -218,6 +218,7 @@ everywhere on /admin; sign-ups that never did are a separate line.
   `university_id`.
 - **Make someone an admin:** find their user ID under Authentication > Users,
   insert it into the `admins` table.
+  One person per admin account, never a shared one, with a long password that isn't used anywhere else.
 - **Load or refresh the metro stations:** GitHub > Actions > Metro stations >
   Run workflow. If the summary says "No changes, nothing pushed", you're
   done; otherwise open a pull request from `data/metro-stations` (SUPABASE.md,
@@ -542,6 +543,9 @@ this section.
   site key can stay.
 - **Daily limits against abuse** (the database): per user 20 feedback
   messages, 10 reports and 50 saves, searches and follows together a day;
+  a student opens how to apply for at most 30 different jobs in 24 hours (a
+  job already opened in that time opens again; `reveal_job_contact()`
+  refuses the next one with errcode 54000, migration `20261227150000`);
   per company 10 jobs sent for review and 10 logo changes (sent, cancelled
   or removed) a day. See SUPABASE.md.
 - **Supabase free plan:** a free project pauses after about a week without
