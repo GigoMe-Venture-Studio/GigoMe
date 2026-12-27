@@ -36,4 +36,5 @@ jobs:
       - run: brew install age
       - run: node --test tests/unit/backup-scripts.test.mjs tests/unit/backup-auto.test.mjs
       - name: With the real Keychain, launchd and age
+        if: ${{ !cancelled() }}
         run: node --test tests/unit/backup-auto-mac.test.mjs

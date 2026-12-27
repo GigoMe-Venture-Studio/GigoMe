@@ -89,10 +89,11 @@ esac
   // that is new, and in no running program.
   const secrets = join(box, 'secrets');
   writeFileSync(secrets, [PASSWORD, hex, KEY, ID].join('\n') + '\n');
-  for (const place of [app, folder, plist, join(home, 'Library/Logs')]) {
-    const found = run('/usr/bin/grep', ['-rlaF', '-f', secrets, place]);
-    assert.equal(found.code, 1, found.out);
-  }
+  const search = (place) => spawnSync('/usr/bin/grep', ['-rlaF', '-f', secrets, place], { encoding: 'utf8' });
+  assert.equal(search(box).stdout.trim(), secrets, 'the search finds what is there');
+  for (const place of [app, folder, plist]) assert.equal(search(place).status, 1, search(place).stdout);
+  // Here macOS may keep some folders closed, so only what was found counts.
+  assert.equal(search(join(home, 'Library/Logs')).stdout, '');
   const programs = run('/bin/ps', ['-axww', '-o', 'args=']).out;
   for (const secret of [PASSWORD, hex, KEY, ID]) assert.ok(!programs.includes(secret));
   assert.ok(!readdirSync(tmpdir()).some((f) => f.startsWith('gigome-unencrypted.')));

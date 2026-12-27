@@ -315,7 +315,13 @@ test('the setup says what is missing, and refuses what it must', { skip: noPytho
   const r = terminal(SETUP, [], { more: { PATH: fewer } });
   assert.equal(r.code, 1);
   assert.match(r.screen, /\n {2}brew install supabase\/tap\/supabase\n {2}brew install --cask docker-desktop\n/);
-  assert.match(r.screen, /https:\/\/brew\.sh/);
+  // How to install Homebrew: only where it isn't there. GitHub's Mac has it.
+  const homebrew = ['/opt/homebrew/bin/brew', '/usr/local/bin/brew'].some((p) => existsSync(p));
+  assert.equal(/https:\/\/brew\.sh/.test(r.screen), !homebrew, r.screen);
+  writeFileSync(join(fewer, 'brew'), '#!/bin/bash\n', { mode: 0o755 });
+  const withBrew = terminal(SETUP, [], { more: { PATH: fewer } }).screen;
+  assert.match(withBrew, /\n {2}brew install supabase\/tap\/supabase\n/);
+  assert.doesNotMatch(withBrew, /brew\.sh/);
   mkdirSync(join(home, '.git'));
   assert.match(terminal(SETUP, []).screen, /inside a git repository/);
   rmSync(join(home, '.git'), { recursive: true });
