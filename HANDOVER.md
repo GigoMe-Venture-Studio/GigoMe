@@ -751,7 +751,7 @@ team's legal person first.
   Google as a sign-in provider (what it receives and sends back). Ask the
   legal person before building it.
 
-## 9. Backups: there are none
+## 9. Backups: only the ones we make
 
 What would be lost, the options with cost and privacy, and the
 recommendation for the test phase and for launch: `docs/BACKUPS.md`.
@@ -764,26 +764,39 @@ has been dropped.
 The Supabase free plan makes **no backups**. If a bad migration, a mistaken
 delete in the Table Editor or a problem at Supabase destroys data, it's gone:
 every account, company and job. Paying for Supabase's Pro plan adds daily
-backups; until then, make one by hand:
+backups; until then, make one by hand on a Mac:
 
 - **When:** before merging any pull request with a migration, and once a
   month.
-- **How (simplest):** in the SQL Editor run `select * from public.<table>`
+- **How:** `bash scripts/backup.sh`. It asks for a folder, the connection
+  string (Connect > Session pooler; hidden), the database password (hidden)
+  and a passphrase you made in Bitwarden, and writes one encrypted, dated
+  file with everything, logins included. It only reads, never shows or saves
+  the connection string, refuses a folder inside a git repository and always
+  deletes the unencrypted files. What to install and every step, for someone
+  who rarely uses the Terminal: `docs/BACKUPS.md`, "Make a backup".
+- **Test one once a term:** `bash scripts/restore-test.sh` restores it into a
+  second, empty Supabase project and compares the number of rows. It stops if
+  that project has even one account. Delete that project afterwards
+  (`docs/BACKUPS.md`, "Test a backup").
+- **The same without the script:** Supabase's guide "Backup and Restore using
+  the CLI": three times `supabase db dump --remote=<connection string>`
+  (`--remote`, not `--db-url` as in older versions, since CLI 3.8.0 at the
+  latest). The connection string then stays in the Terminal's history and
+  the files aren't encrypted, so use the script when you can.
+- **Without the CLI:** in the SQL Editor run `select * from public.<table>`
   for each table (`profiles`, `companies`, `jobs`, `job_contacts`,
   `job_clicks`, `saved_jobs`, `saved_searches`, `company_follows`,
   `feedback`, `job_reports`, `moderation_log`, `admins`, `universities`,
   `areas`, `retention_settings`) and download each result as CSV. Logins
   (`auth.users`) can't be restored from a CSV; people would simply log in
   again with their email, which recreates their account (but not their
-  links to companies and saved jobs).
-- **How (complete):** with the Supabase CLI on your own computer and the
-  database connection string from Project Settings > Database:
-  `supabase db dump --db-url "<connection string>" -f schema.sql`, then
-  `... --data-only -f data.sql`. This includes `auth.users`.
+  links to companies and saved jobs). Encrypt the files.
 - **Where:** an encrypted place only the team can open (e.g. a Bitwarden
   attachment or an encrypted drive). Backups hold everyone's personal data:
   never in the repo, never in a shared folder, never on a laptop
-  unencrypted. Delete old ones in line with the retention periods.
+  unencrypted. Keep the newest three, none older than three months.
+- **If the live project is ever lost:** `docs/BACKUPS.md`, last section.
 
 ## 10. The domain
 
