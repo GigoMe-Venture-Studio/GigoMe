@@ -1112,6 +1112,9 @@ Dettagli pratici:
 /admin (moderation),admin.accounts.noMore,No more accounts.,Non ci sono altri account.
 /admin (moderation),admin.accounts.error,We couldn't load this list. Reload the page.,Non siamo riusciti a caricare questo elenco. Ricarica la pagina.
 /admin (moderation),admin.actionFailed,That didn't work. Try again.,Non ha funzionato. Riprova.
+/admin (moderation),admin.changed,This changed while you were reading it. Check it again.,Questo contenuto è cambiato mentre lo leggevi. Ricontrollalo.
+/admin (moderation),admin.changed.notWaiting,It's no longer waiting for review.,Non è più in attesa di revisione.
+/admin (moderation),admin.hiddenChar,[hidden character {code}],[carattere nascosto {code}]
 /admin (moderation),admin.company.signedUp,Signed up {date},Iscritta il {date}
 /admin (moderation),admin.company.website,Website,Sito web
 /admin (moderation),admin.description,Description,Descrizione
