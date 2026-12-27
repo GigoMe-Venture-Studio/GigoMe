@@ -101,7 +101,10 @@ A few details worth knowing:
   longer ago can't be extended: its owner edits it (with a new date) and
   submits it, so it goes through review again. Admins can set any date.
 - **Editing a published job** sends it back for review: an owner can't change
-  a published job and keep it published, so admins see every change.
+  a published job and keep it published, so admins see every change. That
+  includes how to apply: `set_job_contact()` refuses a job that is
+  published or rejected (errcode 42501), and works once the edit has sent
+  the job back to review.
 - **Review:** admins publish, request changes or reject a job with
   `admin_review_job`. Requesting changes or rejecting needs a note, which the
   owner sees on their dashboard. A job with changes requested can be edited
@@ -195,7 +198,8 @@ A few details worth knowing:
   email link). The database refuses anything else; the site checks the same
   before saving and again before opening a link.
 - **Daily limits** (the last 24 hours, per user): 20 feedback messages, 10
-  reports, and 50 saves, saved searches and follows together. Per company:
+  reports, 50 saves, saved searches and follows together, and how to apply
+  for 30 different jobs (opening the same job again doesn't count). Per company:
   10 jobs sent for review (drafts are unlimited) and 10 logo changes (sent,
   cancelled or removed). Over the limit the
   database refuses with a message the site shows as it is ("Daily limit
@@ -204,7 +208,8 @@ A few details worth knowing:
   changed (the last 24 hours only); neither is readable through the API. To
   change a limit, add a migration that replaces the function concerned
   (`feedback_daily_limit`, `reports_daily_limit`, `saves_daily_limit`,
-  `job_submission_limit`, `my_logo_company_for_change`).
+  `job_submission_limit`, `my_logo_company_for_change`,
+  `reveal_job_contact`).
 
 ## Private advertisers
 
@@ -501,8 +506,8 @@ title and company name, until 730 days after they are resolved.
 
 | Function | Who can call it | What it does |
 | --- | --- | --- |
-| `reveal_job_contact(job_id)` | Logged-in students | Returns how to apply for a published job and records an apply click. Anyone else gets an error, and so does an example listing (nothing recorded). The job page calls it only when a student presses "Apply", and never on an example listing. |
-| `set_job_contact(job_id, apply_url, apply_email)` | The job's owner | Sets how students apply. Two empty values remove it. |
+| `reveal_job_contact(job_id)` | Logged-in students | Returns how to apply for a published job and records an apply click. Anyone else gets an error, and so does an example listing (nothing recorded). The job page calls it only when a student presses "Apply", and never on an example listing. At most 30 different jobs per student in 24 hours (migration `20261227150000`): over that it refuses with errcode 54000 and records nothing; a job already opened in the last 24 hours always opens again. |
+| `set_job_contact(job_id, apply_url, apply_email)` | The job's owner | Sets how students apply. Two empty values remove it. For a published job it works only once the job is back in review (the site saves an edited job in that order), and a rejected job keeps the one it has (migration `20261227150000`). |
 | `get_own_job_contact(job_id)` | The job's owner | Shows the owner what they set. |
 | `admin_set_company_status(company_id, status)` | Admins | Approves or rejects a company, and logs it. |
 | `admin_review_job(job_id, status, note)` | Admins | Sets a job's status and records the review (note, who, when) in the job and in `moderation_log`. A note is required to request changes or reject; publishing clears an old note. Unpublishing a job is this with `closed`. |

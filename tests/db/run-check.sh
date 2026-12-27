@@ -188,4 +188,11 @@ mistake "admin_analytics refuses anyone who isn't an admin" \
   "$(break_function 'public.admin_analytics(integer)' 'if not public.is_admin() then' 'if false then')"
 mistake "Analytics: the daily job and the store can't be called through the API" \
   'grant execute on function public.analytics_daily_job() to authenticated'
+# December 2026: how to apply (20261227150000).
+mistake "How to apply: a live job's link stays as it was unless the job is edited and reviewed" \
+  "$(break_function 'public.set_job_contact(uuid,text,text)' "j.status in ('published', 'rejected')" "j.status in ('rejected')")"
+mistake "How to apply: a rejected job's link stays as it was" \
+  "$(break_function 'public.set_job_contact(uuid,text,text)' "j.status in ('published', 'rejected')" "j.status in ('published')")"
+mistake 'How to apply: a student opens at most 30 different jobs a day; the 31st is refused and no click is recorded' \
+  "$(break_function 'public.reveal_job_contact(uuid)' 'perform public.limit_per_day(' 'perform pg_catalog.num_nulls(')"
 echo "All checks passed (except Automatic RLS, which only exists on Supabase); nothing left behind."
