@@ -24,7 +24,7 @@ if (!url || !publishableKey) {
     'local work, and set both as build variables in Cloudflare.'; // i18n-ignore: for the team
 } else {
   try {
-    client = createClient(url, publishableKey);
+    client = createClient(url, publishableKey, { auth: { detectSessionInUrl: false } });
   } catch (error) {
     configError = 'Could not start Supabase: ' + error.message; // i18n-ignore: for the team
   }

@@ -56,7 +56,8 @@ export function safeNext(value) {
   try {
     const u = new URL(v, base);
     if (u.origin !== base) return '';
-    return u.pathname + u.search + u.hash;
+    const path = u.pathname + u.search + u.hash;
+    return path.startsWith('//') ? '' : path;
   } catch {
     return '';
   }
