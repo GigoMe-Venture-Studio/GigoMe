@@ -20,6 +20,9 @@ import {
   FEEDBACK_SHOWN,
   LOG_ACTION_LABEL,
   VERIFICATION_LABELS,
+  changedCompany,
+  changedJob,
+  changedLogo,
   companyChecks,
   privateChecks,
   reviewChecklist,
@@ -33,12 +36,15 @@ import {
   fetchStudentBreakdown,
   fetchAllCompanies,
   fetchPendingLogos,
+  logoVersion,
   missingInfo,
   reviewLogo,
   setCompanyLogo,
   resolveReport,
   reviewJob,
   setCompanyStatus,
+  shown,
+  versionOf,
   fetchStats
 } from '../lib/admin.js';
 
@@ -90,6 +96,12 @@ function AdminPage() {
   const [data, setData] = useState({ status: 'loading' });
   const [version, setVersion] = useState(0);
   const reload = useCallback(() => setVersion((n) => n + 1), []);
+  // An item that was read again before an approval and had changed: its new
+  // version takes its place on the page.
+  const showCompany = useCallback(({ company, logos }) =>
+    setData((d) => ({ ...d, companies: d.companies.map((c) => (c.id === company.id ? company : c)), logos: logos || d.logos })), []);
+  const showJob = useCallback((job) => setData((d) => ({ ...d, jobs: d.jobs.map((j) => (j.id === job.id ? job : j)) })), []);
+  const showLogos = useCallback((logos) => setData((d) => ({ ...d, logos })), []);
 
   useEffect(() => {
     let active = true;
@@ -131,7 +143,7 @@ function AdminPage() {
         {data.companies.length === 0 ? <p className="muted">{t('admin.none')}</p> : (
           <ul className="admin-list">
             {data.companies.map((c) => (
-              <CompanyItem key={c.id} company={c} logo={(data.logos || []).find((l) => l.company_id === c.id)} onDone={reload} />
+              <CompanyItem key={c.id} company={c} logo={(data.logos || []).find((l) => l.company_id === c.id)} onDone={reload} onChanged={showCompany} />
             ))}
           </ul>
         )}
@@ -140,7 +152,7 @@ function AdminPage() {
       <section className="admin-section" id="admin-jobs" aria-labelledby="jobs-title">
         <h2 id="jobs-title">{t('admin.jobs.title')}</h2>
         {data.jobs.length === 0 ? <p className="muted">{t('admin.none')}</p> : (
-          <ul className="admin-list">{data.jobs.map((j) => <JobItem key={j.id} job={j} onDone={reload} />)}</ul>
+          <ul className="admin-list">{data.jobs.map((j) => <JobItem key={j.id} job={j} onDone={reload} onChanged={showJob} />)}</ul>
         )}
       </section>
 
@@ -153,7 +165,7 @@ function AdminPage() {
           <p className="muted">{t('admin.none')}</p>
         ) : (
           <ul className="admin-list">
-            {data.logos.filter((l) => l.status === 'approved').map((l) => <LogoItem key={l.company_id} item={l} onDone={reload} />)}
+            {data.logos.filter((l) => l.status === 'approved').map((l) => <LogoItem key={l.company_id} item={l} onDone={reload} onChanged={showLogos} />)}
           </ul>
         )}
         <SetLogo onDone={reload} />
@@ -172,7 +184,7 @@ function AdminPage() {
           <>
             <p className="muted">{t('admin.missing.text')}</p>
             <ul className="admin-log">
-              {data.noArea.map((j) => (
+              {shown(data.noArea).map((j) => (
                 <li key={j.id}>
                   <span className="muted tnum">{t('admin.missing.created', { date: when(j.created_at) })}</span> · <strong>{j.title}</strong>, {j.companies.name} ·{' '}
                   {missingInfo(j).join(', ')} ·{' '}
@@ -198,7 +210,7 @@ function AdminPage() {
           <>
             <p className="muted">{t('admin.feedback.lead', { count: FEEDBACK_SHOWN })}</p>
             <ul className="admin-feedback">
-              {data.feedback.map((f) => (
+              {shown(data.feedback).map((f) => (
                 <li key={f.id}>
                   <p className="muted admin-item-meta">
                     <span className="tnum">{when(f.created_at)}</span>
@@ -216,13 +228,13 @@ function AdminPage() {
         <h2 id="log-title">{t('admin.log.title')}</h2>
         {data.log.length === 0 ? <p className="muted">{t('admin.noneYet')}</p> : (
           <ul className="admin-log">
-            {data.log.map((e) => (
+            {shown(data.log).map((e) => (
               <li key={e.id}>
                 <span className="muted tnum">{when(e.created_at)}</span> · {(e.admin && e.admin.full_name) || t('admin.log.anAdmin')} ·{' '}
                 <strong>{LOG_ACTION_LABEL[e.action] || e.action}</strong>
                 {e.jobs ? `: ${e.jobs.title}` : e.companies ? `: ${e.companies.name}` : ''}
                 {((e.jobs && e.jobs.is_example) || (!e.jobs && e.companies && e.companies.is_example)) && <> <ExampleTag company={!e.jobs} /></>}
-                {e.note && <span className="admin-log-note">"{e.note}"</span>}
+                {e.note && <span className="admin-log-note">"<bdi>{e.note}</bdi>"</span>}
               </li>
             ))}
           </ul>
@@ -339,7 +351,7 @@ function AdminStudents() {
           ) : (
             <>
               <ul className="admin-others">
-                {data.others.map((o) => (
+                {shown(data.others).map((o) => (
                   <li key={o.name}>
                     <span className="admin-other-name">{o.name}</span> <span className="muted tnum">{o.students}</span>
                   </li>
@@ -354,6 +366,33 @@ function AdminStudents() {
   );
 }
 
+// Whether an item's content became another one while it was on the page:
+// after a reload, or because it was read again before an approval. onChange
+// runs in the same render, so nothing ticked for the old version counts for
+// the new one.
+function useChanged(version, onChange) {
+  const [seen, setSeen] = useState(version);
+  const [changed, setChanged] = useState(false);
+  if (seen !== version) {
+    setSeen(version);
+    setChanged(true);
+    if (onChange) onChange();
+  }
+  return [changed, setChanged];
+}
+
+// "This changed while you were reading it...", right above the buttons.
+function ChangedNote({ changed, waiting }) {
+  const t = useT();
+  return (
+    <>
+      {changed && <p className="err" role="alert">{t('admin.changed')}</p>}
+      {!waiting && <p className="muted">{t('admin.changed.notWaiting')}</p>}
+    </>
+  );
+}
+
+// An action that returns false sent nothing: the queue stays as it is.
 function useAction(onDone) {
   const t = useT();
   const [busy, setBusy] = useState('');
@@ -362,9 +401,9 @@ function useAction(onDone) {
     setBusy(name);
     setError('');
     try {
-      await fn();
+      const sent = await fn();
       setBusy('');
-      onDone();
+      if (sent !== false) onDone();
     } catch (e) {
       setBusy('');
       setError((e && e.message) || t('admin.actionFailed'));
@@ -375,19 +414,26 @@ function useAction(onDone) {
 
 // logo: the company's logo waiting for review, if any: reviewed with the
 // company (approved with it unless the admin says otherwise, with a note).
-function CompanyItem({ company, logo, onDone }) {
+function CompanyItem({ company: read, logo, onDone, onChanged }) {
   const t = useT();
   const { busy, error, run } = useAction(onDone);
-  const site = websiteHref(company.website);
+  const [changed, setChanged] = useChanged(versionOf(read, logoVersion(logo)));
+  const waiting = !read.gone && read.status === 'pending';
+  const company = shown(read);
+  const site = websiteHref(read.website);
   const priv = isPrivatePoster(company);
   const [logoOk, setLogoOk] = useState(true);
   const [logoNote, setLogoNote] = useState('');
   async function approve() {
-    if (logo) {
-      if (!logoOk && !logoNote.trim()) throw new Error(t('admin.logos.noteNeeded'));
-      await reviewLogo(company.id, logoOk, logoOk ? null : logoNote);
+    if (logo && !logoOk && !logoNote.trim()) throw new Error(t('admin.logos.noteNeeded'));
+    setChanged(false);
+    const now = await changedCompany(read, logo);
+    if (now) {
+      onChanged(now);
+      return false;
     }
-    await setCompanyStatus(company.id, 'approved');
+    if (logo) await reviewLogo(company.id, logoOk, logoOk ? null : logoNote);
+    return setCompanyStatus(company.id, 'approved');
   }
   return (
     <li className="admin-item">
@@ -403,7 +449,7 @@ function CompanyItem({ company, logo, onDone }) {
       )}
       <p className="muted admin-item-meta">{t('admin.company.signedUp', { date: when(company.created_at) })}</p>
       <dl className="dash-facts">
-        {!priv && <div><dt>{t('admin.company.website')}</dt><dd>{site ? <a href={site} target="_blank" rel="noopener noreferrer">{websiteText(company.website)}</a> : <span className="muted">{t('admin.noneGiven')}</span>}</dd></div>}
+        {!priv && <div><dt>{t('admin.company.website')}</dt><dd>{site ? <a href={site} target="_blank" rel="noopener noreferrer">{shown(websiteText(read.website))}</a> : <span className="muted">{t('admin.noneGiven')}</span>}</dd></div>}
         {!priv && <div><dt>{t('admin.description')}</dt><dd className="job-text">{company.description || <span className="muted">{t('admin.noneGiven')}</span>}</dd></div>}
         <div><dt>{t('admin.company.contactEmail')}</dt><dd className="auth-email">{company.contact_email}</dd></div>
         <div><dt>{t('admin.company.loginEmail')}</dt><dd className="auth-email">{company.login_email}</dd></div>
@@ -412,7 +458,7 @@ function CompanyItem({ company, logo, onDone }) {
         <fieldset className="admin-logo-review">
           <legend>{t('admin.company.logo')}</legend>
           <div className="admin-logo-pair">
-            <CompanyLogo name={company.name} logo={logo.logo_pending} large />
+            <CompanyLogo name={read.name} logo={logo.logo_pending} large />
             <p className="muted">{t('admin.logos.check')}</p>
           </div>
           <label className="check">
@@ -434,23 +480,27 @@ function CompanyItem({ company, logo, onDone }) {
         <p className="admin-promise-title">{t('admin.company.checkTitle')}</p>
         <ul>{(priv ? privateChecks() : companyChecks()).map((c) => <li key={c}>{c}</li>)}</ul>
       </div>
+      <ChangedNote changed={changed} waiting={waiting} />
       {error && <p className="err" role="alert">{error}</p>}
-      <div className="admin-actions">
-        <button type="button" className="btn btn-primary btn-sm" disabled={Boolean(busy)}
-          onClick={() => run('approve', approve)}>
-          {busy === 'approve' ? t('admin.approving') : t('admin.approve')}
-        </button>
-        <button type="button" className="btn btn-secondary btn-sm" disabled={Boolean(busy)}
-          onClick={() => window.confirm(t('admin.company.confirmReject', { name: company.name })) && run('reject', () => setCompanyStatus(company.id, 'rejected'))}>
-          {busy === 'reject' ? t('admin.rejecting') : t('admin.reject')}
-        </button>
-      </div>
+      {waiting && (
+        <div className="admin-actions">
+          <button type="button" className="btn btn-primary btn-sm" disabled={Boolean(busy)}
+            onClick={() => run('approve', approve)}>
+            {busy === 'approve' ? t('admin.approving') : t('admin.approve')}
+          </button>
+          <button type="button" className="btn btn-secondary btn-sm" disabled={Boolean(busy)}
+            onClick={() => window.confirm(t('admin.company.confirmReject', { name: company.name })) && run('reject', () => setCompanyStatus(company.id, 'rejected'))}>
+            {busy === 'reject' ? t('admin.rejecting') : t('admin.reject')}
+          </button>
+        </div>
+      )}
     </li>
   );
 }
 
-function JobSummary({ job }) {
+function JobSummary({ job: read }) {
   const t = useT();
+  const job = shown(read);
   const c = job.companies || {};
   const expires = dateLabel(String(job.expires_at).slice(0, 10));
   return (
@@ -485,12 +535,15 @@ function JobSummary({ job }) {
   );
 }
 
-function JobItem({ job, onDone }) {
+function JobItem({ job: read, onDone, onChanged }) {
   const t = useT();
   const { busy, error, setError, run } = useAction(onDone);
+  const job = shown(read);
   const checklist = reviewChecklist(job);
   const [ticks, setTicks] = useState(() => checklist.map(() => false));
   const [note, setNote] = useState('');
+  const [changed, setChanged] = useChanged(versionOf(read), () => setTicks(checklist.map(() => false)));
+  const waiting = !read.gone && read.status === 'pending';
   const allTicked = ticks.every(Boolean);
   const missing = missingInfo(job);
 
@@ -500,52 +553,70 @@ function JobItem({ job, onDone }) {
       return;
     }
     if (status === 'rejected' && !window.confirm(t('admin.job.confirmReject', { title: job.title }))) return;
-    run(status, () => reviewJob(job.id, status, status === 'published' ? null : note.trim()));
+    run(status, async () => {
+      if (status === 'published') {
+        setChanged(false);
+        const now = await changedJob(read);
+        if (now) {
+          onChanged(now);
+          return false;
+        }
+      }
+      return reviewJob(job.id, status, status === 'published' ? null : note.trim());
+    });
   }
 
   return (
     <li className="admin-item">
-      <JobSummary job={job} />
-      {job.review_note && <p className="muted admin-item-meta">{t('admin.job.earlierNote', { note: job.review_note })}</p>}
-      {missing.length > 0 && (
+      <JobSummary job={read} />
+      {job.review_note && <p className="muted admin-item-meta">{t('admin.job.earlierNote', { note: <bdi>{job.review_note}</bdi> })}</p>}
+      {waiting && missing.length > 0 && (
         <p className="admin-flag" role="note">
           <strong>{upperFirst(missing.join(', '))}.</strong> {t('admin.job.missingFlag', { count: missing.length })}
         </p>
       )}
-      <fieldset className="admin-checklist">
-        <legend>{t('admin.job.checklist')}</legend>
-        {checklist.map((item, i) => (
-          <label key={item} className="check">
-            <input type="checkbox" checked={ticks[i]} onChange={(e) => setTicks((x) => x.map((v, k) => (k === i ? e.target.checked : v)))} /> {item}
+      {waiting && (
+        <>
+          <fieldset className="admin-checklist">
+            <legend>{t('admin.job.checklist')}</legend>
+            {checklist.map((item, i) => (
+              <label key={item} className="check">
+                <input type="checkbox" checked={ticks[i]} onChange={(e) => setTicks((x) => x.map((v, k) => (k === i ? e.target.checked : v)))} /> {item}
+              </label>
+            ))}
+          </fieldset>
+          <label className="field">
+            <span>{t('admin.job.noteLabel')} <span className="field-optional">{t('admin.job.noteHint')}</span></span>
+            <textarea className="input textarea" rows={3} maxLength={2000} value={note} onChange={(e) => setNote(e.target.value)} />
           </label>
-        ))}
-      </fieldset>
-      <label className="field">
-        <span>{t('admin.job.noteLabel')} <span className="field-optional">{t('admin.job.noteHint')}</span></span>
-        <textarea className="input textarea" rows={3} maxLength={2000} value={note} onChange={(e) => setNote(e.target.value)} />
-      </label>
+        </>
+      )}
+      <ChangedNote changed={changed} waiting={waiting} />
       {error && <p className="err" role="alert">{error}</p>}
-      <div className="admin-actions">
-        <button type="button" className="btn btn-primary btn-sm" disabled={Boolean(busy) || !allTicked || missing.length > 0} onClick={() => decide('published')}
-          aria-describedby={allTicked ? undefined : `checklist-hint-${job.id}`}>
-          {busy === 'published' ? t('admin.publishing') : t('admin.publish')}
-        </button>
-        <button type="button" className="btn btn-secondary btn-sm" disabled={Boolean(busy)} onClick={() => decide('changes_requested')}>
-          {busy === 'changes_requested' ? t('admin.sending') : t('admin.requestChanges')}
-        </button>
-        <button type="button" className="btn btn-secondary btn-sm" disabled={Boolean(busy)} onClick={() => decide('rejected')}>
-          {busy === 'rejected' ? t('admin.rejecting') : t('admin.reject')}
-        </button>
-      </div>
-      {!allTicked && <p className="field-hint" id={`checklist-hint-${job.id}`}>{t('admin.job.tickAll')}</p>}
+      {waiting && (
+        <div className="admin-actions">
+          <button type="button" className="btn btn-primary btn-sm" disabled={Boolean(busy) || !allTicked || missing.length > 0} onClick={() => decide('published')}
+            aria-describedby={allTicked ? undefined : `checklist-hint-${job.id}`}>
+            {busy === 'published' ? t('admin.publishing') : t('admin.publish')}
+          </button>
+          <button type="button" className="btn btn-secondary btn-sm" disabled={Boolean(busy)} onClick={() => decide('changes_requested')}>
+            {busy === 'changes_requested' ? t('admin.sending') : t('admin.requestChanges')}
+          </button>
+          <button type="button" className="btn btn-secondary btn-sm" disabled={Boolean(busy)} onClick={() => decide('rejected')}>
+            {busy === 'rejected' ? t('admin.rejecting') : t('admin.reject')}
+          </button>
+        </div>
+      )}
+      {waiting && !allTicked && <p className="field-hint" id={`checklist-hint-${job.id}`}>{t('admin.job.tickAll')}</p>}
     </li>
   );
 }
 
-function ReportItem({ report, onDone }) {
+function ReportItem({ report: read, onDone }) {
   const t = useT();
   const { busy, error, setError, run } = useAction(onDone);
   const [note, setNote] = useState('');
+  const report = shown(read);
   const job = report.jobs;
   const status = job ? shownStatus(job) : null;
   const reporter = report.reporter
@@ -573,7 +644,7 @@ function ReportItem({ report, onDone }) {
           <p className="review-note-label">
             {t('admin.report.theJob', { status: JOB_STATUS[status].label })}{isExample(job) && <> <ExampleTag /></>}{status === 'published' && <> · <Link to={`/jobs/${job.id}`}>{t('admin.openPage')}</Link></>}
           </p>
-          <JobSummary job={job} />
+          <JobSummary job={read.jobs} />
         </div>
       ) : (
         // Deleted jobs keep only their title and company name in the report.
@@ -618,13 +689,23 @@ function ReportItem({ report, onDone }) {
 
 // A new logo of an approved company: the live one (or none) and the new one,
 // approve or reject with a note for the company.
-function LogoItem({ item, onDone }) {
+function LogoItem({ item, onDone, onChanged }) {
   const t = useT();
   const { busy, error, setError, run } = useAction(onDone);
   const [note, setNote] = useState('');
+  const [changed, setChanged] = useChanged(versionOf(logoVersion(item)));
+  async function approve() {
+    setChanged(false);
+    const now = await changedLogo(item);
+    if (now) {
+      onChanged(now);
+      return false;
+    }
+    return reviewLogo(item.company_id, true, null);
+  }
   return (
     <li className="admin-item admin-logo-item">
-      <p className="admin-item-title">{item.name}</p>
+      <p className="admin-item-title">{shown(item.name)}</p>
       <p className="muted admin-item-meta">{t('admin.logos.sent', { date: when(item.pending_since) })}</p>
       <div className="admin-logo-pair">
         <figure>
@@ -637,21 +718,26 @@ function LogoItem({ item, onDone }) {
         </figure>
       </div>
       <p className="muted">{t('admin.logos.check')}</p>
-      <label className="field">
-        {t('admin.logos.note')}
-        <textarea className="input textarea" rows={2} maxLength={2000} value={note} onChange={(e) => setNote(e.target.value)} />
-      </label>
+      {!item.gone && (
+        <label className="field">
+          {t('admin.logos.note')}
+          <textarea className="input textarea" rows={2} maxLength={2000} value={note} onChange={(e) => setNote(e.target.value)} />
+        </label>
+      )}
+      <ChangedNote changed={changed} waiting={!item.gone} />
       {error && <p className="err" role="alert">{error}</p>}
-      <div className="admin-actions">
-        <button type="button" className="btn btn-primary btn-sm" disabled={Boolean(busy)}
-          onClick={() => run('approve', () => reviewLogo(item.company_id, true, null))}>
-          {busy === 'approve' ? t('admin.approving') : t('admin.logos.approve')}
-        </button>
-        <button type="button" className="btn btn-secondary btn-sm" disabled={Boolean(busy)}
-          onClick={() => (note.trim() ? run('reject', () => reviewLogo(item.company_id, false, note)) : setError(t('admin.logos.noteNeeded')))}>
-          {busy === 'reject' ? t('admin.rejecting') : t('admin.logos.reject')}
-        </button>
-      </div>
+      {!item.gone && (
+        <div className="admin-actions">
+          <button type="button" className="btn btn-primary btn-sm" disabled={Boolean(busy)}
+            onClick={() => run('approve', approve)}>
+            {busy === 'approve' ? t('admin.approving') : t('admin.logos.approve')}
+          </button>
+          <button type="button" className="btn btn-secondary btn-sm" disabled={Boolean(busy)}
+            onClick={() => (note.trim() ? run('reject', () => reviewLogo(item.company_id, false, note)) : setError(t('admin.logos.noteNeeded')))}>
+            {busy === 'reject' ? t('admin.rejecting') : t('admin.logos.reject')}
+          </button>
+        </div>
+      )}
     </li>
   );
 }
@@ -677,7 +763,8 @@ function SetLogo({ onDone }) {
       active = false;
     };
   }, []);
-  const company = (companies || []).find((c) => c.id === companyId);
+  const list = shown(companies || []);
+  const company = list.find((c) => c.id === companyId);
   return (
     <div className="admin-set-logo">
       <h3>{t('admin.setLogo.title')}</h3>
@@ -686,7 +773,7 @@ function SetLogo({ onDone }) {
         {t('admin.setLogo.company')}
         <select className="select" name="logo_company" value={companyId} onChange={(e) => { setCompanyId(e.target.value); setDone(''); }}>
           <option value="">{companies === null ? t('common.loading') : t('admin.setLogo.choose')}</option>
-          {(companies || []).map((c) => (
+          {list.map((c) => (
             <option key={c.id} value={c.id}>{c.name}{c.status !== 'approved' ? ` (${COMPANY_STATUS[c.status] || c.status})` : ''}</option>
           ))}
         </select>

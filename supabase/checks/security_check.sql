@@ -4978,6 +4978,89 @@ begin
     end;
 
     -- ----------------------------------------------------------------------
+    -- The texts a report keeps, and jobs that were never published (20261227190000)
+    -- ----------------------------------------------------------------------
+    declare
+      v_nj_owner  uuid := gen_random_uuid();
+      v_nj_owner2 uuid := gen_random_uuid();
+      v_nj_st     uuid := gen_random_uuid();
+      v_nj_co     uuid;
+      v_nj_co2    uuid;
+      v_nj_job    uuid;
+      v_nj_job2   uuid;
+      v_nj_insert text := 'insert into public.jobs (company_id, title, job_type, hours_per_week, status) values (%L, ''Check one more draft'', ''gig'', 5, ''draft'')';
+      v_a text;
+      v_b text;
+    begin
+      insert into auth.users (id, email) values
+        (v_nj_owner, 'owner@check-never.example'), (v_nj_owner2, 'two@check-never.example'), (v_nj_st, 'never.one@studbocconi.it');
+      insert into public.companies (owner_id, name, status) values
+        (v_nj_owner, rpad('Check Never Srl', 260), 'approved') returning id into v_nj_co;
+      insert into public.companies (owner_id, name, status) values
+        (v_nj_owner2, rpad('Check Never Two', 260), 'approved') returning id into v_nj_co2;
+
+      -- A reported job with spaces after its title and its company's name,
+      -- taken back to draft and deleted by its owner; then a company with
+      -- such a job, deleted with its account.
+      insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit, pay_min, frequency)
+        values (v_nj_co, rpad('Check kept title', 160), 'gig', 5, 'published', 1, array['flexible'], 'hour', 10, 'recurring') returning id into v_nj_job;
+      insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit, pay_min, frequency)
+        values (v_nj_co2, rpad('Check kept title two', 160), 'gig', 5, 'published', 1, array['flexible'], 'hour', 10, 'recurring') returning id into v_nj_job2;
+      insert into public.job_reports (job_id, reporter_id, reason, details) values
+        (v_nj_job, v_nj_st, 'other', 'Check kept texts, job'), (v_nj_job2, v_nj_st, 'other', 'Check kept texts, company');
+      v_a := 'draft ' || pg_temp.try_as(v_nj_owner, format('update public.jobs set status = ''draft'' where id = %L', v_nj_job))
+          || ', delete ' || pg_temp.try_as(v_nj_owner, format('delete from public.jobs where id = %L', v_nj_job));
+      select v_a || ': [' || coalesce(job_title, 'no title') || '] at [' || coalesce(company_name, 'no company') || ']' into v_a
+        from public.job_reports where details = 'Check kept texts, job';
+      results := pg_temp.res(results, 'Reports: a deleted job''s report keeps its title and company name, trimmed',
+        'draft ok, delete ok: [Check kept title] at [Check Never Srl]', v_a, v_a = 'draft ok, delete ok: [Check kept title] at [Check Never Srl]');
+
+      v_a := 'delete account ' || pg_temp.try_as(v_nj_owner2, 'select public.delete_my_account()');
+      select v_a || ': [' || coalesce(job_title, 'no title') || '] at [' || coalesce(company_name, 'no company') || ']' into v_a
+        from public.job_reports where details = 'Check kept texts, company';
+      results := pg_temp.res(results, 'Reports: a deleted company''s reports keep its name and the job title, trimmed',
+        'delete account ok: [Check kept title two] at [Check Never Two]', v_a, v_a = 'delete account ok: [Check kept title two] at [Check Never Two]');
+
+      -- 99 jobs that were never published (drafts, in review, closed,
+      -- rejected) and one published: the 100th is accepted, the 101st isn't.
+      insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit, pay_min, frequency)
+        select v_nj_co, 'Check never published ' || n, 'gig', 5, case when n <= 96 then 'draft' when n = 97 then 'closed' when n = 98 then 'rejected' else 'pending' end,
+               1, array['flexible'], 'hour', 10, 'recurring' from generate_series(1, 99) n;
+      insert into public.jobs (company_id, title, job_type, hours_per_week, status, area_id, schedule, pay_unit, pay_min, frequency)
+        values (v_nj_co, 'Check published', 'gig', 5, 'published', 1, array['flexible'], 'hour', 10, 'recurring');
+      v_a := 'the 100th: ' || pg_temp.try_as(v_nj_owner, format(v_nj_insert, v_nj_co));
+      begin
+        perform set_config('request.jwt.claims', jsonb_build_object('sub', v_nj_owner, 'role', 'authenticated')::text, true);
+        perform set_config('role', 'authenticated', true);
+        execute format(v_nj_insert, v_nj_co);
+        perform set_config('role', 'none', true);
+        v_b := 'added';
+      exception when others then
+        perform set_config('role', 'none', true);
+        get stacked diagnostics v_b = returned_sqlstate;
+        v_b := v_b || ' ' || sqlerrm;
+      end;
+      v_a := v_a || '; the 101st: ' || v_b || '; ' || (select count(*) from public.jobs where company_id = v_nj_co and published_at is null) || ' in all';
+      results := pg_temp.res(results, 'Never published jobs: a company has at most 100; the next one is refused with errcode 54000',
+        'the 100th: ok; the 101st: 54000 You have 100 jobs that were never published. Delete some drafts first.; 100 in all', v_a,
+        v_a = 'the 100th: ok; the 101st: 54000 You have 100 jobs that were never published. Delete some drafts first.; 100 in all');
+
+      -- Editing still works at 100; a deleted draft or a published job makes room.
+      v_a := 'edit ' || pg_temp.try_as(v_nj_owner, format('update public.jobs set title = ''Check edited'' where company_id = %L and title = ''Check never published 1''', v_nj_co))
+          || ', delete ' || pg_temp.try_as(v_nj_owner, format('delete from public.jobs where company_id = %L and title = ''Check edited''', v_nj_co))
+          || ', add ' || pg_temp.try_as(v_nj_owner, format(v_nj_insert, v_nj_co));
+      update public.jobs set status = 'published' where company_id = v_nj_co and title = 'Check never published 99';
+      v_a := v_a || ', publish one, add ' || pg_temp.try_as(v_nj_owner, format(v_nj_insert, v_nj_co))
+          || ', add another ' || case when pg_temp.try_as(v_nj_owner, format(v_nj_insert, v_nj_co)) like 'error: You have 100 jobs %' then 'refused' else 'NOT refused' end
+          || ', another company ' || pg_temp.try_as(v_emp, format(v_nj_insert, v_co_emp));
+      results := pg_temp.res(results, 'Never published jobs: at 100, editing works, deleting a draft or publishing a job makes room, other companies aren''t affected',
+        'edit ok, delete ok, add ok, publish one, add ok, add another refused, another company ok', v_a,
+        v_a = 'edit ok, delete ok, add ok, publish one, add ok, add another refused, another company ok');
+
+      delete from auth.users where id in (v_nj_owner, v_nj_owner2, v_nj_st);
+    end;
+
+    -- ----------------------------------------------------------------------
     -- Undo everything above
     -- ----------------------------------------------------------------------
     raise exception 'gigome_security_check_rollback';

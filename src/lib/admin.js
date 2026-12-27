@@ -42,6 +42,38 @@ export const LOG_ACTION_LABEL = labelMap('admin.log', [
   'logo_removed'
 ]);
 
+// ---- Texts people wrote, as /admin shows them
+
+// Characters nobody sees (control characters, zero-width ones) or that turn
+// the text around them. Emoji keep the ones they are made of.
+const HIDDEN = /\p{Extended_Pictographic}[\u{1F3FB}-\u{1F3FF}]?[\uFE0E\uFE0F]?(?:\u200D\p{Extended_Pictographic}[\u{1F3FB}-\u{1F3FF}]?[\uFE0E\uFE0F]?)*|[0-9#*]\uFE0F\u20E3|([\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}])\1*/gu;
+// Letters written from right to left (Hebrew, Arabic and the like).
+const RIGHT_TO_LEFT = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFC\u{10800}-\u{10FFF}\u{1E800}-\u{1EFFF}]/u;
+// Texts with lines of their own: their line breaks and tabs are part of them.
+const LONG_TEXTS = new Set(['description', 'details', 'message', 'note', 'review_note']);
+
+function readable(text, long) {
+  const out = (long ? text.replace(/\r\n?/g, '\n') : text).replace(HIDDEN, (match, char) => {
+    if (!char || (long && (char === '\n' || char === '\t'))) return match;
+    const code = 'U+' + char.codePointAt(0).toString(16).toUpperCase().padStart(4, '0');
+    const times = Array.from(match).length;
+    return t('admin.hiddenChar', { code: times > 1 ? `${code} ×${times}` : code });
+  });
+  // U+2068 and U+2069 keep the order of the letters inside the text. Long
+  // texts have a block of their own or a <bdi>, which does the same.
+  return !long && RIGHT_TO_LEFT.test(out) ? `\u2068${out}\u2069` : out;
+}
+
+// A text, or a row or list from the database with every text in it, ready to
+// show: "Bar[hidden character U+200B]ista". For the page only: what goes back
+// to the database, into a link or is compared stays as it was read.
+export function shown(value, field) {
+  if (typeof value === 'string') return readable(value, LONG_TEXTS.has(field));
+  if (Array.isArray(value)) return value.map((v) => shown(v, field));
+  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, shown(v, k)]));
+  return value;
+}
+
 export async function checkIsAdmin() {
   const { data, error } = await supabase.rpc('is_admin');
   return !error && data === true;
@@ -55,21 +87,19 @@ async function namesFor(ids) {
   return Object.fromEntries((data || []).map((p) => [p.id, p]));
 }
 
+const COMPANY_COLUMNS = 'id, name, website, description, status, created_at, advertiser_type';
+
+async function withCompanyContact(company) {
+  const r = await supabase.rpc('admin_company_contact', { p_company_id: company.id });
+  if (r.error) throw r.error;
+  const row = (r.data || [])[0] || {};
+  return { ...company, contact_email: row.contact_email || '', login_email: row.login_email || '' };
+}
+
 export async function fetchPendingCompanies() {
-  const { data, error } = await supabase
-    .from('companies')
-    .select('id, name, website, description, status, created_at, advertiser_type')
-    .eq('status', 'pending')
-    .order('created_at', { ascending: true });
+  const { data, error } = await supabase.from('companies').select(COMPANY_COLUMNS).eq('status', 'pending').order('created_at', { ascending: true });
   if (error) throw error;
-  return Promise.all(
-    (data || []).map(async (c) => {
-      const r = await supabase.rpc('admin_company_contact', { p_company_id: c.id });
-      if (r.error) throw r.error;
-      const row = (r.data || [])[0] || {};
-      return { ...c, contact_email: row.contact_email || '', login_email: row.login_email || '' };
-    })
-  );
+  return Promise.all((data || []).map(withCompanyContact));
 }
 
 async function withContact(job) {
@@ -83,6 +113,63 @@ export async function fetchPendingJobs() {
   const { data, error } = await supabase.from('jobs').select(JOB_COLUMNS).eq('status', 'pending').order('created_at', { ascending: true });
   if (error) throw error;
   return Promise.all((data || []).map(withContact));
+}
+
+// ---- Read again right before Publish and Approve
+//
+// Each function below reads what an item on the page shows once more and
+// returns null when it is still the same: only then is the decision sent.
+// Otherwise it returns the item as it is now, for the page to show instead.
+
+// What an item looked like, to tell two versions apart.
+export const versionOf = (...rows) => JSON.stringify(rows);
+
+// The row with this id, asked for as the queue asks for it; if it isn't
+// waiting for review any more, whatever became of it, or null.
+async function rowNow(table, columns, id) {
+  const ask = () => supabase.from(table).select(columns).eq('id', id);
+  for (const query of [() => ask().eq('status', 'pending'), ask]) {
+    const { data, error } = await query();
+    if (error) throw error;
+    const row = (data || []).find((r) => r.id === id);
+    if (row) return row;
+  }
+  return null;
+}
+
+// A job with how to apply. gone: it no longer exists.
+export async function changedJob(seen) {
+  const row = await rowNow('jobs', JOB_COLUMNS, seen.id);
+  const now = row ? await withContact(row) : { ...seen, gone: true };
+  return versionOf(now) === versionOf(seen) ? null : now;
+}
+
+// A company with its emails and the logo waiting with it (undefined: none):
+// { company, logos }, logos being every logo waiting for review (null when
+// they can't be read, which stops an approval only if the item shows one).
+export async function changedCompany(seen, seenLogo) {
+  const [row, logos] = await Promise.all([
+    rowNow('companies', COMPANY_COLUMNS, seen.id),
+    fetchPendingLogos().catch((e) => {
+      if (seenLogo) throw e;
+      return null;
+    })
+  ]);
+  const company = row ? await withCompanyContact(row) : { ...seen, gone: true };
+  const logo = (logos || []).find((l) => l.company_id === seen.id);
+  return versionOf(company, logoVersion(logo)) === versionOf(seen, logoVersion(seenLogo)) ? null : { company, logos };
+}
+
+// What to compare of a logo waiting for review: the pictures and the name.
+export const logoVersion = (logo) => (logo ? [logo.name, logo.status, logo.logo, logo.logo_pending, Boolean(logo.gone)] : null);
+
+// A logo on its own: every logo waiting for review now, with this one marked
+// gone when it no longer is, or when its company isn't approved any more.
+export async function changedLogo(seen) {
+  const logos = await fetchPendingLogos();
+  const now = logos.find((l) => l.company_id === seen.company_id);
+  if (versionOf(logoVersion(now)) === versionOf(logoVersion(seen))) return null;
+  return now && now.status === seen.status ? logos : [...logos.filter((l) => l !== now), { ...seen, gone: true }];
 }
 
 // Live jobs missing what the database now requires to submit or publish: an
@@ -229,7 +316,7 @@ async function accountPage(fn, search, page) {
     p_limit: ACCOUNTS_PAGE
   });
   if (error) throw error;
-  const rows = data || [];
+  const rows = shown(data || []);
   // Students also carry `counted`: how many of the matches entered their
   // code (the others are listed as "Didn't finish sign-up" and not counted).
   return {

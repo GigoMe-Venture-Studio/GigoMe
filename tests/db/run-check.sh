@@ -195,4 +195,11 @@ mistake "How to apply: a rejected job's link stays as it was" \
   "$(break_function 'public.set_job_contact(uuid,text,text)' "j.status in ('published', 'rejected')" "j.status in ('published')")"
 mistake 'How to apply: a student opens at most 30 different jobs a day; the 31st is refused and no click is recorded' \
   "$(break_function 'public.reveal_job_contact(uuid)' 'perform public.limit_per_day(' 'perform pg_catalog.num_nulls(')"
+# December 2026: the texts a report keeps, never published jobs (20261227190000).
+mistake "Reports: a deleted job's report keeps its title and company name, trimmed" \
+  "$(break_function 'public.job_reports_keep_job()' 'left(btrim(old.title), 120)' 'old.title')"
+mistake "Reports: a deleted company's reports keep its name and the job title, trimmed" \
+  "$(break_function 'public.job_reports_keep_company()' 'left(btrim(old.name), 200)' 'old.name')"
+mistake 'Never published jobs: a company has at most 100; the next one is refused with errcode 54000' \
+  'drop trigger job_unpublished_limit on public.jobs'
 echo "All checks passed (except Automatic RLS, which only exists on Supabase); nothing left behind."

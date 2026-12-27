@@ -178,7 +178,10 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   (`src/lib/limits.js`) shows it as it is (feedback, reports, saves,
   searches, follows, job submissions, logo changes). The one on opening how
   to apply (30 different jobs in 24 hours) has its own message in
-  `revealContact()` (`jobs.js`).
+  `revealContact()` (`jobs.js`). The limit of 100 never-published jobs per
+  company has the same errcode and its own words ("You have 100 jobs that
+  were never published. Delete some drafts first."): `limits.js` doesn't
+  know them, so the Italian site shows its general daily-limit message.
 - Map: MapLibre GL (`src/lib/maplibre.js` sets its worker URL for Vite,
   `src/lib/map.js`) with OpenFreeMap's "positron" style and the
   OpenStreetMap attribution always visible, with the metro credit next to it
@@ -880,6 +883,24 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   50 feedback messages (time, page and message only, never the sender; the
   page is shown as text, not a link), and recent decisions from
   `moderation_log`. Not linked from the header.
+  "Publish" and "Approve" (jobs, companies, logos) first read the item and
+  how to apply (or the company's emails and waiting logo) again
+  (`changedJob()`, `changedCompany()`, `changedLogo()` in `admin.js`). If
+  anything differs from what the page showed, nothing is sent: the item
+  shows its new version with "This changed while you were reading it. Check
+  it again.", nothing ticked, the typed note kept; no longer waiting for
+  review: no buttons. The same message when a reload of the list brings
+  another version. "Request changes", "Reject" and report actions are sent
+  as they are. Checked in `admin-read-again.test.js`.
+  Every text people wrote goes through `shown()` (`admin.js`) before /admin
+  shows it, in lists, dialogs and the account lists: control, zero-width and
+  direction characters appear as "[hidden character U+200B]" (emoji keep
+  theirs, descriptions and messages their line breaks and tabs), and names
+  and titles with right-to-left letters are kept apart from the text around
+  them (U+2068, U+2069; notes inside a sentence sit in a `<bdi>`). Only for
+  the page: links, comparisons and what goes back to the database use the
+  text as it was read. Something new on /admin that shows such a text must
+  use it too. Checked in `admin-texts.test.js`.
   `/admin/analytics` (`src/pages/AdminAnalytics.jsx`, lazy-loaded, styles
   in `analytics.css`; linked under /admin's title, "Back to moderation"
   back; admins only, everyone else the 404 page): one call,
@@ -1111,6 +1132,10 @@ Hosted on Cloudflare Workers (static assets) at https://gigome.org, built from
   build variables are missing it exports `supabase = null` and
   `supabaseConfigError`; pages then show `ConfigError` instead of crashing
   (the home page shows its hero and a short notice instead of the jobs).
+  `detectSessionInUrl: false`: a login is a password or a code typed on the
+  site, never a link (checked in `session.test.js`). Signing in with Google
+  (HANDOVER.md, section 8b) comes back to the site through the address, so it
+  will need another look at this option.
 - `src/lib/contact.js`: `CONTACT_EMAIL`, the only place the contact address
   is set.
 
@@ -1428,7 +1453,8 @@ Schema rules
   them. A report outlives its job and company: triggers
   `job_reports_keep_job` / `job_reports_keep_company` (SECURITY DEFINER,
   before delete) copy only the job title and company name into
-  `job_title` / `company_name` (no grants) and empty `job_id`; /admin and
+  `job_title` / `company_name` (no grants; trimmed, at most 120 and 200
+  characters, as the columns' checks ask) and empty `job_id`; /admin and
   `my_reports()` show them. `moderation_log`: every admin decision (who, when, what, note),
   written only by the admin functions (`admin_set_company_status`,
   `admin_review_job`, `admin_resolve_report`), read only by admins. A new
@@ -1469,6 +1495,10 @@ Schema rules
   logo changes (sent, cancelled or removed) 10 per company
   (`companies.logo_changes`, the last 24 hours only, no grants; in
   `my_logo_company_for_change()`).
+- A company has at most 100 jobs that were never published (`published_at`
+  empty, whatever their status): trigger `job_unpublished_limit`, before
+  insert only, errcode 54000 (migration `20261227190000`): it never
+  touches a job that already exists.
 - Company logos: `logo` (approved) has a SELECT grant for anon and
   authenticated like the other public columns; `logo_pending`,
   `logo_pending_at`, `logo_review_note` and `logo_changes` have no grants;
