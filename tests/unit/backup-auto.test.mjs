@@ -42,9 +42,11 @@ const list = join(folder, '.monthly-backups');
 const files = { calls: 'calls', leaks: 'leaks', windows: 'windows', secrets: 'secrets', keychain: 'keychain', docker: 'docker', loaded: 'loaded', pid: 'pid' };
 for (const k of Object.keys(files)) files[k] = join(outside, files[k]);
 
-const PASSWORD = 'p@ss%41&"x$\\y é[*]\'z';
-const ID = 'abcdefghijklmnopqrst';
-const HOST = 'aws-0-eu-central-1.pooler.supabase.com';
+// Not the ones of backup-scripts.test.mjs: that runs at the same time, and
+// this file searches the list of running programs for its own.
+const PASSWORD = 'm0nthly@%41&"x$\\y é[*]\'z';
+const ID = 'monthlytestprojectid';
+const HOST = 'aws-9-eu-central-9.pooler.supabase.com';
 const STRING = `postgresql://postgres.${ID}:[YOUR-PASSWORD]@${HOST}:5432/postgres`;
 const KEY = 'AGE-SECRET-KEY-1' + 'QPZRY9X8GF2TVDW0S3JN54KHCE6MUA7L'.repeat(2).slice(0, 58);
 const KEY2 = 'AGE-SECRET-KEY-1' + 'L7AUM6ECHK45NJ3S0WDVT2FG8X9YRZPQ'.repeat(2).slice(0, 58);

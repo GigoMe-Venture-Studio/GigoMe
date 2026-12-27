@@ -22,8 +22,8 @@ const plist = join(home, 'Library/LaunchAgents/org.gigome.monthly-backup.plist')
 const folder = join(home, 'GigoMe backups');
 const bin = join(home, '.docker/bin');   // where the scripts look for Docker's own commands
 const job = `gui/${process.getuid?.()}/org.gigome.monthly-backup`;
-const PASSWORD = 'p@ss%41&"x$\\y é[*]\'z';
-const ID = 'abcdefghijklmnopqrst';
+const PASSWORD = 'r3al-mac@%41&"x$\\y é[*]\'z';
+const ID = 'realmactestprojectid';
 const STRING = `postgresql://postgres.${ID}:[YOUR-PASSWORD]@aws-0-eu-central-1.pooler.supabase.com:5432/postgres`;
 const hex = Buffer.from(PASSWORD).toString('hex');
 
@@ -81,7 +81,7 @@ esac
   assert.equal(run('plutil', ['-lint', plist]).code, 0);
   assert.match(run('launchctl', ['print', job]).out, /state = running/, 'the job waits for the OK of its window');
   assert.ok(await until(() => run('pgrep', ['-fl', 'display alert']).out.includes('GigoMe backup made'), 10), 'the window is there');
-  assert.equal(run('pgrep', ['-x', 'caffeinate']).code, 1, 'the Mac may sleep again');
+  assert.equal(run('pgrep', ['-f', 'caffeinate -i -w']).code, 1, 'the Mac may sleep again');
   const saved = run('security', ['find-generic-password', '-s', 'org.gigome.monthly-backup', '-w']);
   assert.ok(Buffer.from(saved.out.trim(), 'hex').toString().endsWith('\n' + PASSWORD), 'the Keychain gives back every character');
 

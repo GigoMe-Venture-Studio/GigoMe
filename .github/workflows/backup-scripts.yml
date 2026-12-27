@@ -34,4 +34,6 @@ jobs:
         with:
           node-version: 22
       - run: brew install age
-      - run: node --test tests/unit/backup-scripts.test.mjs tests/unit/backup-auto.test.mjs tests/unit/backup-auto-mac.test.mjs
+      - run: node --test tests/unit/backup-scripts.test.mjs tests/unit/backup-auto.test.mjs
+      - name: With the real Keychain, launchd and age
+        run: node --test tests/unit/backup-auto-mac.test.mjs
